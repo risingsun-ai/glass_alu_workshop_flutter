@@ -775,6 +775,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'9.8/10 SALVAGE'**
   String get salvageBadge;
+
+  /// Branch selector option for all branches
+  ///
+  /// In en, this message translates to:
+  /// **'All Branches'**
+  String get allBranchesLabel;
+
+  /// Logout action tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get actionLogout;
+
+  /// Nav item for sales analytics
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get navSalesDashboard;
+
+  /// Nav item for sales quotes
+  ///
+  /// In en, this message translates to:
+  /// **'Quotes'**
+  String get navSalesQuotes;
+
+  /// Nav item for sales orders
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navSalesOrders;
+
+  /// Nav item for customer invoices
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get navSalesInvoices;
+
+  /// Nav item for cutting jobs
+  ///
+  /// In en, this message translates to:
+  /// **'Cutting'**
+  String get navCuttingJobs;
+
+  /// Nav item for shop-floor scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner'**
+  String get navFloorScanner;
+
+  /// Nav item for stock inventory
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get navInventoryStock;
+
+  /// Nav item for procurement hub
+  ///
+  /// In en, this message translates to:
+  /// **'Procurement'**
+  String get navProcurement;
+
+  /// Nav item for admin users and RBAC
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get navAdminUsers;
+
+  /// Login screen heading
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop Sign In'**
+  String get loginTitle;
+
+  /// Login screen subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'OAuth 2.0 Password Bearer & PKCE (S256)'**
+  String get loginSubtitle;
+
+  /// Username field label
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameLabel;
+
+  /// Password field label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// Sign in button
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get actionSignIn;
+
+  /// PKCE SSO button
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In with Workshop SSO (PKCE)'**
+  String get actionSignInPkce;
+
+  /// PKCE code input label
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization Code'**
+  String get pkceCodeLabel;
+
+  /// Exchange PKCE code button
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange Code'**
+  String get actionExchangePkce;
+
+  /// Generic search input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search...'**
+  String get searchHint;
+
+  /// Empty list state message
+  ///
+  /// In en, this message translates to:
+  /// **'No records found.'**
+  String get emptyListMessage;
+
+  /// Generic create button
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get actionCreate;
+
+  /// Generic save button
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// Generic delete button
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// Generic approve button
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get actionApprove;
+
+  /// Record payment button
+  ///
+  /// In en, this message translates to:
+  /// **'Record Payment'**
+  String get actionPay;
+
+  /// Transfer stock button
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get actionTransfer;
+
+  /// Receive GRN button
+  ///
+  /// In en, this message translates to:
+  /// **'Receive GRN'**
+  String get actionReceiveGrn;
+
+  /// Convert quote to sales order button
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to Order'**
+  String get actionConvertOrder;
+
+  /// Issue tax invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Tax Invoice'**
+  String get actionIssueInvoice;
+
+  /// Soft-reserve stock button
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve Stock'**
+  String get actionReserveStock;
+
+  /// Release cutting job to floor button
+  ///
+  /// In en, this message translates to:
+  /// **'Release to Floor'**
+  String get actionReleaseFloor;
+
+  /// Floor scanner screen title
+  ///
+  /// In en, this message translates to:
+  /// **'CNC & Breakout Barcode Terminal'**
+  String get scannerTitle;
+
+  /// Scanner barcode input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or enter piece barcode (e.g. JOB-1048-S01-P001)'**
+  String get scannerHint;
+
+  /// Scan mode CUT
+  ///
+  /// In en, this message translates to:
+  /// **'Mark CUT'**
+  String get scanCutLabel;
+
+  /// Scan mode BROKEN_REMAKE
+  ///
+  /// In en, this message translates to:
+  /// **'Broken / Remake'**
+  String get scanBrokenLabel;
+
+  /// Button to open auto-spawned remake job
+  ///
+  /// In en, this message translates to:
+  /// **'Open Remake Job in Optimizer'**
+  String get openRemakeJob;
 }
 
 class _AppLocalizationsDelegate

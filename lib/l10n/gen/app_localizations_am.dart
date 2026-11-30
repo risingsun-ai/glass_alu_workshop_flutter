@@ -354,4 +354,115 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get salvageBadge => '9.8/10 ትርፍ';
+
+  @override
+  String get allBranchesLabel => 'ሁሉም ቅርንጫፎች';
+
+  @override
+  String get actionLogout => 'ውጣ';
+
+  @override
+  String get navSalesDashboard => 'ትንታኔ';
+
+  @override
+  String get navSalesQuotes => 'ዋጋ ግምቶች';
+
+  @override
+  String get navSalesOrders => 'ትዕዛዞች';
+
+  @override
+  String get navSalesInvoices => 'ደረሰኞች';
+
+  @override
+  String get navCuttingJobs => 'መቁረጥ';
+
+  @override
+  String get navFloorScanner => 'ስካነር';
+
+  @override
+  String get navInventoryStock => 'ክምችት';
+
+  @override
+  String get navProcurement => 'ግዥ';
+
+  @override
+  String get navAdminUsers => 'አስተዳዳሪ';
+
+  @override
+  String get loginTitle => 'የዎርክሾፕ መግቢያ';
+
+  @override
+  String get loginSubtitle => 'OAuth 2.0 የይለፍ ቃል እና PKCE (S256)';
+
+  @override
+  String get usernameLabel => 'የተጠቃሚ ስም';
+
+  @override
+  String get passwordLabel => 'የይለፍ ቃል';
+
+  @override
+  String get actionSignIn => 'ግባ';
+
+  @override
+  String get actionSignInPkce => 'በዎርክሾፕ SSO (PKCE) ግባ';
+
+  @override
+  String get pkceCodeLabel => 'የፈቃድ ኮድ';
+
+  @override
+  String get actionExchangePkce => 'ኮድ ቀይር';
+
+  @override
+  String get searchHint => 'ፈልግ...';
+
+  @override
+  String get emptyListMessage => 'ምንም መዝገብ አልተገኘም።';
+
+  @override
+  String get actionCreate => 'ፍጠር';
+
+  @override
+  String get actionSave => 'አስቀምጥ';
+
+  @override
+  String get actionDelete => 'ሰርዝ';
+
+  @override
+  String get actionApprove => 'አጽድቅ';
+
+  @override
+  String get actionPay => 'ክፍያ መዝግብ';
+
+  @override
+  String get actionTransfer => 'አዛውር';
+
+  @override
+  String get actionReceiveGrn => 'GRN ተቀበል';
+
+  @override
+  String get actionConvertOrder => 'ወደ ትዕዛዝ ቀይር';
+
+  @override
+  String get actionIssueInvoice => 'የግብር ደረሰኝ አውጣ';
+
+  @override
+  String get actionReserveStock => 'ክምችት ያዝ';
+
+  @override
+  String get actionReleaseFloor => 'ወደ መቁረጫ ክፍል ልቀቅ';
+
+  @override
+  String get scannerTitle => 'የCNC ባርኮድ መቃኛ ተርሚናል';
+
+  @override
+  String get scannerHint => 'የቁርጥራጭ ባርኮድ ይቃኙ ወይም ያስገቡ';
+
+  @override
+  String get scanCutLabel => 'CUT ምልክት አድርግ';
+
+  @override
+  String get scanBrokenLabel => 'ተሰብሯል / ዳግም ስራ';
+
+  @override
+  String get openRemakeJob => 'የዳግም ስራውን በOptimizer ክፈት';
 }

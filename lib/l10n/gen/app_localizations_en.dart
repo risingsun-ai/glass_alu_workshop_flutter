@@ -360,4 +360,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salvageBadge => '9.8/10 SALVAGE';
+
+  @override
+  String get allBranchesLabel => 'All Branches';
+
+  @override
+  String get actionLogout => 'Sign Out';
+
+  @override
+  String get navSalesDashboard => 'Analytics';
+
+  @override
+  String get navSalesQuotes => 'Quotes';
+
+  @override
+  String get navSalesOrders => 'Orders';
+
+  @override
+  String get navSalesInvoices => 'Invoices';
+
+  @override
+  String get navCuttingJobs => 'Cutting';
+
+  @override
+  String get navFloorScanner => 'Scanner';
+
+  @override
+  String get navInventoryStock => 'Stock';
+
+  @override
+  String get navProcurement => 'Procurement';
+
+  @override
+  String get navAdminUsers => 'Admin';
+
+  @override
+  String get loginTitle => 'Workshop Sign In';
+
+  @override
+  String get loginSubtitle => 'OAuth 2.0 Password Bearer & PKCE (S256)';
+
+  @override
+  String get usernameLabel => 'Username';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get actionSignIn => 'Sign In';
+
+  @override
+  String get actionSignInPkce => 'Sign In with Workshop SSO (PKCE)';
+
+  @override
+  String get pkceCodeLabel => 'Authorization Code';
+
+  @override
+  String get actionExchangePkce => 'Exchange Code';
+
+  @override
+  String get searchHint => 'Search...';
+
+  @override
+  String get emptyListMessage => 'No records found.';
+
+  @override
+  String get actionCreate => 'Create';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get actionApprove => 'Approve';
+
+  @override
+  String get actionPay => 'Record Payment';
+
+  @override
+  String get actionTransfer => 'Transfer';
+
+  @override
+  String get actionReceiveGrn => 'Receive GRN';
+
+  @override
+  String get actionConvertOrder => 'Convert to Order';
+
+  @override
+  String get actionIssueInvoice => 'Issue Tax Invoice';
+
+  @override
+  String get actionReserveStock => 'Reserve Stock';
+
+  @override
+  String get actionReleaseFloor => 'Release to Floor';
+
+  @override
+  String get scannerTitle => 'CNC & Breakout Barcode Terminal';
+
+  @override
+  String get scannerHint =>
+      'Scan or enter piece barcode (e.g. JOB-1048-S01-P001)';
+
+  @override
+  String get scanCutLabel => 'Mark CUT';
+
+  @override
+  String get scanBrokenLabel => 'Broken / Remake';
+
+  @override
+  String get openRemakeJob => 'Open Remake Job in Optimizer';
 }
