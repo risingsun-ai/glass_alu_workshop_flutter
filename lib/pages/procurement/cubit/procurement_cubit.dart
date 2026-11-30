@@ -82,6 +82,51 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
+  Future<Map<String, dynamic>?> getPurchaseOrderDetail(String poId) async {
+    try {
+      final resp = await _client.inventoryProcurement.getPurchaseOrderById(poId);
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<bool> createPurchaseOrder(Map<String, dynamic> body) async {
+    try {
+      final resp = await _client.inventoryProcurement.createPurchaseOrder(body);
+      emit(
+        state.copyWith(
+          feedbackMessage: resp.message,
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<void> cancelPo(String poId) async {
+    try {
+      await _client.inventoryProcurement.cancelPurchaseOrder(poId);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Purchase Order cancelled.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
   Future<void> approvePo(String poId) async {
     try {
       await _client.inventoryProcurement

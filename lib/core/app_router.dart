@@ -10,14 +10,18 @@ import 'package:glass_alu_workshop_flutter/pages/floor_scanner/view/floor_scanne
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/reorder_governance_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/stock_inventory_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/view/optimization_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/view/grn_receive_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/view/po_create_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/procurement_hub_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/supplier_invoices_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/inventory_audit_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/sales_analytics_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/crm_customers_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/customer_invoices_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/quote_builder_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_orders_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_quotes_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_settings_page.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_scaffold.dart';
 import 'package:go_router/go_router.dart';
 
@@ -78,9 +82,15 @@ GoRouter createAppRouter({
         path: '/cutting/jobs/:job_id/optimize',
         builder: (context, state) {
           final jobId = state.pathParameters['job_id'];
+          final authState = authBloc.state;
+          final opId = authState is AuthAuthenticated
+              ? authState.user.id
+              : 'operator-default';
           return OptimizationPage(
             jobId: jobId == 'demo' ? null : jobId,
             cuttingApi: client.cuttingFloor,
+            pdfExports: client.pdfExports,
+            operatorId: opId,
           );
         },
       ),
@@ -99,16 +109,38 @@ GoRouter createAppRouter({
             builder: (_, __) => SalesQuotesPage(client: client),
           ),
           GoRoute(
+            path: '/sales/quotes/new',
+            builder: (_, __) => QuoteBuilderPage(client: client),
+          ),
+          GoRoute(
             path: '/sales/orders',
             builder: (_, __) => SalesOrdersPage(client: client),
+          ),
+          GoRoute(
+            path: '/sales/orders/:id',
+            builder: (_, state) => SalesOrdersPage(
+              client: client,
+              initialOrderId: state.pathParameters['id'],
+            ),
           ),
           GoRoute(
             path: '/sales/invoices',
             builder: (_, __) => CustomerInvoicesPage(client: client),
           ),
           GoRoute(
+            path: '/sales/invoices/:id',
+            builder: (_, state) => CustomerInvoicesPage(
+              client: client,
+              initialInvoiceId: state.pathParameters['id'],
+            ),
+          ),
+          GoRoute(
             path: '/sales/customers',
             builder: (_, __) => CrmCustomersPage(client: client),
+          ),
+          GoRoute(
+            path: '/sales/settings',
+            builder: (_, __) => SalesSettingsPage(client: client),
           ),
           GoRoute(
             path: '/cutting/jobs',
@@ -133,6 +165,23 @@ GoRouter createAppRouter({
           GoRoute(
             path: '/procurement',
             builder: (_, __) => ProcurementHubPage(client: client),
+          ),
+          GoRoute(
+            path: '/procurement/orders/new',
+            builder: (_, state) => PoCreatePage(
+              client: client,
+              prefillBranchId: state.uri.queryParameters['branch_id'],
+              prefillMaterialId: state.uri.queryParameters['material_id'],
+              prefillQty:
+                  int.tryParse(state.uri.queryParameters['qty'] ?? ''),
+            ),
+          ),
+          GoRoute(
+            path: '/procurement/grn/receive',
+            builder: (_, state) => GrnReceivePage(
+              client: client,
+              poId: state.uri.queryParameters['po_id'],
+            ),
           ),
           GoRoute(
             path: '/procurement/invoices',

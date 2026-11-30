@@ -19,6 +19,45 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
 
   final GlassAluApiClient _client;
 
+  Future<StockItemDto?> createStockItem(Map<String, dynamic> body) async {
+    try {
+      final resp = await _client.cuttingFloor.createStockItem(body);
+      await load();
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<StockItemDto?> updateStockItem(
+    String id,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final resp = await _client.cuttingFloor.updateStockItem(id, body);
+      await load();
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<bool> deleteStockItem(String id) async {
+    try {
+      await _client.cuttingFloor.deleteStockItem(id);
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
   Future<String?> transferStock({
     required String fromBranchId,
     required String toBranchId,
@@ -115,6 +154,38 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
           feedbackSeverity: sev,
         ),
       );
+    }
+  }
+
+  Future<void> upsertReorderLevel(Map<String, dynamic> body) async {
+    try {
+      await _client.inventoryProcurement.upsertReorderLevel(body);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Reorder par level saved.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> deleteReorderLevel(String id) async {
+    try {
+      await _client.inventoryProcurement.deleteReorderLevel(id);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Reorder rule deleted.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
     }
   }
 
