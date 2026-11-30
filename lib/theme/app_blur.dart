@@ -26,6 +26,9 @@ class AppBlur extends ThemeExtension<AppBlur> {
   /// `backdrop-blur-md` for the tape HUD pill.
   ImageFilter get pill => ImageFilter.blur(sigmaX: 12, sigmaY: 12);
 
+  /// `backdrop-blur(28px)` — modals & critical overlays (DESIGN.md).
+  ImageFilter get modal => ImageFilter.blur(sigmaX: 28, sigmaY: 28);
+
   @override
   AppBlur copyWith() => const AppBlur();
 

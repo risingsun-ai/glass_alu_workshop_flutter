@@ -30,6 +30,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
         fontWeight: weight,
         height: height,
         letterSpacing: tracking,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle _sans(
@@ -134,9 +135,9 @@ class ObsidianNeonColors {
   static const Color textTertiary = Color(0xFF6B7280); // Darker metadata grey
   static const Color neonCyan = Color(0xFF00F0FF); // Primary interactive neon
   static const Color neonViolet = Color(0xFFA855F7); // Secondary accent violet
-  static const Color neonGreen = Color(0xFF10B981); // Status OK / Optimal
-  static const Color neonAmber = Color(0xFFF59E0B); // Warning / In-progress
-  static const Color neonRed = Color(0xFFEF4444); // Critical rush / Alert
+  static const Color neonGreen = Color(0xFF39FF14); // Status OK / Available
+  static const Color neonAmber = Color(0xFFFFAC1C); // Warning / In-progress
+  static const Color neonRed = Color(0xFFFF3131); // Critical rush / Occupied
 }
 
 /// Obsidian Neon Typography Definitions
@@ -161,7 +162,7 @@ class ObsidianNeonTextStyles {
     );
   }
 
-  // Telemetry & Code Font: Geist Mono (with Tabular Figures)
+  // Telemetry & Code Font: JetBrains Mono (with Tabular Figures)
   static TextStyle _baseMono({
     required double fontSize,
     required double height,
@@ -169,7 +170,7 @@ class ObsidianNeonTextStyles {
     double letterSpacing = 0.0,
     Color color = ObsidianNeonColors.textPrimary,
   }) {
-    return GoogleFonts.geistMono(
+    return GoogleFonts.jetBrainsMono(
       fontSize: fontSize,
       height: height,
       fontWeight: fontWeight,
@@ -186,90 +187,84 @@ class ObsidianNeonTextStyles {
   // DISPLAY TOKENS (Hero KPIs, Top-level Totals, Big Alert Metrics)
   // ---------------------------------------------------------------------------
 
-  /// Display Large: 36px / Line Height 44px (1.22) / Bold / Tracking -0.025em
+  /// Display Large: 48px / Line Height 52px / Bold / Tracking -0.04em
   static TextStyle get displayLarge => _baseGeist(
-        fontSize: 36.0,
-        height: 44.0 / 36.0,
+        fontSize: 48.0,
+        height: 52.0 / 48.0,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.9, // -0.025em
+        letterSpacing: -1.92, // -0.04em
       );
 
-  /// Display Medium: 30px / Line Height 36px (1.2) / Bold / Tracking -0.02em
-  /// e.g. Primary KPI figures: "184.2 m²", "$539.78"
+  /// Display Medium: 40px / Line Height 44px / Bold / Tracking -0.03em
   static TextStyle get displayMedium => _baseGeist(
-        fontSize: 30.0,
-        height: 36.0 / 30.0,
+        fontSize: 40.0,
+        height: 44.0 / 40.0,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.6, // -0.02em
+        letterSpacing: -1.2, // -0.03em
       );
 
-  /// Display Small: 24px / Line Height 30px (1.25) / SemiBold / Tracking -0.015em
+  /// Display Small: 32px / Line Height 36px / SemiBold / Tracking -0.025em
   static TextStyle get displaySmall => _baseGeist(
-        fontSize: 24.0,
-        height: 30.0 / 24.0,
+        fontSize: 32.0,
+        height: 36.0 / 32.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.36, // -0.015em
+        letterSpacing: -0.8, // -0.025em
       );
 
   // ---------------------------------------------------------------------------
   // HEADING TOKENS (Module titles, Card headers, Modal headlines)
   // ---------------------------------------------------------------------------
 
-  /// Heading Large: 20px / Line Height 26px (1.3) / SemiBold / Tracking -0.01em
-  /// Screen headers & module navigation titles
+  /// Heading Large: 28px / Line Height 34px / SemiBold / Tracking -0.02em
   static TextStyle get headingLarge => _baseGeist(
-        fontSize: 20.0,
-        height: 26.0 / 20.0,
+        fontSize: 28.0,
+        height: 34.0 / 28.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.2, // -0.01em
+        letterSpacing: -0.56, // -0.02em
       );
 
-  /// Heading Medium: 16px / Line Height 22px (1.375) / SemiBold / Tracking -0.005em
-  /// Section headers, card titles, modal titles
+  /// Heading Medium: 22px / Line Height 28px / SemiBold / Tracking -0.015em
   static TextStyle get headingMedium => _baseGeist(
-        fontSize: 16.0,
-        height: 22.0 / 16.0,
+        fontSize: 22.0,
+        height: 28.0 / 22.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.08, // -0.005em
+        letterSpacing: -0.33, // -0.015em
       );
 
-  /// Heading Small: 14px / Line Height 20px (1.43) / SemiBold / Tracking 0.0em
-  /// Sub-panel titles, grouped control headers, rack bay labels
+  /// Heading Small: 18px / Line Height 24px / SemiBold / Tracking -0.01em
   static TextStyle get headingSmall => _baseGeist(
-        fontSize: 14.0,
-        height: 20.0 / 14.0,
+        fontSize: 18.0,
+        height: 24.0 / 18.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.0,
+        letterSpacing: -0.18, // -0.01em
       );
 
   // ---------------------------------------------------------------------------
   // BODY TOKENS (Copy, Table cells, descriptions, form input text)
   // ---------------------------------------------------------------------------
 
-  /// Body Large: 15px / Line Height 22px (1.47) / Regular
+  /// Body Large: 16px / Line Height 24px / Regular
   static TextStyle get bodyLarge => _baseGeist(
-        fontSize: 15.0,
-        height: 22.0 / 15.0,
+        fontSize: 16.0,
+        height: 24.0 / 16.0,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.0,
       );
 
-  /// Body Medium: 13px / Line Height 18px (1.38) / Regular
-  /// Standard UI copy, table row values, manifest item descriptions
+  /// Body Medium: 14px / Line Height 20px / Regular
   static TextStyle get bodyMedium => _baseGeist(
-        fontSize: 13.0,
-        height: 18.0 / 13.0,
+        fontSize: 14.0,
+        height: 20.0 / 14.0,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.0,
       );
 
-  /// Body Small: 11px / Line Height 15px (1.36) / Regular / Tracking +0.01em
-  /// Secondary explanations, helper text, timestamps
+  /// Body Small: 12px / Line Height 16px / Regular / Tracking +0.01em
   static TextStyle get bodySmall => _baseGeist(
-        fontSize: 11.0,
-        height: 15.0 / 11.0,
+        fontSize: 12.0,
+        height: 16.0 / 12.0,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.11, // +0.01em
+        letterSpacing: 0.12, // +0.01em
         color: ObsidianNeonColors.textSecondary,
       );
 
@@ -277,32 +272,29 @@ class ObsidianNeonTextStyles {
   // LABEL TOKENS (Buttons, form field tags, metadata badges, caps indicators)
   // ---------------------------------------------------------------------------
 
-  /// Label Large: 12px / Line Height 16px (1.33) / SemiBold / Tracking +0.02em
-  /// Form field labels, standard action button text, filter tabs
-  static TextStyle get labelLarge => _baseGeist(
+  /// Label Large: 14px / Line Height 18px / SemiBold / Tracking +0.04em
+  static TextStyle get labelLarge => _baseMono(
+        fontSize: 14.0,
+        height: 18.0 / 14.0,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.56, // +0.04em
+      );
+
+  /// Label Medium: 12px / Line Height 16px / SemiBold / Tracking +0.06em
+  static TextStyle get labelMedium => _baseMono(
         fontSize: 12.0,
         height: 16.0 / 12.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.24, // +0.02em
-      );
-
-  /// Label Medium: 10px / Line Height 14px (1.4) / Medium / Tracking +0.04em
-  /// Compact input captions, grid axis markers, telemetry units
-  static TextStyle get labelMedium => _baseGeist(
-        fontSize: 10.0,
-        height: 14.0 / 10.0,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.4, // +0.04em
+        letterSpacing: 0.72, // +0.06em
         color: ObsidianNeonColors.textSecondary,
       );
 
-  /// Label Small: 9px / Line Height 12px (1.33) / Bold / Tracking +0.08em
-  /// All-caps status pills, micro tags ('RUNNING', 'CRITICAL RUSH', 'SAFE LOAD')
+  /// Label Small: 11px / Line Height 14px / SemiBold / Tracking +0.08em
   static TextStyle get labelSmall => _baseMono(
-        fontSize: 9.0,
-        height: 12.0 / 9.0,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.72, // +0.08em
+        fontSize: 11.0,
+        height: 14.0 / 11.0,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.88, // +0.08em
       );
 
   // ---------------------------------------------------------------------------

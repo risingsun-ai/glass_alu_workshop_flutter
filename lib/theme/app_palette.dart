@@ -11,52 +11,84 @@ import 'package:flutter/material.dart';
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette();
 
-  // ── Tailwind theme colors (exact values from tailwind.config) ─────────────
-  static const Color background = Color(0xFF0A0A0C);
+  // ── Obsidian Neon colors (1:1 from DESIGN.md) ───────────────────────────
+  static const Color obsidianBase = Color(0xFF0A0A0C);
+  static const Color background = Color(0xFF131315);
+  static const Color onBackground = Color(0xFFE5E1E4);
   static const Color surface = Color(0xFF131315);
   static const Color surfaceDim = Color(0xFF131315);
-  static const Color surfaceBright = Color(0xFF2E2E32);
-  static const Color surfaceContainerLowest = Color(0xFF0B0B0E);
-  static const Color surfaceContainerLow = Color(0xFF121215);
-  static const Color surfaceContainer = Color(0xFF18181B);
+  static const Color surfaceBright = Color(0xFF39393B);
+  static const Color surfaceVariant = Color(0xFF353437);
+  static const Color surfaceContainerLowest = Color(0xFF0E0E10);
+  static const Color surfaceContainerLow = Color(0xFF1C1B1D);
+  static const Color surfaceContainer = Color(0xFF201F21);
   static const Color surfaceContainerHigh = Color(0xFF2A2A2C);
   static const Color surfaceContainerHighest = Color(0xFF353437);
   static const Color onSurface = Color(0xFFE5E1E4);
   static const Color onSurfaceVariant = Color(0xFFB9CACB);
+  static const Color inverseSurface = Color(0xFFE5E1E4);
+  static const Color inverseOnSurface = Color(0xFF303032);
   static const Color outline = Color(0xFF849495);
   static const Color outlineVariant = Color(0xFF3B494B);
-  static const Color primary = Color(0xFFDBFCFF);
-  static const Color primaryContainer = Color(0xFF00F0FF);
-  static const Color primaryFixedDim = Color(0xFF00DBE9);
   static const Color surfaceTint = Color(0xFF00DBE9);
-  static const Color statusAvailable = Color(0xFF39FF14);
-  // static const Color statusWarning = Color(0xFFFFAC1C);
-  static const Color statusOccupied = Color(0xFFFF3131);
-  static const Color neonAmber = Color(0xFFFFB800);
+
+  static const Color primary = Color(0xFFDBFCFF);
+  static const Color onPrimary = Color(0xFF00363A);
+  static const Color primaryContainer = Color(0xFF00F0FF);
+  static const Color onPrimaryContainer = Color(0xFF006970);
+  static const Color inversePrimary = Color(0xFF006970);
+  static const Color primaryFixed = Color(0xFF7DF4FF);
+  static const Color primaryFixedDim = Color(0xFF00DBE9);
+  static const Color onPrimaryFixed = Color(0xFF002022);
+  static const Color onPrimaryFixedVariant = Color(0xFF004F54);
+
+  static const Color secondary = Color(0xFFDDB7FF);
+  static const Color onSecondary = Color(0xFF490080);
+  static const Color secondaryContainer = Color(0xFF6F00BE);
+  static const Color onSecondaryContainer = Color(0xFFD6A9FF);
+  static const Color secondaryFixed = Color(0xFFF0DBFF);
+  static const Color secondaryFixedDim = Color(0xFFDDB7FF);
+  static const Color onSecondaryFixed = Color(0xFF2C0051);
+  static const Color onSecondaryFixedVariant = Color(0xFF6900B3);
+  static const Color secondaryViolet = Color(0xFFA855F7);
+
+  static const Color tertiary = Color(0xFFF8F4FF);
+  static const Color onTertiary = Color(0xFF302F38);
+  static const Color tertiaryContainer = Color(0xFFDBD8E3);
+  static const Color onTertiaryContainer = Color(0xFF5F5E67);
+  static const Color tertiaryFixed = Color(0xFFE4E1EC);
+  static const Color tertiaryFixedDim = Color(0xFFC8C5CF);
+  static const Color onTertiaryFixed = Color(0xFF1B1B22);
+  static const Color onTertiaryFixedVariant = Color(0xFF47464E);
+
+  static const Color error = Color(0xFFFFB4AB);
+  static const Color onError = Color(0xFF690005);
   static const Color errorContainer = Color(0xFF93000A);
   static const Color onErrorContainer = Color(0xFFFFDAD6);
-  static const Color error = Color(0xFFFF3131);
-  // 
-  // --- Glassmorphism Fills & Strokes ---
-  // static const Color glassFill = Color(0x14FFFFFF); // ~8% White alpha fill
+
+  // ── Semantic Telemetry Signals ───────────────────────────────────────────
+  static const Color statusAvailable = Color(0xFF39FF14);
+  static const Color statusOccupied = Color(0xFFFF3131);
+  static const Color statusWarning = Color(0xFFFFAC1C);
+  static const Color statusReserved = Color(0xFF0096FF);
+  static const Color neonAmber = Color(0xFFFFB800);
+
+  // ── Glassmorphism Fills & Strokes ────────────────────────────────────────
   static const Color glassFillElevated = Color(0x22FFFFFF); // ~13% White alpha
   static const Color glassFillSubtle = Color(0x0AFFFFFF); // ~4% White alpha
-  // static const Color glassStroke = Color(0x1FFFFFFF); // 12% White 1px perimeter
   static const Color glassStrokeLuminescent = Color(0x4000F0FF); // 25% Cyan accent
 
-  /// `rgba(0, 240, 255, 0.16)` — every hairline border in the app.
-  static const Color glassStroke = Color(0x2900F0FF);
+  /// `rgba(255, 255, 255, 0.12)` — crisp 1px translucent glass border.
+  static const Color glassStroke = Color(0x1FFFFFFF);
 
-  /// `rgba(14, 14, 18, 0.75)` — translucent glass fill.
-  static const Color glassFill = Color(0xBF0E0E12);
+  /// `rgba(18, 18, 26, 0.75)` — translucent glass fill.
+  static const Color glassFill = Color(0xBF12121A);
 
   /// `#002a2d` — text/icon color on top of cyan fills.
   static const Color onCyan = Color(0xFF002A2D);
 
-  ///
   // --- Industrial Operational Status Colors ---
   static const Color statusOptimal = Color(0xFF10B981); // Emerald Green (Optimal / Passed)
-  static const Color statusWarning = Color(0xFFF59E0B); // Amber (Tempering / Heat Soak)
   static const Color statusCritical = Color(0xFFEF4444); // Neon Red (E-Stop / Rush Batch)
   static const Color statusInfo = Color(0xFF06B6D4); // Cyan (Syncing / Cutting)
 

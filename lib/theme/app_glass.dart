@@ -35,10 +35,10 @@ class ObsidianGlassTheme extends ThemeExtension<ObsidianGlassTheme> {
 
   factory ObsidianGlassTheme.standard() {
     return ObsidianGlassTheme(
-      // Standard 12px blur card decoration
+      // Standard 12px blur card decoration (0.25rem = 4px radius)
       standardCard: BoxDecoration(
         color: AppPalette.glassFill,
-        borderRadius: BorderRadius.circular(8.0),
+        borderRadius: BorderRadius.circular(4.0),
         border: Border.all(
           color: AppPalette.glassStroke,
           width: 1.0,
@@ -47,25 +47,31 @@ class ObsidianGlassTheme extends ThemeExtension<ObsidianGlassTheme> {
       // Elevated card decoration
       elevatedCard: BoxDecoration(
         color: AppPalette.glassFillElevated,
-        borderRadius: BorderRadius.circular(8.0),
+        borderRadius: BorderRadius.circular(4.0),
         border: Border.all(
-          color: AppPalette.surfaceBright.withOpacity(0.5),
+          color: AppPalette.surfaceBright.withValues(alpha: 0.5),
           width: 1.0,
         ),
       ),
-      // Active / Selected card with Cyan neon luminescent rim & outer bloom
+      // Active / Selected card with Cyan neon luminescent rim & calibrated bloom
       glowingPrimaryCard: BoxDecoration(
         color: const Color(0x1F00F0FF), // 12% Cyan tint fill
-        borderRadius: BorderRadius.circular(8.0),
+        borderRadius: BorderRadius.circular(4.0),
         border: Border.all(
           color: AppPalette.primaryContainer,
-          width: 1.2,
+          width: 1.0,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x3300F0FF), // 20% glow bloom
-            blurRadius: 10.0,
-            spreadRadius: 0.5,
+            color: Color(0x5900F0FF), // rgba(0, 240, 255, 0.35)
+            blurRadius: 12.0,
+            spreadRadius: 0.0,
+          ),
+          BoxShadow(
+            color: Color(0x2600F0FF), // inset rgba(0, 240, 255, 0.15)
+            blurRadius: 6.0,
+            spreadRadius: 0.0,
+            blurStyle: BlurStyle.inner,
           ),
         ],
       ),

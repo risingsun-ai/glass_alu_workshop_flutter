@@ -37,24 +37,50 @@ abstract class AppTheme {
     final baseText = ThemeData(brightness: Brightness.dark);
 
     return baseText.copyWith(
-      scaffoldBackgroundColor: AppPalette.background,
-      canvasColor: AppPalette.background,
+      scaffoldBackgroundColor: AppPalette.obsidianBase,
+      canvasColor: AppPalette.obsidianBase,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       hoverColor: AppPalette.a(AppPalette.surfaceContainer, 0.6),
       focusColor: AppPalette.a(AppPalette.primaryContainer, 0.15),
 
       colorScheme: const ColorScheme.dark(
-        primary: AppPalette.primaryContainer,
-        onPrimary: AppPalette.onCyan,
-        secondary: AppPalette.primaryFixedDim,
-        onSecondary: AppPalette.onCyan,
+        primary: AppPalette.primary,
+        onPrimary: AppPalette.onPrimary,
+        primaryContainer: AppPalette.primaryContainer,
+        onPrimaryContainer: AppPalette.onPrimaryContainer,
+        inversePrimary: AppPalette.inversePrimary,
+        primaryFixed: AppPalette.primaryFixed,
+        primaryFixedDim: AppPalette.primaryFixedDim,
+        onPrimaryFixed: AppPalette.onPrimaryFixed,
+        onPrimaryFixedVariant: AppPalette.onPrimaryFixedVariant,
+        secondary: AppPalette.secondary,
+        onSecondary: AppPalette.onSecondary,
+        secondaryContainer: AppPalette.secondaryContainer,
+        onSecondaryContainer: AppPalette.onSecondaryContainer,
+        secondaryFixed: AppPalette.secondaryFixed,
+        secondaryFixedDim: AppPalette.secondaryFixedDim,
+        onSecondaryFixed: AppPalette.onSecondaryFixed,
+        onSecondaryFixedVariant: AppPalette.onSecondaryFixedVariant,
+        tertiary: AppPalette.tertiary,
+        onTertiary: AppPalette.onTertiary,
+        tertiaryContainer: AppPalette.tertiaryContainer,
+        onTertiaryContainer: AppPalette.onTertiaryContainer,
+        tertiaryFixed: AppPalette.tertiaryFixed,
+        tertiaryFixedDim: AppPalette.tertiaryFixedDim,
+        onTertiaryFixed: AppPalette.onTertiaryFixed,
+        onTertiaryFixedVariant: AppPalette.onTertiaryFixedVariant,
         surface: AppPalette.surface,
+        surfaceDim: AppPalette.surfaceDim,
+        surfaceBright: AppPalette.surfaceBright,
         onSurface: AppPalette.onSurface,
         onSurfaceVariant: AppPalette.onSurfaceVariant,
+        inverseSurface: AppPalette.inverseSurface,
+        onInverseSurface: AppPalette.inverseOnSurface,
         outline: AppPalette.outline,
         outlineVariant: AppPalette.outlineVariant,
         error: AppPalette.error,
+        onError: AppPalette.onError,
         errorContainer: AppPalette.errorContainer,
         onErrorContainer: AppPalette.onErrorContainer,
         surfaceContainerLowest: AppPalette.surfaceContainerLowest,
@@ -82,13 +108,13 @@ abstract class AppTheme {
         space: 1.0,
       ),
 
-      // Card Theme (Default dark glass baseline)
+      // Card Theme (Default dark glass baseline, 0.25rem = 4px radius)
       cardTheme: CardThemeData(
-        color: AppPalette.surface.withValues(alpha: 0.7),
+        color: AppPalette.glassFill,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(4.0),
           side: const BorderSide(color: AppPalette.glassStroke, width: 1.0),
         ),
       ),
@@ -97,11 +123,13 @@ abstract class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(88, 48),
-          backgroundColor: AppPalette.primaryContainer,
-          foregroundColor: AppPalette.background,
+          backgroundColor: AppPalette.glassFill,
+          foregroundColor: AppPalette.primaryContainer,
           elevation: 0,
+          side: const BorderSide(
+              color: AppPalette.primaryContainer, width: 1.0),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6.0),
+            borderRadius: BorderRadius.circular(4.0),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
@@ -114,12 +142,12 @@ abstract class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(88, 48),
-          foregroundColor: AppPalette.primaryContainer,
+          foregroundColor: AppPalette.secondary,
           side: const BorderSide(
-              color: AppPalette.glassStrokeLuminescent, width: 1.0),
+              color: AppPalette.secondaryViolet, width: 1.0),
           backgroundColor: AppPalette.glassFill,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6.0),
+            borderRadius: BorderRadius.circular(4.0),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
@@ -224,20 +252,20 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,
-        fillColor: AppPalette.chromeCard,
+        fillColor: AppPalette.surfaceContainerLowest,
         hintStyle: type.mono10.copyWith(color: AppPalette.outline),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        border: OutlineInputBorder(
-          borderRadius: radii.xsBorder,
-          borderSide: const BorderSide(color: AppPalette.glassStroke),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        border: const UnderlineInputBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+          borderSide: BorderSide(color: AppPalette.glassStroke, width: 1),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: radii.xsBorder,
-          borderSide: const BorderSide(color: AppPalette.glassStroke),
+        enabledBorder: const UnderlineInputBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+          borderSide: BorderSide(color: AppPalette.glassStroke, width: 1),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: radii.xsBorder,
-          borderSide: const BorderSide(color: AppPalette.primaryContainer),
+        focusedBorder: const UnderlineInputBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+          borderSide: BorderSide(color: AppPalette.primaryContainer, width: 1.5),
         ),
       ),
 
