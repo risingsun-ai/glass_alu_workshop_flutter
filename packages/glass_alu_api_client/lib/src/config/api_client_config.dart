@@ -68,7 +68,7 @@ class ApiClientConfig {
   const ApiClientConfig({
     required this.baseUrl,
     this.oauthClientId = 'workshop-web-spa',
-    this.oauthRedirectUri = 'http://localhost:8080/oauth/callback',
+    this.oauthRedirectUri = 'http://localhost:3000/oauth/callback',
     this.connectTimeout = const Duration(seconds: 15),
     this.receiveTimeout = const Duration(seconds: 30),
     this.sendTimeout = const Duration(seconds: 30),

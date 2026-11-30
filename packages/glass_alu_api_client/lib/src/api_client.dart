@@ -89,6 +89,7 @@ class GlassAluApiClient {
     final connectivity = customConnectivity ?? ConnectivityService();
 
     await Future.wait([
+      tokenStorage.init(),
       sessionStorage.init(),
       cacheStore.init(),
       mutationQueue.init(),
