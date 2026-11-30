@@ -1,0 +1,357 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Amharic (`am`).
+class AppLocalizationsAm extends AppLocalizations {
+  AppLocalizationsAm([String locale = 'am']) : super(locale);
+
+  @override
+  String get appTitle => '2D ቪትሪየስ ዎርክቤንች';
+
+  @override
+  String get appVersionTag => 'OS // v4.8';
+
+  @override
+  String get navFile => 'ፋይል';
+
+  @override
+  String get navEdit => 'አርትዕ';
+
+  @override
+  String get navGeometry => 'ጂኦሜትሪ';
+
+  @override
+  String get navOptimize => 'አመቻች';
+
+  @override
+  String get navExport => 'ላክ';
+
+  @override
+  String get actionExportDxf => 'DXF ላክ';
+
+  @override
+  String get actionRunOptimization => 'ማመቻቸትን አሂድ';
+
+  @override
+  String get subTabCadViewport => 'የCAD እይታ መስኮት';
+
+  @override
+  String get subTabBoundaryConditions => 'የድንበር ሁኔታዎች';
+
+  @override
+  String get subTabTopologyMesh => 'ቶፖሎጂ ሜሽ';
+
+  @override
+  String get subTabGCodeTrace => 'የG-Code ክትትል እና ውህደት';
+
+  @override
+  String get cadModeVector => 'ቬክተር';
+
+  @override
+  String get cadModeShaded => 'ጥላ ያለው';
+
+  @override
+  String get cadModeWireframe => 'ዋየርፍሬም';
+
+  @override
+  String get cadModeThermal => 'ሙቀት/ጫና';
+
+  @override
+  String viewportMetaLabel(String zoom) {
+    return 'እይታ: Bed_6mm_Clear_Float.dxf (ማጉላት: $zoom | ፍርግርግ: 50mm)';
+  }
+
+  @override
+  String get toolSelectTooltip => 'ምረጥ / ፓነልን መርምር [V]';
+
+  @override
+  String get toolPanTooltip => 'በእጅ አንቀሳቅስ [H]';
+
+  @override
+  String get toolMeasureTooltip => 'መለኪያ ቴፕ እና ካሊፐር [M]';
+
+  @override
+  String get toolKerfTooltip => 'የKerf ስፋት መስመር ቀይር [K]';
+
+  @override
+  String get toolGuillotineTooltip => 'የጊሎቲን መቁረጫ ደረጃዎች [C]';
+
+  @override
+  String get toolFitExtentsTooltip => 'ሙሉ እይታ አስተካክል (68%) [F]';
+
+  @override
+  String get toolSnapTooltip => 'OSNAP ፍርግርግ/ጫፍ ቀይር [S]';
+
+  @override
+  String get toolOrthoTooltip => 'ORTHO 90° መቆለፊያ ቀይር [O ወይም Shift]';
+
+  @override
+  String get toolCmmTooltip => 'CMM የአልማዝ መመርመሪያ ልኬት [P]';
+
+  @override
+  String get toolOriginTooltip => 'ወደ G54 መነሻ ነጥብ መልስ [Home]';
+
+  @override
+  String get g54Label => 'G54';
+
+  @override
+  String get jumboLabel => 'ጃምቦ:';
+
+  @override
+  String get kerfLabel => 'KERF:';
+
+  @override
+  String get kerfStd => '1.8mm መደበኛ';
+
+  @override
+  String get kerfCustom => 'ብጁ...';
+
+  @override
+  String get bandOn => 'ባንድ: በርቷል';
+
+  @override
+  String get bandOff => 'ባንድ: ጠፍቷል';
+
+  @override
+  String get toolHeadLabel => 'መሳሪያ:';
+
+  @override
+  String get toolHeadName => 'የአልማዝ ዊል #02';
+
+  @override
+  String get clearCallouts => 'ምልክቶችን አጽዳ';
+
+  @override
+  String get escLabel => 'Esc';
+
+  @override
+  String get resetTape => 'ቴፕ ዳግም አስጀምር';
+
+  @override
+  String get layersButton => 'ንብርብሮች';
+
+  @override
+  String get viewportLayersTitle => 'የእይታ ንብርብሮች';
+
+  @override
+  String layersActiveCount(int count) {
+    return '$count ንቁ';
+  }
+
+  @override
+  String get layerSuctionGrid => 'የመምጠጥ ፍርግርግ';
+
+  @override
+  String get layerKerfSwath => 'የKerf መስመር';
+
+  @override
+  String get layerRapidTraverse => 'ፈጣን ጉዞ (G00)';
+
+  @override
+  String get layerRemnants => 'ትርፍ ቁርጥራጮች (#REM-410)';
+
+  @override
+  String get layerDimensionCallouts => 'የልኬት ምልክቶች';
+
+  @override
+  String get layerStressHeatmap => 'የጫና ሙቀት ካርታ';
+
+  @override
+  String get caliperMeasureTitle => 'የካሊፐር መለኪያ';
+
+  @override
+  String get snapOn => 'SNAP: በርቷል';
+
+  @override
+  String get snapOff => 'SNAP: ጠፍቷል';
+
+  @override
+  String get totalDistanceLabel => 'ጠቅላላ ርቀት:';
+
+  @override
+  String get netClearanceLabel => 'የተጣራ ክፍተት:';
+
+  @override
+  String get osnapOn => 'OSNAP: በርቷል';
+
+  @override
+  String get osnapOff => 'OSNAP: ጠፍቷል';
+
+  @override
+  String get orthoOn => 'ORTHO: በርቷል';
+
+  @override
+  String get orthoOff => 'ORTHO: ጠፍቷል';
+
+  @override
+  String get stressScaleTitle => 'የጫና መለኪያ';
+
+  @override
+  String get vonMisesLabel => 'von Mises';
+
+  @override
+  String get inspectorTelemetryTitle => 'የመርማሪ ቴሌሜትሪ';
+
+  @override
+  String get cncLiveBadge => 'CNC ቀጥታ';
+
+  @override
+  String get solverParametersVertical => 'የሶልቨር ቅንብሮች';
+
+  @override
+  String get tabGCode => 'G-Code';
+
+  @override
+  String get tabCutTree => 'የመቁረጥ ዛፍ';
+
+  @override
+  String get tabPanes => 'ፓነሎች';
+
+  @override
+  String get tabSolver => 'ሶልቨር';
+
+  @override
+  String get kpiFeedRate => 'የመመገብ ፍጥነት';
+
+  @override
+  String get kpiSpindle => 'ስፒንድል';
+
+  @override
+  String get kpiBedVacuum => 'የአልጋ ቫክዩም';
+
+  @override
+  String get kpiWaterjetPressure => 'የውሃ ጄት ግፊት';
+
+  @override
+  String get diamondWheelWear => 'የአልማዝ ዊል መበላት';
+
+  @override
+  String get gcodeBufferTitle => 'ባፈር // G-CODE FIFO';
+
+  @override
+  String get dncBaudLabel => 'DNC: 115200 BAUD';
+
+  @override
+  String get actionFeedHold => 'መመገብ አቁም';
+
+  @override
+  String get actionLockKerf => 'Kerf ቆልፍ';
+
+  @override
+  String get actionReNestOptimize => 'ዳግም ደርድር እና አመቻች';
+
+  @override
+  String get actionExportInspection => 'የምርመራ PDF / DXF ላክ';
+
+  @override
+  String get cutTreeActiveStage => 'ንቁ: ደረጃ 3 ከ 4 (ቀጥ ያለ ንዑስ መቁረጥ)';
+
+  @override
+  String get cycleStageButton => 'ደረጃ ቀይር (4)';
+
+  @override
+  String get panesListHeader => 'ንቁ የተደረደሩ ቁርጥራጮች (5 ንጥሎች)';
+
+  @override
+  String get panesTotalArea => '7.02 m² ጠቅላላ';
+
+  @override
+  String get solverTargetVolume => 'የታለመ የመጠን ቅነሳ (%)';
+
+  @override
+  String get solverFilterRadius => 'የማጣሪያ ራዲየስ (r_min)';
+
+  @override
+  String get solverPenaltyPower => 'የቅጣት ኃይል (p)';
+
+  @override
+  String get solverMeshElements => 'የሜሽ አካላት';
+
+  @override
+  String get solverComplianceRem => 'ተገዢነት / ቀሪ';
+
+  @override
+  String get solverIterations => 'የማመቻቸት ድግግሞሾች';
+
+  @override
+  String get solverEquilibriumMet => 'ሁኔታ: ሚዛን ተሟልቷል';
+
+  @override
+  String get constitutiveMaterial => 'የቁስ አይነት';
+
+  @override
+  String get astmFeasibility => 'ASTM C1036-21 ተግባራዊነት:';
+
+  @override
+  String get cmmDialogTitle => 'CMM የአልማዝ መመርመሪያ ልኬት';
+
+  @override
+  String get actionCancel => 'ሰርዝ';
+
+  @override
+  String get actionStoreDatum => 'መነሻ ነጥብ አስቀምጥ';
+
+  @override
+  String get actionApply => 'ተግብር';
+
+  @override
+  String get customKerfTitle => 'ብጁ የKerf ስፋት (mm)';
+
+  @override
+  String get customKerfHint => 'ስፋቱን በ mm ያስገቡ (ለምሳሌ 1.5, 2.0, 3.2)';
+
+  @override
+  String get exportDxfTitle => 'የምርመራ ጥቅል ላክ';
+
+  @override
+  String get exportDxfBody =>
+      'የISO 9001 ምርመራ DXF + የG-Code ክትትል ወረቀት በመላክ ላይ...';
+
+  @override
+  String get feedHoldTitle => 'የመመገብ ማቆሚያ መቆለፊያ';
+
+  @override
+  String get feedHoldBody => 'መመገብ ቆሟል — የአልማዝ መሳሪያው በደህንነት Z+15.000mm ላይ ቆሟል።';
+
+  @override
+  String get snackOptimizationStarted => 'BRKGA 2D ጊሎቲን ሶልቨር እየሰራ ነው...';
+
+  @override
+  String get snackOptimizationComplete =>
+      'ማመቻቸት በ2,000 ድግግሞሾች ተጠናቋል (97.2% ውጤት)።';
+
+  @override
+  String get snackDatumStored => 'CMM ዜሮ ወደ G54 መነሻ ነጥብ ተመዝግቧል።';
+
+  @override
+  String get snackFeedHoldActive => 'መመገብ ቆሟል — የአልማዝ መሳሪያው ቆሟል።';
+
+  @override
+  String get snackExportReady => 'የISO 9001 ምርመራ DXF + G-Code ወረቀት ዝግጁ ነው።';
+
+  @override
+  String get snackStockReserved => 'ክምችት በንቁ ሉሆች ላይ ተይዟል።';
+
+  @override
+  String get snackJobReleased => 'ስራው ወደ CNC መቁረጫ ክፍል ተለቋል።';
+
+  @override
+  String snackApiError(String detail) {
+    return 'የዎርክሾፕ API ስህተት: $detail';
+  }
+
+  @override
+  String get bedFooterLeft => 'ጠረጴዛ: CNC-ALPHA-4-BED // ቫክዩም-ዞን: 1-12 መደበኛ';
+
+  @override
+  String get bedFooterRight => 'የአልማዝ ራስ: #02 ዊል 145° // 6MM ፍሎት ተስማሚ';
+
+  @override
+  String get salvageTitle => 'እንደገና ጥቅም ላይ የሚውል ትርፍ ቁርጥራጭ';
+
+  @override
+  String get salvageBadge => '9.8/10 ትርፍ';
+}

@@ -1,0 +1,794 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_bloc.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_event.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_state.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/segmented_control.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/inspector_dock.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/viewport_overlays.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_shadows.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
+import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart';
+import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/cad_canvas_viewport.dart';
+import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
+
+/// Screen 3.2: Interactive 2D Guillotine Optimization Workbench
+/// (`/cutting/jobs/:job_id/optimize`), cloned 1:1 from
+/// `DESIGNS/CadCanvasViewport_mine_refactored.html`.
+class OptimizationPage extends StatelessWidget {
+  const OptimizationPage({
+    super.key,
+    this.jobId,
+    this.cuttingApi,
+  });
+
+  final String? jobId;
+  final CuttingShopfloorApiService? cuttingApi;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<WorkbenchBloc>(
+      create: (_) => WorkbenchBloc(
+        cuttingApi: cuttingApi,
+        initialJobId: jobId,
+      ),
+      child: const _OptimizationWorkbenchView(),
+    );
+  }
+}
+
+class _OptimizationWorkbenchView extends StatefulWidget {
+  const _OptimizationWorkbenchView();
+
+  @override
+  State<_OptimizationWorkbenchView> createState() =>
+      _OptimizationWorkbenchViewState();
+}
+
+class _OptimizationWorkbenchViewState
+    extends State<_OptimizationWorkbenchView> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void _openInspectorSheet(BuildContext context) {
+    final bloc = context.read<WorkbenchBloc>();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppPalette.chromePanel,
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: const SizedBox(
+          height: 540,
+          child: InspectorDock(),
+        ),
+      ),
+    );
+  }
+
+  String _resolveFeedbackMessage(
+    AppLocalizations l10n,
+    WorkbenchFeedback feedback,
+  ) {
+    return switch (feedback.code) {
+      'optimization_started' => l10n.snackOptimizationStarted,
+      'optimization_complete' => l10n.snackOptimizationComplete,
+      'datum_stored' => l10n.snackDatumStored,
+      'feed_hold' => l10n.snackFeedHoldActive,
+      'stock_reserved' => l10n.snackStockReserved,
+      'job_released' => l10n.snackJobReleased,
+      'api_error' => l10n.snackApiError(feedback.detail ?? ''),
+      _ => feedback.detail ?? l10n.snackExportReady,
+    };
+  }
+
+  Future<void> _showWorkbenchDialog(
+    BuildContext context,
+    WorkbenchDialog dialog,
+  ) async {
+    final bloc = context.read<WorkbenchBloc>();
+    final l10n = AppLocalizations.of(context);
+    final type = context.type;
+
+    if (dialog == WorkbenchDialog.customKerf) {
+      final controller = TextEditingController(
+        text: bloc.state.activeKerfWidth.toString(),
+      );
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.customKerfTitle),
+          content: TextField(
+            controller: controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            autofocus: true,
+            decoration: InputDecoration(hintText: l10n.customKerfHint),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.actionCancel),
+            ),
+            NeonButton(
+              label: l10n.actionApply,
+              onPressed: () {
+                final v = double.tryParse(controller.text.trim());
+                if (v != null && v > 0) {
+                  bloc.add(KerfPresetSet(v));
+                }
+                Navigator.of(ctx).pop();
+              },
+            ),
+          ],
+        ),
+      );
+      controller.dispose();
+    } else if (dialog == WorkbenchDialog.exportDxf) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.exportDxfTitle),
+          content: Text(l10n.exportDxfBody, style: type.mono11),
+          actions: [
+            NeonButton(
+              label: l10n.actionApply,
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                AppSnack.success(context, l10n.snackExportReady);
+              },
+            ),
+          ],
+        ),
+      );
+    } else if (dialog == WorkbenchDialog.feedHold) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.feedHoldTitle),
+          content: Text(l10n.feedHoldBody, style: type.mono11),
+          actions: [
+            NeonButton(
+              label: l10n.actionApply,
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (mounted) {
+      bloc.add(const DialogDismissed());
+    }
+  }
+
+  Future<void> _showCmmDialog(BuildContext context) async {
+    final bloc = context.read<WorkbenchBloc>();
+    final l10n = AppLocalizations.of(context);
+    final type = context.type;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(
+              Icons.colorize,
+              size: 20,
+              color: AppPalette.primaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.cmmDialogTitle)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _cmmRow('Stylus Diameter:', 'Ø 2.000 mm', AppPalette.onSurface, type),
+            const SizedBox(height: 6),
+            _cmmRow(
+              'Deflection Compensation:',
+              '±0.003 mm',
+              AppPalette.statusAvailable,
+              type,
+            ),
+            const SizedBox(height: 6),
+            _cmmRow('Wheel Contact Angle:', '145° Float', AppPalette.onSurface, type),
+            const SizedBox(height: 6),
+            _cmmRow(
+              'Optical OSNAP Status:',
+              'CALIBRATED',
+              AppPalette.primaryContainer,
+              type,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              bloc.add(const CmmDialogToggled());
+            },
+            child: Text(l10n.actionCancel),
+          ),
+          NeonButton(
+            label: l10n.actionStoreDatum,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              bloc.add(const StoreDatumRequested());
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cmmRow(String k, String v, Color vColor, AppTypography type) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(k, style: type.mono11.copyWith(color: AppPalette.outline)),
+        Text(v, style: type.mono11Bold.copyWith(color: vColor)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<WorkbenchBloc>();
+    final l10n = AppLocalizations.of(context);
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<WorkbenchBloc, WorkbenchState>(
+          listenWhen: (prev, curr) =>
+              curr.feedback != null && curr.feedback != prev.feedback,
+          listener: (context, state) {
+            final fb = state.feedback;
+            if (fb == null) return;
+            AppSnack.show(
+              context,
+              _resolveFeedbackMessage(l10n, fb),
+              fb.severity,
+            );
+            bloc.add(const FeedbackCleared());
+          },
+        ),
+        BlocListener<WorkbenchBloc, WorkbenchState>(
+          listenWhen: (prev, curr) =>
+              curr.dialog != WorkbenchDialog.none && curr.dialog != prev.dialog,
+          listener: (context, state) =>
+              _showWorkbenchDialog(context, state.dialog),
+        ),
+        BlocListener<WorkbenchBloc, WorkbenchState>(
+          listenWhen: (prev, curr) =>
+              curr.cmmDialogOpen && !prev.cmmDialogOpen,
+          listener: (context, _) => _showCmmDialog(context),
+        ),
+      ],
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.keyV): () =>
+              bloc.add(const ToolSelected(CadTool.select)),
+          const SingleActivator(LogicalKeyboardKey.keyH): () =>
+              bloc.add(const ToolSelected(CadTool.pan)),
+          const SingleActivator(LogicalKeyboardKey.keyM): () =>
+              bloc.add(const ToolSelected(CadTool.measure)),
+          const SingleActivator(LogicalKeyboardKey.keyK): () =>
+              bloc.add(const KerfBandToggled()),
+          const SingleActivator(LogicalKeyboardKey.keyC): () =>
+              bloc.add(const GuillotineStageCycled()),
+          const SingleActivator(LogicalKeyboardKey.keyF): () =>
+              bloc.add(const CadViewReset()),
+          const SingleActivator(LogicalKeyboardKey.keyS): () =>
+              bloc.add(const SnapToggled()),
+          const SingleActivator(LogicalKeyboardKey.keyO): () =>
+              bloc.add(const OrthoToggled()),
+          const SingleActivator(LogicalKeyboardKey.keyP): () =>
+              bloc.add(const CmmDialogToggled()),
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              bloc.add(const MeasureCleared()),
+          const SingleActivator(LogicalKeyboardKey.home): () =>
+              bloc.add(const BedOriginReset()),
+        },
+        child: Focus(
+          autofocus: true,
+          child: ResponsiveLayout(
+            builder: (context, sizeClass) {
+              return Scaffold(
+                key: _scaffoldKey,
+                backgroundColor: AppPalette.background,
+                endDrawer: sizeClass == ScreenSizeClass.tabletNarrow
+                    ? const Drawer(
+                        width: 320,
+                        backgroundColor: AppPalette.chromePanel,
+                        child: SafeArea(child: InspectorDock()),
+                      )
+                    : null,
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      const _TopAppBar(),
+                      const _SecondarySubHeader(),
+                      Expanded(
+                        child: _CockpitBody(
+                          sizeClass: sizeClass,
+                          onOpenCompactInspector: () {
+                            if (sizeClass == ScreenSizeClass.tabletNarrow) {
+                              _scaffoldKey.currentState?.openEndDrawer();
+                            } else {
+                              _openInspectorSheet(context);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopAppBar extends StatelessWidget {
+  const _TopAppBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<WorkbenchBloc>();
+    final l10n = AppLocalizations.of(context);
+    final type = context.type;
+    final radii = context.radii;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppPalette.a(AppPalette.chromeHeader, 0.95),
+        border: const Border(bottom: BorderSide(color: AppPalette.glassStroke)),
+      ),
+      child: Row(
+        children: [
+          // Brand Logo & Title
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: AppPalette.chromeInset,
+              borderRadius: radii.lgBorder,
+              border: Border.all(
+                color: AppPalette.a(AppPalette.primaryContainer, 0.4),
+              ),
+              boxShadow: AppShadows.glow(
+                AppPalette.primaryContainer,
+                12,
+                opacity: 0.3,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '2D',
+              style: type.mono12Bold.copyWith(color: AppPalette.primaryContainer),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    l10n.appTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.sans14Bold.copyWith(color: AppPalette.onSurface),
+                  ),
+                ),
+                if (!context.isPhone) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: AppPalette.a(AppPalette.primaryContainer, 0.1),
+                      borderRadius: radii.xsBorder,
+                      border: Border.all(
+                        color: AppPalette.a(AppPalette.primaryContainer, 0.2),
+                      ),
+                    ),
+                    child: Text(
+                      l10n.appVersionTag,
+                      style: type.mono10
+                          .copyWith(color: AppPalette.a(AppPalette.primaryContainer, 0.8)),
+                    ),
+                  ),
+                ],
+                if (context.isDesktop) ...[
+                  const SizedBox(width: 24),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          NavTabButton(
+                            label: l10n.navFile,
+                            active: false,
+                            onTap: () => bloc.add(const CadViewReset()),
+                          ),
+                          NavTabButton(
+                            label: l10n.navEdit,
+                            active: false,
+                            onTap: () => bloc.add(
+                              const ToolSelected(CadTool.measure),
+                            ),
+                          ),
+                          NavTabButton(
+                            label: l10n.navGeometry,
+                            active: false,
+                            onTap: () => bloc.add(
+                              const GuillotineStageCycled(),
+                            ),
+                          ),
+                          NavTabButton(
+                            label: l10n.navOptimize,
+                            active: true,
+                            onTap: () => bloc.add(const OptimizationStarted()),
+                          ),
+                          NavTabButton(
+                            label: l10n.navExport,
+                            active: false,
+                            onTap: () => bloc.add(const ExportDxfRequested()),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          if (!context.isPhone) ...[
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.tune, size: 18),
+                  color: AppPalette.outline,
+                  onPressed: () => bloc.add(const CmmDialogToggled()),
+                ),
+                const Positioned(
+                  right: 8,
+                  top: 8,
+                  child: StatusDot(tone: StatusTone.available, size: 6),
+                ),
+              ],
+            ),
+            const SizedBox(width: 6),
+            NeonButton(
+              label: l10n.actionExportDxf,
+              icon: Icons.file_download_outlined,
+              variant: NeonButtonVariant.ghost,
+              onPressed: () => bloc.add(const ExportDxfRequested()),
+            ),
+            const SizedBox(width: 8),
+          ],
+          NeonButton(
+            label: context.isPhone ? l10n.navOptimize : l10n.actionRunOptimization,
+            icon: Icons.play_arrow,
+            variant: NeonButtonVariant.primary,
+            onPressed: () => bloc.add(const OptimizationStarted()),
+          ),
+          if (!context.isPhone) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.only(left: 10),
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: AppPalette.glassStroke)),
+              ),
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [
+                      AppPalette.a(AppPalette.primaryContainer, 0.4),
+                      AppPalette.surfaceContainerHigh,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: AppPalette.a(AppPalette.primaryContainer, 0.6),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.person,
+                  size: 15,
+                  color: AppPalette.primaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SecondarySubHeader extends StatelessWidget {
+  const _SecondarySubHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<WorkbenchBloc>().state;
+    final bloc = context.read<WorkbenchBloc>();
+    final l10n = AppLocalizations.of(context);
+    final type = context.type;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppPalette.a(AppPalette.chromeSubheader, 0.90),
+        border: const Border(bottom: BorderSide(color: AppPalette.glassStroke)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _SubNavUnderlineTab(
+                    icon: Icons.layers_outlined,
+                    label: l10n.subTabCadViewport,
+                    active: state.activeSubNavTab == SubNavTab.cadViewport,
+                    onTap: () => bloc.add(
+                      const SubNavTabSelected(SubNavTab.cadViewport),
+                    ),
+                  ),
+                  _SubNavUnderlineTab(
+                    icon: Icons.splitscreen,
+                    label: l10n.subTabBoundaryConditions,
+                    active:
+                        state.activeSubNavTab == SubNavTab.boundaryConditions,
+                    onTap: () => bloc.add(
+                      const SubNavTabSelected(SubNavTab.boundaryConditions),
+                    ),
+                  ),
+                  _SubNavUnderlineTab(
+                    icon: Icons.grid_4x4,
+                    label: l10n.subTabTopologyMesh,
+                    active: state.activeSubNavTab == SubNavTab.topologyMesh,
+                    onTap: () => bloc.add(
+                      const SubNavTabSelected(SubNavTab.topologyMesh),
+                    ),
+                  ),
+                  _SubNavUnderlineTab(
+                    icon: Icons.terminal,
+                    label: l10n.subTabGCodeTrace,
+                    active: state.activeSubNavTab == SubNavTab.gcodeTrace,
+                    onTap: () => bloc.add(
+                      const SubNavTabSelected(SubNavTab.gcodeTrace),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!context.isPhone) ...[
+            const SizedBox(width: 8),
+            SegmentedControl<CadMode>(
+              selected: state.activeCadMode,
+              onChanged: (m) => bloc.add(CadModeSet(m)),
+              items: [
+                SegmentedItem(value: CadMode.vector, label: l10n.cadModeVector),
+                SegmentedItem(value: CadMode.shaded, label: l10n.cadModeShaded),
+                SegmentedItem(
+                  value: CadMode.wireframe,
+                  label: l10n.cadModeWireframe,
+                ),
+                SegmentedItem(
+                  value: CadMode.thermal,
+                  label: l10n.cadModeThermal,
+                  icon: Icons.local_fire_department,
+                ),
+              ],
+            ),
+          ],
+          if (context.isDesktop) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppPalette.chromeCard,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppPalette.glassStroke),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const StatusDot(
+                    tone: StatusTone.available,
+                    size: 6,
+                    pulse: true,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    l10n.viewportMetaLabel(state.scalePercent),
+                    style: type.mono11
+                        .copyWith(color: AppPalette.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SubNavUnderlineTab extends StatelessWidget {
+  const _SubNavUnderlineTab({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    final fg = active ? AppPalette.primaryContainer : AppPalette.outline;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: active
+                ? AppPalette.a(AppPalette.primaryContainer, 0.05)
+                : Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: active
+                    ? AppPalette.primaryContainer
+                    : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: (active ? type.mono12Bold : type.mono12)
+                    .copyWith(color: fg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CockpitBody extends StatelessWidget {
+  const _CockpitBody({
+    required this.sizeClass,
+    required this.onOpenCompactInspector,
+  });
+
+  final ScreenSizeClass sizeClass;
+  final VoidCallback onOpenCompactInspector;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<WorkbenchBloc>().state;
+    final bloc = context.read<WorkbenchBloc>();
+    final isCompact = sizeClass == ScreenSizeClass.phone ||
+        sizeClass == ScreenSizeClass.tabletNarrow;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              // Primary Interactive 2D CAD Viewport
+              const Positioned.fill(child: CadCanvasViewport()),
+
+              // Floating Top Command Bar
+              Positioned(
+                top: 12,
+                left: isCompact ? 58 : 64,
+                right: 16,
+                child: const ViewportTopCommandBar(),
+              ),
+
+              // Floating Layers Dropdown Menu
+              if (state.layersMenuOpen)
+                const Positioned(
+                  top: 56,
+                  right: 16,
+                  child: LayersDropdownMenu(),
+                ),
+
+              // Left Floating CAD Tool Palette
+              const Positioned(
+                left: 16,
+                top: 16,
+                child: LeftCadToolPalette(),
+              ),
+
+              // Bottom-Left Origin, Scale & Mode HUD
+              const Positioned(
+                left: 16,
+                bottom: 16,
+                child: BottomLeftCoordinateHud(),
+              ),
+
+              // Bottom-Right Stress Legend & Zoom Engine
+              const Positioned(
+                right: 16,
+                bottom: 16,
+                child: BottomRightControlsHud(),
+              ),
+
+              // Collapsed Right Edge Expand Tab (Desktop collapsed or Compact)
+              if (isCompact || !state.solverPanelExpanded)
+                Positioned(
+                  right: 0,
+                  top: 180,
+                  child: CollapsedInspectorTab(
+                    onExpand: isCompact
+                        ? onOpenCompactInspector
+                        : () => bloc.add(
+                              const SolverPanelToggled(expand: true),
+                            ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        // Docked Right Inspector Panel (Desktop & Tablet Landscape)
+        if (!isCompact)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            width: state.solverPanelExpanded ? 320 : 0,
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: AppPalette.glassStroke)),
+            ),
+            clipBehavior: Clip.hardEdge,
+            child: state.solverPanelExpanded
+                ? InspectorDock(
+                    onCollapse: () => bloc.add(
+                      const SolverPanelToggled(expand: false),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+      ],
+    );
+  }
+}

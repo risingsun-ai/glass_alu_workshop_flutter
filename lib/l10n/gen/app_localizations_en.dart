@@ -1,0 +1,363 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => '2D Vitreous Workbench';
+
+  @override
+  String get appVersionTag => 'OS // v4.8';
+
+  @override
+  String get navFile => 'File';
+
+  @override
+  String get navEdit => 'Edit';
+
+  @override
+  String get navGeometry => 'Geometry';
+
+  @override
+  String get navOptimize => 'Optimize';
+
+  @override
+  String get navExport => 'Export';
+
+  @override
+  String get actionExportDxf => 'Export DXF';
+
+  @override
+  String get actionRunOptimization => 'Run Optimization';
+
+  @override
+  String get subTabCadViewport => 'CAD Viewport';
+
+  @override
+  String get subTabBoundaryConditions => 'Boundary Conditions';
+
+  @override
+  String get subTabTopologyMesh => 'Topology Mesh';
+
+  @override
+  String get subTabGCodeTrace => 'G-Code Trace & Convergence';
+
+  @override
+  String get cadModeVector => 'Vector';
+
+  @override
+  String get cadModeShaded => 'Shaded';
+
+  @override
+  String get cadModeWireframe => 'Wireframe';
+
+  @override
+  String get cadModeThermal => 'Thermal/Stress';
+
+  @override
+  String viewportMetaLabel(String zoom) {
+    return 'Viewport: Bed_6mm_Clear_Float.dxf (Zoom: $zoom | Grid: 50mm)';
+  }
+
+  @override
+  String get toolSelectTooltip => 'Select / Inspect Pane [V]';
+
+  @override
+  String get toolPanTooltip => 'Pan Hand Drag [H]';
+
+  @override
+  String get toolMeasureTooltip => 'Measure Tape & Caliper Overlay [M]';
+
+  @override
+  String get toolKerfTooltip => 'Toggle Kerf Swath Bands [K]';
+
+  @override
+  String get toolGuillotineTooltip =>
+      'Guillotine Cut Sequence Stages (Rip > Cross > Sub) [C]';
+
+  @override
+  String get toolFitExtentsTooltip => 'Fit Extents (Zoom 68%) [F]';
+
+  @override
+  String get toolSnapTooltip => 'Toggle OSNAP Grid/Vertex [S]';
+
+  @override
+  String get toolOrthoTooltip => 'Toggle ORTHO 90° Axis Lock [O or Shift]';
+
+  @override
+  String get toolCmmTooltip => 'CMM Diamond Probe Calibration [P]';
+
+  @override
+  String get toolOriginTooltip => 'Reset to G54 Bed Origin [Home]';
+
+  @override
+  String get g54Label => 'G54';
+
+  @override
+  String get jumboLabel => 'JUMBO:';
+
+  @override
+  String get kerfLabel => 'KERF:';
+
+  @override
+  String get kerfStd => '1.8mm Std';
+
+  @override
+  String get kerfCustom => 'Custom...';
+
+  @override
+  String get bandOn => 'BAND: ON';
+
+  @override
+  String get bandOff => 'BAND: OFF';
+
+  @override
+  String get toolHeadLabel => 'TOOL:';
+
+  @override
+  String get toolHeadName => 'Diamond Wheel #02';
+
+  @override
+  String get clearCallouts => 'Clear Callouts';
+
+  @override
+  String get escLabel => 'Esc';
+
+  @override
+  String get resetTape => 'Reset Tape';
+
+  @override
+  String get layersButton => 'Layers';
+
+  @override
+  String get viewportLayersTitle => 'Viewport Layers';
+
+  @override
+  String layersActiveCount(int count) {
+    return '$count Active';
+  }
+
+  @override
+  String get layerSuctionGrid => 'Suction Grid';
+
+  @override
+  String get layerKerfSwath => 'Kerf Swath';
+
+  @override
+  String get layerRapidTraverse => 'Rapid Traverse';
+
+  @override
+  String get layerRemnants => 'Remnants (#REM-410)';
+
+  @override
+  String get layerDimensionCallouts => 'Dimension Callouts';
+
+  @override
+  String get layerStressHeatmap => 'Stress Heatmap';
+
+  @override
+  String get caliperMeasureTitle => 'Caliper Measure';
+
+  @override
+  String get snapOn => 'SNAP: ON';
+
+  @override
+  String get snapOff => 'SNAP: OFF';
+
+  @override
+  String get totalDistanceLabel => 'TOTAL DISTANCE:';
+
+  @override
+  String get netClearanceLabel => 'NET CLEARANCE:';
+
+  @override
+  String get osnapOn => 'OSNAP: ON';
+
+  @override
+  String get osnapOff => 'OSNAP: OFF';
+
+  @override
+  String get orthoOn => 'ORTHO: ON';
+
+  @override
+  String get orthoOff => 'ORTHO: OFF';
+
+  @override
+  String get stressScaleTitle => 'Stress Scale';
+
+  @override
+  String get vonMisesLabel => 'von Mises';
+
+  @override
+  String get inspectorTelemetryTitle => 'Inspector Telemetry';
+
+  @override
+  String get cncLiveBadge => 'CNC LIVE';
+
+  @override
+  String get solverParametersVertical => 'SOLVER PARAMETERS';
+
+  @override
+  String get tabGCode => 'G-Code';
+
+  @override
+  String get tabCutTree => 'Cut Tree';
+
+  @override
+  String get tabPanes => 'Panes';
+
+  @override
+  String get tabSolver => 'Solver';
+
+  @override
+  String get kpiFeedRate => 'Feed Rate';
+
+  @override
+  String get kpiSpindle => 'Spindle';
+
+  @override
+  String get kpiBedVacuum => 'Bed Vacuum';
+
+  @override
+  String get kpiWaterjetPressure => 'Waterjet Pressure';
+
+  @override
+  String get diamondWheelWear => 'Diamond Wheel Wear';
+
+  @override
+  String get gcodeBufferTitle => 'BUFFER // G-CODE FIFO';
+
+  @override
+  String get dncBaudLabel => 'DNC: 115200 BAUD';
+
+  @override
+  String get actionFeedHold => 'Feed Hold';
+
+  @override
+  String get actionLockKerf => 'Lock Kerf';
+
+  @override
+  String get actionReNestOptimize => 'Re-Nest & Optimize';
+
+  @override
+  String get actionExportInspection => 'Export Inspection PDF / DXF';
+
+  @override
+  String get cutTreeActiveStage => 'Active: Stage 3 of 4 (Vertical Subcut)';
+
+  @override
+  String get cycleStageButton => 'Cycle Stage (4)';
+
+  @override
+  String get panesListHeader => 'Active Nest Pieces (5 Items)';
+
+  @override
+  String get panesTotalArea => '7.02 m² Total';
+
+  @override
+  String get solverTargetVolume => 'Target Volume Reduction (%)';
+
+  @override
+  String get solverFilterRadius => 'Filter Radius (r_min)';
+
+  @override
+  String get solverPenaltyPower => 'Penalty Power (p)';
+
+  @override
+  String get solverMeshElements => 'Mesh Elements';
+
+  @override
+  String get solverComplianceRem => 'Compliance / Rem';
+
+  @override
+  String get solverIterations => 'Optimization Iterations';
+
+  @override
+  String get solverEquilibriumMet => 'Status: Equilibrium met';
+
+  @override
+  String get constitutiveMaterial => 'Constitutive Material';
+
+  @override
+  String get astmFeasibility => 'ASTM C1036-21 FEASIBILITY:';
+
+  @override
+  String get cmmDialogTitle => 'CMM Diamond Probe Calibration';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionStoreDatum => 'Store Datum';
+
+  @override
+  String get actionApply => 'Apply';
+
+  @override
+  String get customKerfTitle => 'Custom Kerf Width (mm)';
+
+  @override
+  String get customKerfHint => 'Enter width in mm (e.g. 1.5, 2.0, 3.2)';
+
+  @override
+  String get exportDxfTitle => 'Export Inspection Package';
+
+  @override
+  String get exportDxfBody =>
+      'Exporting ISO 9001 Inspection DXF + G-Code Trace Sheet...';
+
+  @override
+  String get feedHoldTitle => 'Feed Hold Interlock';
+
+  @override
+  String get feedHoldBody =>
+      'Feed Hold Active — Diamond Tool Parked at safe Z+15.000mm.';
+
+  @override
+  String get snackOptimizationStarted =>
+      'BRKGA 2D Guillotine solver running...';
+
+  @override
+  String get snackOptimizationComplete =>
+      'Optimization converged at 2,000 iterations (97.2% yield).';
+
+  @override
+  String get snackDatumStored => 'CMM Zero Registered to G54 Datum.';
+
+  @override
+  String get snackFeedHoldActive => 'Feed Hold Active — Diamond Tool Parked.';
+
+  @override
+  String get snackExportReady =>
+      'ISO 9001 Inspection DXF + G-Code Trace Sheet ready.';
+
+  @override
+  String get snackStockReserved => 'Stock soft-reserved across active sheets.';
+
+  @override
+  String get snackJobReleased => 'Job released to CNC cutting floor.';
+
+  @override
+  String snackApiError(String detail) {
+    return 'Workshop API error: $detail';
+  }
+
+  @override
+  String get bedFooterLeft =>
+      'TABLE: CNC-ALPHA-4-BED // VAC-ZONE: 1-12 NOMINAL';
+
+  @override
+  String get bedFooterRight =>
+      'DIAMOND HEAD: #02 WHEEL 145° // 6MM FLOAT COMPLIANT';
+
+  @override
+  String get salvageTitle => 'REUSABLE STOCK OFF-CUT';
+
+  @override
+  String get salvageBadge => '9.8/10 SALVAGE';
+}
