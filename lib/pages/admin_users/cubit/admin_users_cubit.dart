@@ -120,13 +120,14 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
         ),
         _client.adminRbac.listRolePermissions(),
       ]);
-      final usersResp = results[0];
-      final rolesResp = results[1];
+      final usersResp = results[0] as ApiEnvelope<List<UserAdminDto>>;
+      final rolesResp =
+          results[1] as ApiEnvelope<List<RolePermissionsMatrixItemDto>>;
       emit(
         state.copyWith(
-          users: usersResp.data,
+          users: usersResp.data.map((u) => u.toJson()).toList(),
           meta: usersResp.pagination,
-          rolePermissions: rolesResp.data,
+          rolePermissions: rolesResp.data.map((r) => r.toJson()).toList(),
           isLoading: false,
         ),
       );
@@ -150,8 +151,9 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
   Future<Map<String, dynamic>?> getUserDetail(String userId) async {
     try {
       final resp = await _client.adminRbac.getUserById(userId);
-      emit(state.copyWith(selectedUserDetail: resp.data));
-      return resp.data;
+      final detail = resp.data.toJson();
+      emit(state.copyWith(selectedUserDetail: detail));
+      return detail;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));

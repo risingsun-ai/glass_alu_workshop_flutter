@@ -94,7 +94,7 @@ class CreateCuttingJobCubit extends Cubit<CreateCuttingJobState> {
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
     try {
       final resp = await _client.cuttingFloor.createCuttingJob(request);
-      final id = (resp.data['id'] ?? resp.data['job_id'] ?? '').toString();
+      final id = resp.data.jobId;
       emit(
         state.copyWith(
           isSubmitting: false,

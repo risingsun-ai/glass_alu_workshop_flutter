@@ -127,14 +127,36 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     }
     setState(() => _submitting = true);
     try {
-      final resp = await widget.client.salesCrm.createQuote({
-        'quote_number': _quoteNumberCtrl.text.trim(),
-        'branch_id': _branchId,
-        'customer_id': _customerId,
-        'valid_until': _validUntilCtrl.text.trim(),
-        if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
-        'lines': _lines,
-      });
+      final resp = await widget.client.salesCrm.createQuote(
+        CreateSalesQuoteReq(
+          quoteNumber: _quoteNumberCtrl.text.trim(),
+          branchId: _branchId!,
+          customerId: _customerId!,
+          notes:
+              _notesCtrl.text.trim().isNotEmpty ? _notesCtrl.text.trim() : null,
+          lines: _lines
+              .map(
+                (l) => SalesLineInput(
+                  itemCode: (l['item_code'] ?? '') as String,
+                  description: (l['description'] ?? '') as String,
+                  quantity: (l['quantity'] as num?)?.toDouble() ?? 1.0,
+                  lineType: l['line_type'] as String?,
+                  widthMm: (l['width_mm'] as num?)?.toDouble(),
+                  heightMm: (l['height_mm'] as num?)?.toDouble(),
+                  lengthMm: (l['length_mm'] as num?)?.toDouble(),
+                  materialId: l['material_id'] as String?,
+                  stockItemId: l['stock_item_id'] as String?,
+                  unitSellPriceOverride:
+                      (l['unit_sell_price_override'] as num?)?.toDouble(),
+                  manualDiscountPct:
+                      (l['manual_discount_pct'] as num?)?.toDouble(),
+                  rotatable: l['rotatable'] as bool?,
+                  specsJson: l['specs_json'] as String?,
+                ),
+              )
+              .toList(),
+        ),
+      );
       if (!mounted) return;
       setState(() {
         _createdQuote = resp.data;

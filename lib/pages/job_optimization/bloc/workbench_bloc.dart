@@ -440,8 +440,26 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
       final data = resp.data;
       emit(state.copyWith(
         isApiBusy: false,
-        jobDetail: data,
-        jobStatus: data['status']?.toString() ?? state.jobStatus,
+        jobDetail: {
+          'id': data.id,
+          'job_number': data.jobNumber,
+          'customer_name': data.customerName,
+          'material_id': data.materialId,
+          'branch_id': data.branchId,
+          'sales_order_id': data.salesOrderId,
+          'status': data.status,
+          'priority': data.priority,
+          'total_sheet_cost': data.totalSheetCost,
+          'total_reusable_area_m2': data.totalReusableAreaM2,
+          'overall_utilization_pct': data.overallUtilizationPct,
+          'workshop_config_json': data.workshopConfigJson,
+          'layouts': data.layouts.map((l) => l.toJson()).toList(),
+          'created_at': data.createdAt,
+          'reserved_at': data.reservedAt,
+          'released_at': data.releasedAt,
+          'completed_at': data.completedAt,
+        },
+        jobStatus: data.status,
       ));
     } catch (err) {
       emit(state.copyWith(
@@ -499,8 +517,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     try {
       await api.reserveCuttingJob(
         e.jobId,
-        operatorId: e.operatorId,
-        approvedLayouts: layouts,
+        ReserveJobRequest(approvedLayouts: layouts),
       );
       emit(state.copyWith(
         isApiBusy: false,
@@ -533,13 +550,27 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     try {
       final resp = await api.releaseCuttingJob(
         e.jobId,
-        operatorId: e.operatorId,
-        approvedLayouts: layouts,
+        ReleaseJobRequest(approvedLayouts: layouts),
       );
+      final rel = resp.data;
       emit(state.copyWith(
         isApiBusy: false,
         jobStatus: 'RELEASED',
-        releaseResult: resp.data,
+        releaseResult: {
+          'job_id': rel.jobId,
+          'status': rel.status,
+          'consumed_sheet_count': rel.consumedSheetCount,
+          'generated_piece_barcodes': rel.generatedPieceBarcodes,
+          'registered_remnants': rel.registeredRemnants
+              .map((r) => {
+                    'stock_item_id': r.stockItemId,
+                    'qr_code': r.qrCode,
+                    'width_mm': r.widthMm,
+                    'height_mm': r.heightMm,
+                    'parent_layout_seq': r.parentLayoutSeq,
+                  })
+              .toList(),
+        },
         feedback: const WorkbenchFeedback(
           severity: AppSnackSeverity.success,
           code: 'job_released',
@@ -567,9 +598,10 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     try {
       await api.cancelCuttingJob(
         e.jobId,
-        operatorId: e.operatorId,
-        reason: e.reason,
-        forceOverride: e.forceOverride,
+        CancelJobRequest(
+          reason: e.reason,
+          forceOverride: e.forceOverride,
+        ),
       );
       emit(state.copyWith(
         isApiBusy: false,

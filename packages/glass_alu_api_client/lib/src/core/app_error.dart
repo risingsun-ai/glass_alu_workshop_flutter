@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 /// Canonical backend error codes matching `src/AppError.rs`.
 enum AppErrorCode {
   validationError('VALIDATION_ERROR'),
+  invalidOauthRequest('INVALID_OAUTH_REQUEST'),
+  paymentExceedsBalance('PAYMENT_EXCEEDS_BALANCE'),
   unauthorized('UNAUTHORIZED'),
   forbidden('FORBIDDEN'),
   notFound('NOT_FOUND'),
@@ -17,7 +19,10 @@ enum AppErrorCode {
   rateLimited('RATE_LIMITED'),
   insufficientStock('INSUFFICIENT_STOCK'),
   invalidStateTransition('INVALID_STATE_TRANSITION'),
+  optimizationInfeasible('OPTIMIZATION_INFEASIBLE'),
+  creditLimitExceeded('CREDIT_LIMIT_EXCEEDED'),
   databaseError('DATABASE_ERROR'),
+  serviceUnavailable('SERVICE_UNAVAILABLE'),
   networkOffline('NETWORK_OFFLINE'),
   unknown('UNKNOWN');
 

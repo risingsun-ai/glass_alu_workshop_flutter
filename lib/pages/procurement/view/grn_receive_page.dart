@@ -57,13 +57,12 @@ class _GrnReceivePageState extends State<GrnReceivePage> {
           .getPurchaseOrderById(widget.poId!);
       if (!mounted) return;
       final po = resp.data;
-      final lines = (po['lines'] as List?) ?? const [];
       setState(() {
-        _po = po;
-        if (lines.isNotEmpty) {
-          final first = lines.first as Map<String, dynamic>;
-          _selectedLineId = first['id']?.toString();
-          _acceptedCtrl.text = '${first['ordered_qty'] ?? 10}';
+        _po = po.toJson();
+        if (po.lines.isNotEmpty) {
+          final first = po.lines.first;
+          _selectedLineId = first.id;
+          _acceptedCtrl.text = '${first.orderedQty}';
         }
         _loading = false;
       });
@@ -86,21 +85,24 @@ class _GrnReceivePageState extends State<GrnReceivePage> {
     }
     setState(() => _submitting = true);
     try {
-      final resp = await widget.client.inventoryProcurement.receiveGoodsGrn({
-        'grn_number': _grnCtrl.text.trim(),
-        'po_id': widget.poId,
-        'operator_id': 'supervisor',
-        'auto_generate_invoice': _autoInvoice,
-        if (_autoInvoice) 'supplier_invoice_number': _invoiceCtrl.text.trim(),
-        'lines': [
-          {
-            'po_line_id': _selectedLineId,
-            'accepted_qty': int.tryParse(_acceptedCtrl.text) ?? 0,
-            'rejected_qty': int.tryParse(_rejectedCtrl.text) ?? 0,
-            'rack_location': _rackCtrl.text.trim(),
-          },
-        ],
-      });
+      final resp = await widget.client.inventoryProcurement.receiveGoodsGrn(
+        ReceiveGrnReq(
+          grnNumber: _grnCtrl.text.trim(),
+          poId: widget.poId!,
+          receivedBy: 'supervisor',
+          autoGenerateInvoice: _autoInvoice,
+          supplierInvoiceNumber:
+              _autoInvoice ? _invoiceCtrl.text.trim() : null,
+          lines: [
+            GrnLineInput(
+              poLineId: _selectedLineId!,
+              acceptedQty: int.tryParse(_acceptedCtrl.text) ?? 0,
+              rejectedQty: int.tryParse(_rejectedCtrl.text) ?? 0,
+              rackLocation: _rackCtrl.text.trim(),
+            ),
+          ],
+        ),
+      );
       if (!mounted) return;
       AppSnack.show(context, resp.message, AppSnackSeverity.success);
       context.go('/procurement');

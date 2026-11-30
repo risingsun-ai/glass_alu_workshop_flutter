@@ -587,27 +587,27 @@ class _QuoteDetailPane extends StatelessWidget {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         leading: StatusBadge(
-                          label: line['line_type']?.toString() ?? 'ITEM',
+                          label: line.lineType,
                           tone: StatusTone.cyan,
                         ),
                         title: Text(
-                          line['description']?.toString() ??
-                              line['material_name']?.toString() ??
-                              'Line ${i + 1}',
+                          line.description.isNotEmpty
+                              ? line.description
+                              : 'Line ${i + 1}',
                           style: type.sans12.copyWith(
                             color: AppPalette.onSurface,
                           ),
                         ),
                         subtitle: Text(
-                          line['width_mm'] != null
-                              ? '${line['width_mm']} × ${line['height_mm']} mm • Qty ${line['quantity'] ?? 1}'
-                              : 'Qty ${line['quantity'] ?? 1}',
+                          line.areaM2 > 0
+                              ? '${line.areaM2.toStringAsFixed(2)} m² • Qty ${line.quantity}'
+                              : 'Qty ${line.quantity}',
                           style: type.mono10.copyWith(
                             color: AppPalette.onSurfaceVariant,
                           ),
                         ),
                         trailing: Text(
-                          '\$${((line['line_total'] ?? line['unit_price'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
+                          '\$${line.lineTotal.toStringAsFixed(2)}',
                           style: type.mono12.copyWith(
                             color: AppPalette.onSurface,
                             fontWeight: FontWeight.w700,

@@ -9,11 +9,37 @@ import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
   SalesQuotesCubit(this._client, {String? branchId})
       : super(
-          fetcher: (query, filters) => _client.salesCrm.listQuotes(
-            page: query,
-            branchId: (filters['branch_id'] as String?) ?? branchId,
-            status: filters['status'] as String?,
-          ),
+          fetcher: (query, filters) async {
+            final resp = await _client.salesCrm.listQuotes(
+              page: query,
+              branchId: (filters['branch_id'] as String?) ?? branchId,
+              status: filters['status'] as String?,
+            );
+            return ApiEnvelope<List<SalesQuoteDto>>(
+              success: resp.success,
+              message: resp.message,
+              meta: resp.meta,
+              fromCache: resp.fromCache,
+              queuedOffline: resp.queuedOffline,
+              data: resp.data
+                  .map(
+                    (s) => SalesQuoteDto(
+                      id: s.id,
+                      quoteNumber: s.quoteNumber,
+                      branchId: s.branchId,
+                      customerId: s.customerId,
+                      customerName: s.customerName,
+                      salespersonId: s.salespersonId,
+                      status: s.status,
+                      validUntil: s.validUntil ?? '',
+                      totalAmount: s.totalAmount,
+                      estimatedCogs: s.estimatedCogs,
+                      estimatedMarginPct: s.estimatedMarginPct,
+                    ),
+                  )
+                  .toList(),
+            );
+          },
         );
 
   final GlassAluApiClient _client;
@@ -31,7 +57,40 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 
   Future<SalesQuoteDto?> createQuote(Map<String, dynamic> body) async {
     try {
-      final resp = await _client.salesCrm.createQuote(body);
+      final rawLines = (body['lines'] as List<dynamic>?) ?? const [];
+      final resp = await _client.salesCrm.createQuote(
+        CreateSalesQuoteReq(
+          quoteNumber: (body['quote_number'] ?? '') as String,
+          branchId: (body['branch_id'] ?? '') as String,
+          customerId: (body['customer_id'] ?? '') as String,
+          notes: body['notes'] as String?,
+          taxRatePctOverride:
+              (body['tax_rate_pct_override'] as num?)?.toDouble(),
+          customFieldsJson: body['custom_fields_json'] as String?,
+          lines: rawLines
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (l) => SalesLineInput(
+                  itemCode: (l['item_code'] ?? '') as String,
+                  description: (l['description'] ?? '') as String,
+                  quantity: (l['quantity'] as num?)?.toDouble() ?? 1.0,
+                  lineType: l['line_type'] as String?,
+                  widthMm: (l['width_mm'] as num?)?.toDouble(),
+                  heightMm: (l['height_mm'] as num?)?.toDouble(),
+                  lengthMm: (l['length_mm'] as num?)?.toDouble(),
+                  materialId: l['material_id'] as String?,
+                  stockItemId: l['stock_item_id'] as String?,
+                  unitSellPriceOverride:
+                      (l['unit_sell_price_override'] as num?)?.toDouble(),
+                  manualDiscountPct:
+                      (l['manual_discount_pct'] as num?)?.toDouble(),
+                  rotatable: l['rotatable'] as bool?,
+                  specsJson: l['specs_json'] as String?,
+                ),
+              )
+              .toList(),
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -43,7 +102,13 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 
   Future<bool> updateQuote(String id, Map<String, dynamic> body) async {
     try {
-      await _client.salesCrm.updateQuote(id, body);
+      await _client.salesCrm.updateQuote(
+        id,
+        UpdateSalesQuoteReq(
+          status: body['status'] as String?,
+          notes: body['notes'] as String?,
+        ),
+      );
       await load();
       return true;
     } catch (err) {
@@ -72,11 +137,14 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
     bool autoCreateCuttingJobs = true,
   }) async {
     try {
-      final resp = await _client.salesCrm.convertQuoteToOrder(quoteId, {
-        'order_number': orderNumber,
-        'fulfillment_mode': fulfillmentMode,
-        'auto_create_cutting_jobs': autoCreateCuttingJobs,
-      });
+      final resp = await _client.salesCrm.convertQuoteToOrder(
+        quoteId,
+        ConvertQuoteToOrderReq(
+          orderNumber: orderNumber,
+          fulfillmentMode: fulfillmentMode,
+          autoCreateCuttingJobs: autoCreateCuttingJobs,
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -91,11 +159,42 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
   SalesOrdersCubit(this._client, {String? branchId})
       : super(
-          fetcher: (query, filters) => _client.salesCrm.listOrders(
-            page: query,
-            branchId: (filters['branch_id'] as String?) ?? branchId,
-            status: filters['status'] as String?,
-          ),
+          fetcher: (query, filters) async {
+            final resp = await _client.salesCrm.listOrders(
+              page: query,
+              branchId: (filters['branch_id'] as String?) ?? branchId,
+              status: filters['status'] as String?,
+            );
+            return ApiEnvelope<List<SalesOrderDto>>(
+              success: resp.success,
+              message: resp.message,
+              meta: resp.meta,
+              fromCache: resp.fromCache,
+              queuedOffline: resp.queuedOffline,
+              data: resp.data
+                  .map(
+                    (s) => SalesOrderDto(
+                      id: s.id,
+                      orderNumber: s.orderNumber,
+                      quoteId: s.quoteId,
+                      branchId: s.branchId,
+                      customerId: s.customerId,
+                      customerName: s.customerName,
+                      salespersonId: s.salespersonId,
+                      status: s.status,
+                      fulfillmentMode: s.fulfillmentMode,
+                      totalAmount: s.totalAmount,
+                      subtotalAmount: 0.0,
+                      taxAmount: 0.0,
+                      discountAmount: 0.0,
+                      actualCogs: s.actualCogs,
+                      grossMarginAmount: s.grossMarginAmount,
+                      grossMarginPct: s.grossMarginPct,
+                    ),
+                  )
+                  .toList(),
+            );
+          },
         );
 
   final GlassAluApiClient _client;
@@ -113,7 +212,14 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
 
   Future<bool> updateOrder(String orderId, Map<String, dynamic> body) async {
     try {
-      await _client.salesCrm.updateOrder(orderId, body);
+      await _client.salesCrm.updateOrder(
+        orderId,
+        UpdateSalesOrderReq(
+          status: body['status'] as String?,
+          notes: body['notes'] as String?,
+          requestedDeliveryDate: body['requested_delivery_date'] as String?,
+        ),
+      );
       await load();
       return true;
     } catch (err) {
@@ -142,11 +248,14 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
     bool deductDirectStock = true,
   }) async {
     try {
-      final resp = await _client.salesCrm.issueCustomerInvoice(orderId, {
-        'invoice_number': invoiceNumber,
-        'invoice_type': invoiceType,
-        'deduct_direct_stock': deductDirectStock,
-      });
+      final resp = await _client.salesCrm.issueCustomerInvoice(
+        orderId,
+        IssueCustomerInvoiceReq(
+          invoiceNumber: invoiceNumber,
+          invoiceType: invoiceType,
+          deductDirectStock: deductDirectStock,
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -173,7 +282,7 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
   Future<Map<String, dynamic>?> getInvoiceDetail(String invoiceId) async {
     try {
       final resp = await _client.salesCrm.getCustomerInvoiceById(invoiceId);
-      return resp.data;
+      return resp.data.toJson();
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
@@ -201,13 +310,16 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
     String? referenceNo,
   }) async {
     try {
-      final resp = await _client.salesCrm.recordCustomerPayment(invoiceId, {
-        'payment_number': paymentNumber,
-        'payment_method': paymentMethod,
-        'amount': amount,
-        if (referenceNo != null && referenceNo.isNotEmpty)
-          'reference_no': referenceNo,
-      });
+      final resp = await _client.salesCrm.recordCustomerPayment(
+        invoiceId,
+        RecordCustomerPaymentReq(
+          paymentNumber: paymentNumber,
+          amount: amount,
+          paymentMethod: paymentMethod,
+          referenceNo:
+              (referenceNo != null && referenceNo.isNotEmpty) ? referenceNo : null,
+        ),
+      );
       await load();
       return resp.message;
     } catch (err) {
@@ -231,7 +343,23 @@ class CrmCustomersCubit extends PaginatedResourceCubit<CustomerDto> {
 
   Future<CustomerDto?> createCustomer(Map<String, dynamic> body) async {
     try {
-      final resp = await _client.salesCrm.createCustomer(body);
+      final resp = await _client.salesCrm.createCustomer(
+        CreateCustomerReq(
+          code: (body['code'] ?? '') as String,
+          name: (body['name'] ?? '') as String,
+          customerTier: body['customer_tier'] as String?,
+          creditLimit: (body['credit_limit'] as num?)?.toDouble(),
+          paymentTermsDays: (body['payment_terms_days'] as num?)?.toInt(),
+          contactPerson: body['contact_person'] as String?,
+          phone: body['phone'] as String?,
+          email: body['email'] as String?,
+          taxId: body['tax_id'] as String?,
+          billingAddress: body['billing_address'] as String?,
+          shippingAddress: body['shipping_address'] as String?,
+          defaultBranchId: body['default_branch_id'] as String?,
+          customFieldsJson: body['custom_fields_json'] as String?,
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -246,7 +374,19 @@ class CrmCustomersCubit extends PaginatedResourceCubit<CustomerDto> {
     Map<String, dynamic> body,
   ) async {
     try {
-      final resp = await _client.salesCrm.updateCustomer(id, body);
+      final resp = await _client.salesCrm.updateCustomer(
+        id,
+        UpdateCustomerReq(
+          name: body['name'] as String?,
+          customerTier: body['customer_tier'] as String?,
+          creditLimit: (body['credit_limit'] as num?)?.toDouble(),
+          paymentTermsDays: (body['payment_terms_days'] as num?)?.toInt(),
+          contactPerson: body['contact_person'] as String?,
+          phone: body['phone'] as String?,
+          email: body['email'] as String?,
+          isActive: body['is_active'] as bool?,
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -332,11 +472,14 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
         _client.salesCrm.listPricingRules(),
         _client.inventoryProcurement.listBranches(),
       ]);
+      final configsResp = results[0] as ApiEnvelope<List<SalesBranchConfigDto>>;
+      final rulesResp = results[1] as ApiEnvelope<List<PricingRuleDto>>;
+      final branchesResp = results[2] as ApiEnvelope<List<BranchDto>>;
       emit(
         state.copyWith(
-          configs: results[0].data as List<Map<String, dynamic>>,
-          pricingRules: results[1].data as List<Map<String, dynamic>>,
-          branches: results[2].data as List<BranchDto>,
+          configs: configsResp.data.map((e) => e.toJson()).toList(),
+          pricingRules: rulesResp.data.map((e) => e.toJson()).toList(),
+          branches: branchesResp.data,
           isLoading: false,
         ),
       );
@@ -354,7 +497,22 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
 
   Future<void> upsertConfig(Map<String, dynamic> body) async {
     try {
-      await _client.salesCrm.upsertSalesConfig(body);
+      await _client.salesCrm.upsertSalesConfig(
+        UpsertSalesBranchConfigReq(
+          branchId: (body['branch_id'] ?? '') as String,
+          defaultMarkupPct:
+              (body['default_markup_pct'] as num?)?.toDouble() ?? 0.0,
+          defaultTaxRatePct:
+              (body['default_tax_rate_pct'] as num?)?.toDouble() ?? 0.0,
+          minGrossMarginPct:
+              (body['min_gross_margin_pct'] as num?)?.toDouble() ?? 0.0,
+          quoteValidityDays: (body['quote_validity_days'] as num?)?.toInt(),
+          allowNegativeStock: body['allow_negative_stock'] as bool?,
+          autoSpawnCuttingJobs: body['auto_spawn_cutting_jobs'] as bool?,
+          defaultCurrency: body['default_currency'] as String?,
+          customPoliciesJson: body['custom_policies_json'] as String?,
+        ),
+      );
       emit(
         state.copyWith(
           feedbackMessage: 'Branch sales configuration saved.',
@@ -370,7 +528,21 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
 
   Future<void> createPricingRule(Map<String, dynamic> body) async {
     try {
-      await _client.salesCrm.createPricingRule(body);
+      await _client.salesCrm.createPricingRule(
+        CreatePricingRuleReq(
+          code: (body['code'] ?? '') as String,
+          name: (body['name'] ?? '') as String,
+          ruleType: (body['rule_type'] ?? '') as String,
+          adjustmentPct: (body['adjustment_pct'] as num?)?.toDouble(),
+          flatFeePerUnit: (body['flat_fee_per_unit'] as num?)?.toDouble(),
+          minAreaM2: (body['min_area_m2'] as num?)?.toDouble(),
+          minOrderAmount: (body['min_order_amount'] as num?)?.toDouble(),
+          priority: (body['priority'] as num?)?.toInt(),
+          customerTier: body['customer_tier'] as String?,
+          materialCategory: body['material_category'] as String?,
+          metadataJson: body['metadata_json'] as String?,
+        ),
+      );
       emit(
         state.copyWith(
           feedbackMessage: 'Pricing rule created.',

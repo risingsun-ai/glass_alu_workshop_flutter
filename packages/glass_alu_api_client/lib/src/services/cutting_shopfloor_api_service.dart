@@ -11,7 +11,7 @@ abstract class CuttingShopfloorApiService {
   factory CuttingShopfloorApiService(Dio dio, {String? baseUrl}) = _CuttingShopfloorApiService;
 
   @GET('/api/health')
-  Future<ApiEnvelope<Map<String, dynamic>>> healthCheck();
+  Future<ApiEnvelope<HealthCheckDto>> healthCheck();
 
   // Stock Items Full CRUD
   @GET('/api/stock')
@@ -27,16 +27,16 @@ abstract class CuttingShopfloorApiService {
   Future<ApiEnvelope<StockItemDto>> getStockItemById(@Path('stockId') String stockId);
 
   @POST('/api/stock')
-  Future<ApiEnvelope<StockItemDto>> createStockItem(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<StockItemDto>> createStockItem(@Body() CreateStockItemRequest request);
 
   @PUT('/api/stock/{stockId}')
   Future<ApiEnvelope<StockItemDto>> updateStockItem(
     @Path('stockId') String stockId,
-    @Body() Map<String, dynamic> body,
+    @Body() UpdateStockItemRequest request,
   );
 
   @DELETE('/api/stock/{stockId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteStockItem(@Path('stockId') String stockId);
+  Future<ApiEnvelope<EntityStatusResponseDto>> deleteStockItem(@Path('stockId') String stockId);
 
   // Cutting Jobs Full CRUD & 2D Guillotine Optimization Workflow
   @GET('/api/jobs')
@@ -49,19 +49,19 @@ abstract class CuttingShopfloorApiService {
   });
 
   @GET('/api/jobs/{jobId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> getCuttingJobById(@Path('jobId') String jobId);
+  Future<ApiEnvelope<CuttingJobDetailDto>> getCuttingJobById(@Path('jobId') String jobId);
 
   @POST('/api/jobs')
-  Future<ApiEnvelope<Map<String, dynamic>>> createCuttingJob(@Body() CreateJobRequest request);
+  Future<ApiEnvelope<CreateJobResponse>> createCuttingJob(@Body() CreateJobRequest request);
 
   @PUT('/api/jobs/{jobId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> updateCuttingJob(
+  Future<ApiEnvelope<UpdatedCuttingJobDto>> updateCuttingJob(
     @Path('jobId') String jobId,
     @Body() UpdateJobRequest request,
   );
 
   @DELETE('/api/jobs/{jobId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteDraftCuttingJob(@Path('jobId') String jobId);
+  Future<ApiEnvelope<DeletedJobDto>> deleteDraftCuttingJob(@Path('jobId') String jobId);
 
   @POST('/api/jobs/{jobId}/optimize')
   Future<ApiEnvelope<OptimizeJobResponse>> optimizeCuttingJob(
@@ -70,26 +70,22 @@ abstract class CuttingShopfloorApiService {
   );
 
   @POST('/api/jobs/{jobId}/reserve')
-  Future<ApiEnvelope<Map<String, dynamic>>> reserveCuttingJob(
-    @Path('jobId') String jobId, {
-    required String operatorId,
-    required List<SheetPlanDto> approvedLayouts,
-  });
+  Future<ApiEnvelope<ReserveJobReceipt>> reserveCuttingJob(
+    @Path('jobId') String jobId,
+    @Body() ReserveJobRequest request,
+  );
 
   @POST('/api/jobs/{jobId}/release')
-  Future<ApiEnvelope<Map<String, dynamic>>> releaseCuttingJob(
-    @Path('jobId') String jobId, {
-    required String operatorId,
-    required List<SheetPlanDto> approvedLayouts,
-  });
+  Future<ApiEnvelope<ReleaseJobResponse>> releaseCuttingJob(
+    @Path('jobId') String jobId,
+    @Body() ReleaseJobRequest request,
+  );
 
   @POST('/api/jobs/{jobId}/cancel')
-  Future<ApiEnvelope<Map<String, dynamic>>> cancelCuttingJob(
-    @Path('jobId') String jobId, {
-    required String operatorId,
-    required String reason,
-    bool forceOverride = false,
-  });
+  Future<ApiEnvelope<CancelJobReceipt>> cancelCuttingJob(
+    @Path('jobId') String jobId,
+    @Body() CancelJobRequest request,
+  );
 
   // Shop-Floor Barcode Scanning
   @POST('/api/pieces/{barcode}/status')
@@ -105,9 +101,12 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   _CuttingShopfloorApiService(this._dio, {this.baseUrl});
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> healthCheck() async {
+  Future<ApiEnvelope<HealthCheckDto>> healthCheck() async {
     final resp = await _dio.get<Map<String, dynamic>>('/api/health');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => HealthCheckDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
@@ -146,8 +145,8 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   }
 
   @override
-  Future<ApiEnvelope<StockItemDto>> createStockItem(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/stock', data: body);
+  Future<ApiEnvelope<StockItemDto>> createStockItem(CreateStockItemRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>('/api/stock', data: request.toJson());
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => StockItemDto.fromJson(raw as Map<String, dynamic>),
@@ -158,9 +157,9 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   @override
   Future<ApiEnvelope<StockItemDto>> updateStockItem(
     String stockId,
-    Map<String, dynamic> body,
+    UpdateStockItemRequest request,
   ) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/stock/$stockId', data: body);
+    final resp = await _dio.put<Map<String, dynamic>>('/api/stock/$stockId', data: request.toJson());
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => StockItemDto.fromJson(raw as Map<String, dynamic>),
@@ -169,9 +168,12 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteStockItem(String stockId) async {
+  Future<ApiEnvelope<EntityStatusResponseDto>> deleteStockItem(String stockId) async {
     final resp = await _dio.delete<Map<String, dynamic>>('/api/stock/$stockId');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => EntityStatusResponseDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
@@ -200,38 +202,44 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> getCuttingJobById(String jobId) async {
+  Future<ApiEnvelope<CuttingJobDetailDto>> getCuttingJobById(String jobId) async {
     final resp = await _dio.get<Map<String, dynamic>>('/api/jobs/$jobId');
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => (raw as Map<String, dynamic>?) ?? {},
+      (raw) => CuttingJobDetailDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
       fromCache: resp.headers.value('x-offline-cache') == 'HIT',
     );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> createCuttingJob(CreateJobRequest request) async {
+  Future<ApiEnvelope<CreateJobResponse>> createCuttingJob(CreateJobRequest request) async {
     final resp = await _dio.post<Map<String, dynamic>>('/api/jobs', data: request.toJson());
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => (raw as Map<String, dynamic>?) ?? {},
+      (raw) => CreateJobResponse.fromJson((raw as Map<String, dynamic>?) ?? const {}),
       queuedOffline: resp.headers.value('x-offline-queued') == 'TRUE',
     );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> updateCuttingJob(
+  Future<ApiEnvelope<UpdatedCuttingJobDto>> updateCuttingJob(
     String jobId,
     UpdateJobRequest request,
   ) async {
     final resp = await _dio.put<Map<String, dynamic>>('/api/jobs/$jobId', data: request.toJson());
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => UpdatedCuttingJobDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteDraftCuttingJob(String jobId) async {
+  Future<ApiEnvelope<DeletedJobDto>> deleteDraftCuttingJob(String jobId) async {
     final resp = await _dio.delete<Map<String, dynamic>>('/api/jobs/$jobId');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => DeletedJobDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
@@ -250,53 +258,48 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> reserveCuttingJob(
-    String jobId, {
-    required String operatorId,
-    required List<SheetPlanDto> approvedLayouts,
-  }) async {
+  Future<ApiEnvelope<ReserveJobReceipt>> reserveCuttingJob(
+    String jobId,
+    ReserveJobRequest request,
+  ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/jobs/$jobId/reserve',
-      data: {
-        'operator_id': operatorId,
-        'approved_layouts': approvedLayouts.map((e) => e.toJson()).toList(),
-      },
+      data: request.toJson(),
     );
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => ReserveJobReceipt.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> releaseCuttingJob(
-    String jobId, {
-    required String operatorId,
-    required List<SheetPlanDto> approvedLayouts,
-  }) async {
+  Future<ApiEnvelope<ReleaseJobResponse>> releaseCuttingJob(
+    String jobId,
+    ReleaseJobRequest request,
+  ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/jobs/$jobId/release',
-      data: {
-        'operator_id': operatorId,
-        'approved_layouts': approvedLayouts.map((e) => e.toJson()).toList(),
-      },
+      data: request.toJson(),
     );
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => ReleaseJobResponse.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> cancelCuttingJob(
-    String jobId, {
-    required String operatorId,
-    required String reason,
-    bool forceOverride = false,
-  }) async {
+  Future<ApiEnvelope<CancelJobReceipt>> cancelCuttingJob(
+    String jobId,
+    CancelJobRequest request,
+  ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/jobs/$jobId/cancel',
-      data: {
-        'operator_id': operatorId,
-        'reason': reason,
-        'force_override': forceOverride,
-      },
+      data: request.toJson(),
     );
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => CancelJobReceipt.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override

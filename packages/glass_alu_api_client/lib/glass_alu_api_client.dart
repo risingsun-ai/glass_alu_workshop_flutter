@@ -32,6 +32,7 @@ export 'src/sync/sync_engine.dart';
 export 'src/models/auth_models.dart';
 export 'src/models/cutting_models.dart';
 export 'src/models/inventory_models.dart';
+export 'src/models/reports_models.dart';
 export 'src/models/sales_models.dart';
 
 // Tag-Scoped Retrofit Services

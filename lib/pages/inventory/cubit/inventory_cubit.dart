@@ -21,7 +21,24 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
 
   Future<StockItemDto?> createStockItem(Map<String, dynamic> body) async {
     try {
-      final resp = await _client.cuttingFloor.createStockItem(body);
+      final resp = await _client.cuttingFloor.createStockItem(
+        CreateStockItemRequest(
+          branchId: body['branch_id'] as String?,
+          materialId: (body['material_id'] ?? '') as String,
+          skuOrQr: (body['sku_or_qr'] ?? '') as String,
+          isRemnant: body['is_remnant'] as bool?,
+          widthMm: (body['width_mm'] as num?)?.toDouble() ?? 0.0,
+          heightMm: (body['height_mm'] as num?)?.toDouble() ?? 0.0,
+          lengthMm: (body['length_mm'] as num?)?.toDouble(),
+          costPerSheet: (body['cost_per_sheet'] as num?)?.toDouble() ?? 0.0,
+          quantityOnHand: (body['quantity_on_hand'] as num?)?.toInt() ?? 0,
+          rackLocation: body['rack_location'] as String?,
+          trimLeftMm: (body['trim_left_mm'] as num?)?.toDouble(),
+          trimRightMm: (body['trim_right_mm'] as num?)?.toDouble(),
+          trimTopMm: (body['trim_top_mm'] as num?)?.toDouble(),
+          trimBottomMm: (body['trim_bottom_mm'] as num?)?.toDouble(),
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -36,7 +53,15 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     Map<String, dynamic> body,
   ) async {
     try {
-      final resp = await _client.cuttingFloor.updateStockItem(id, body);
+      final resp = await _client.cuttingFloor.updateStockItem(
+        id,
+        UpdateStockItemRequest(
+          quantityOnHand: (body['quantity_on_hand'] as num?)?.toInt(),
+          costPerSheet: (body['cost_per_sheet'] as num?)?.toDouble(),
+          rackLocation: body['rack_location'] as String?,
+          status: body['status'] as String?,
+        ),
+      );
       await load();
       return resp.data;
     } catch (err) {
@@ -66,13 +91,15 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     required String operatorId,
   }) async {
     try {
-      final resp = await _client.inventoryProcurement.transferStock({
-        'from_branch_id': fromBranchId,
-        'to_branch_id': toBranchId,
-        'stock_item_id': stockItemId,
-        'quantity': quantity,
-        'operator_id': operatorId,
-      });
+      final resp = await _client.inventoryProcurement.transferStock(
+        TransferStockReq(
+          fromBranchId: fromBranchId,
+          toBranchId: toBranchId,
+          stockItemId: stockItemId,
+          quantity: quantity,
+          operatorId: operatorId,
+        ),
+      );
       await load();
       return resp.message;
     } catch (err) {
@@ -159,7 +186,16 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
 
   Future<void> upsertReorderLevel(Map<String, dynamic> body) async {
     try {
-      await _client.inventoryProcurement.upsertReorderLevel(body);
+      await _client.inventoryProcurement.upsertReorderLevel(
+        UpsertReorderLevelReq(
+          branchId: (body['branch_id'] ?? '') as String,
+          materialId: (body['material_id'] ?? '') as String,
+          reorderPointQty: (body['reorder_point_qty'] as num?)?.toInt() ?? 0,
+          safetyStockQty: (body['safety_stock_qty'] as num?)?.toInt(),
+          parLevelQty: (body['par_level_qty'] as num?)?.toInt() ?? 0,
+          preferredSupplierId: body['preferred_supplier_id'] as String?,
+        ),
+      );
       emit(
         state.copyWith(
           feedbackMessage: 'Reorder par level saved.',

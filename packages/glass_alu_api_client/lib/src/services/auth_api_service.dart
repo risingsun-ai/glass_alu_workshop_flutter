@@ -12,13 +12,27 @@ abstract class AuthApiService {
   Future<JwksDocument> getJwks();
 
   @POST('/auth/login')
-  Future<ApiEnvelope<OAuthTokenResponse>> login(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<OAuthTokenResponse>> login(@Body() LoginRequest request);
 
   @POST('/auth/logout')
-  Future<ApiEnvelope<Map<String, dynamic>>> logout([@Body() Map<String, dynamic>? body]);
+  Future<ApiEnvelope<LogoutResponseDto>> logout([@Body() LogoutRequest? request]);
 
   @GET('/auth/me')
   Future<ApiEnvelope<UserProfileDto>> getCurrentUser();
+
+  @GET('/oauth/authorize')
+  Future<OobAuthorizeResponseDto> authorize({
+    @Query('response_type') String responseType = 'code',
+    @Query('client_id') required String clientId,
+    @Query('redirect_uri') required String redirectUri,
+    @Query('scope') String? scope,
+    @Query('state') String? state,
+    @Query('code_challenge') required String codeChallenge,
+    @Query('code_challenge_method') String codeChallengeMethod = 'S256',
+  });
+
+  @POST('/oauth/token')
+  Future<OAuthTokenResponse> token(@Body() OAuthTokenRequest request);
 }
 
 class _AuthApiService implements AuthApiService {
@@ -33,8 +47,8 @@ class _AuthApiService implements AuthApiService {
   }
 
   @override
-  Future<ApiEnvelope<OAuthTokenResponse>> login(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/auth/login', data: body);
+  Future<ApiEnvelope<OAuthTokenResponse>> login(LoginRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>('/auth/login', data: request.toJson());
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => OAuthTokenResponse.fromJson(raw as Map<String, dynamic>),
@@ -42,9 +56,15 @@ class _AuthApiService implements AuthApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> logout([Map<String, dynamic>? body]) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/auth/logout', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<LogoutResponseDto>> logout([LogoutRequest? request]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/auth/logout',
+      data: request?.toJson(),
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => LogoutResponseDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 
   @override
@@ -55,5 +75,39 @@ class _AuthApiService implements AuthApiService {
       (raw) => UserProfileDto.fromJson(raw as Map<String, dynamic>),
       fromCache: resp.headers.value('x-offline-cache') == 'HIT',
     );
+  }
+
+  @override
+  Future<OobAuthorizeResponseDto> authorize({
+    String responseType = 'code',
+    required String clientId,
+    required String redirectUri,
+    String? scope,
+    String? state,
+    required String codeChallenge,
+    String codeChallengeMethod = 'S256',
+  }) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/oauth/authorize',
+      queryParameters: {
+        'response_type': responseType,
+        'client_id': clientId,
+        'redirect_uri': redirectUri,
+        if (scope != null) 'scope': scope,
+        if (state != null) 'state': state,
+        'code_challenge': codeChallenge,
+        'code_challenge_method': codeChallengeMethod,
+      },
+    );
+    return OobAuthorizeResponseDto.fromJson(resp.data!);
+  }
+
+  @override
+  Future<OAuthTokenResponse> token(OAuthTokenRequest request) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/oauth/token',
+      data: request.toJson(),
+    );
+    return OAuthTokenResponse.fromJson(resp.data!);
   }
 }

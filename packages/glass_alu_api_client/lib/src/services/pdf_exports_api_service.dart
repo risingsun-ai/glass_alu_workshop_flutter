@@ -21,6 +21,18 @@ abstract class PdfExportsApiService {
     @Path('jobId') String jobId, {
     String format = 'a4', // 'a4' or 'thermal'
   });
+
+  @GET('/api/jobs/{jobId}/layouts/{sequenceNum}/cnc')
+  Future<String> downloadLayoutCnc(
+    @Path('jobId') String jobId,
+    @Path('sequenceNum') int sequenceNum,
+  );
+
+  @GET('/api/jobs/{jobId}/layouts/{sequenceNum}/svg')
+  Future<String> downloadLayoutSvg(
+    @Path('jobId') String jobId,
+    @Path('sequenceNum') int sequenceNum,
+  );
 }
 
 class _PdfExportsApiService implements PdfExportsApiService {
@@ -54,5 +66,23 @@ class _PdfExportsApiService implements PdfExportsApiService {
       options: Options(responseType: ResponseType.bytes),
     );
     return Uint8List.fromList(resp.data ?? const []);
+  }
+
+  @override
+  Future<String> downloadLayoutCnc(String jobId, int sequenceNum) async {
+    final resp = await _dio.get<String>(
+      '/api/jobs/$jobId/layouts/$sequenceNum/cnc',
+      options: Options(responseType: ResponseType.plain),
+    );
+    return resp.data ?? '';
+  }
+
+  @override
+  Future<String> downloadLayoutSvg(String jobId, int sequenceNum) async {
+    final resp = await _dio.get<String>(
+      '/api/jobs/$jobId/layouts/$sequenceNum/svg',
+      options: Options(responseType: ResponseType.plain),
+    );
+    return resp.data ?? '';
   }
 }

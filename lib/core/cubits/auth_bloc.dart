@@ -193,11 +193,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if ((bearer == null || bearer.isEmpty) &&
           e.username.trim().isNotEmpty &&
           e.password.isNotEmpty) {
-        final loginResp = await _client.auth.login({
-          'username': e.username.trim(),
-          'password': e.password,
-          'client_id': _client.config.oauthClientId,
-        });
+        final loginResp = await _client.auth.login(
+          LoginRequest(
+            username: e.username.trim(),
+            password: e.password,
+            clientId: _client.config.oauthClientId,
+          ),
+        );
         bearer = loginResp.data.accessToken;
       }
 

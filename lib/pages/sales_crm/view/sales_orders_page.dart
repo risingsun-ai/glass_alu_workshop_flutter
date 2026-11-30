@@ -548,19 +548,20 @@ class _OrderDetailPane extends StatelessWidget {
                     ),
                     itemBuilder: (_, i) {
                       final line = order.lines[i];
-                      final linkedJobId =
-                          line['linked_cutting_job_id']?.toString();
+                      final linkedJobId = line.linkedCuttingJobId;
                       return ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          line['description']?.toString() ?? 'Line ${i + 1}',
+                          line.description.isNotEmpty
+                              ? line.description
+                              : 'Line ${i + 1}',
                           style: type.sans12.copyWith(
                             color: AppPalette.onSurface,
                           ),
                         ),
                         subtitle: Text(
-                          'Qty ${line['quantity'] ?? 1} • ${line['line_type'] ?? ''}',
+                          'Qty ${line.quantity} • ${line.lineType}',
                           style: type.mono10.copyWith(
                             color: AppPalette.onSurfaceVariant,
                           ),
@@ -579,7 +580,7 @@ class _OrderDetailPane extends StatelessWidget {
                                 ),
                               ),
                             Text(
-                              '\$${((line['line_total'] ?? line['unit_price'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
+                              '\$${line.lineTotal.toStringAsFixed(2)}',
                               style: type.mono12.copyWith(
                                 color: AppPalette.onSurface,
                                 fontWeight: FontWeight.w700,

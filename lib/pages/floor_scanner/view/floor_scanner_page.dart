@@ -213,11 +213,11 @@ class _FloorScannerViewState extends State<_FloorScannerView> {
                         const SizedBox(height: 12),
                         NeonButton(
                           label:
-                              '${l10n.openRemakeJob}: ${receipt.remakeJob!['remake_job_number'] ?? ''}',
+                              '${l10n.openRemakeJob}: ${receipt.remakeJob!.remakeJobNumber}',
                           icon: Icons.open_in_new,
                           variant: NeonButtonVariant.amber,
                           onPressed: () => context.go(
-                            '/cutting/jobs/${receipt.remakeJob!['remake_job_id'] ?? ''}/optimize',
+                            '/cutting/jobs/${receipt.remakeJob!.remakeJobId}/optimize',
                           ),
                         ),
                       ],

@@ -90,18 +90,22 @@ class _PoCreatePageState extends State<PoCreatePage> {
     }
     setState(() => _saving = true);
     try {
-      final resp = await widget.client.inventoryProcurement.createPurchaseOrder({
-        'po_number': _poCtrl.text.trim(),
-        'branch_id': _branchId,
-        'supplier_id': _supplierId,
-        'lines': [
-          {
-            'material_id': _materialId,
-            'ordered_qty': int.tryParse(_qtyCtrl.text) ?? 1,
-            'unit_cost': double.tryParse(_costCtrl.text) ?? 0,
-          },
-        ],
-      });
+      final resp = await widget.client.inventoryProcurement.createPurchaseOrder(
+        CreatePurchaseOrderReq(
+          poNumber: _poCtrl.text.trim(),
+          branchId: _branchId!,
+          supplierId: _supplierId!,
+          createdBy: 'supervisor',
+          lines: [
+            PoLineInput(
+              materialId: _materialId!,
+              skuOrQr: _materialId!,
+              orderedQty: int.tryParse(_qtyCtrl.text) ?? 1,
+              unitCost: double.tryParse(_costCtrl.text) ?? 0,
+            ),
+          ],
+        ),
+      );
       if (!mounted) return;
       AppSnack.show(context, resp.message, AppSnackSeverity.success);
       context.go('/procurement');

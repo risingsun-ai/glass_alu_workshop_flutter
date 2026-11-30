@@ -1,76 +1,65 @@
 import 'package:dio/dio.dart';
-import 'package:retrofit/retrofit.dart';
 import '../core/api_envelope.dart';
 import '../core/page_filter_query.dart';
 import '../models/sales_models.dart';
 
-/// Retrofit API Service for OpenAPI Tag: `Sales, CRM & Invoicing`.
-@RestApi()
+/// Manual implementation of the Sales, CRM & Invoicing API service.
+/// Matches OpenAPI tag: `Sales, CRM & Invoicing` (v0.7.0).
 abstract class SalesCrmApiService {
-  factory SalesCrmApiService(Dio dio, {String? baseUrl}) = _SalesCrmApiService;
+  factory SalesCrmApiService(Dio dio, {String? baseUrl}) =
+      _SalesCrmApiService;
 
-  // Sales Branch Config CRUD
-  @GET('/api/sales/config')
-  Future<ApiEnvelope<List<Map<String, dynamic>>>> listSalesConfigs([PageFilterQuery? page]);
+  // ── Sales Branch Config ──────────────────────────────────────────────────
 
-  @GET('/api/sales/config/{branchId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> getSalesConfig(@Path('branchId') String branchId);
+  Future<ApiEnvelope<List<SalesBranchConfigDto>>> listSalesConfigs(
+      [PageFilterQuery? page]);
 
-  @POST('/api/sales/config')
-  Future<ApiEnvelope<Map<String, dynamic>>> upsertSalesConfig(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<SalesBranchConfigDto>> getSalesConfig(String branchId);
 
-  @DELETE('/api/sales/config/{branchId}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteSalesConfig(@Path('branchId') String branchId);
+  Future<ApiEnvelope<SalesBranchConfigDto>> upsertSalesConfig(
+      UpsertSalesBranchConfigReq body);
 
-  // Pricing Rules CRUD
-  @GET('/api/sales/pricing-rules')
-  Future<ApiEnvelope<List<Map<String, dynamic>>>> listPricingRules({
+  Future<ApiEnvelope<DeletedSalesBranchConfigDto>> deleteSalesConfig(
+      String branchId);
+
+  // ── Pricing Rules ────────────────────────────────────────────────────────
+
+  Future<ApiEnvelope<List<PricingRuleDto>>> listPricingRules({
     PageFilterQuery? page,
     String? ruleType,
     String? customerTier,
   });
 
-  @GET('/api/sales/pricing-rules/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> getPricingRuleById(@Path('id') String id);
+  Future<ApiEnvelope<PricingRuleDto>> getPricingRuleById(String id);
 
-  @POST('/api/sales/pricing-rules')
-  Future<ApiEnvelope<Map<String, dynamic>>> createPricingRule(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<PricingRuleDto>> createPricingRule(
+      CreatePricingRuleReq body);
 
-  @PUT('/api/sales/pricing-rules/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> updatePricingRule(
-    @Path('id') String id,
-    @Body() Map<String, dynamic> body,
-  );
+  Future<ApiEnvelope<PricingRuleDto>> updatePricingRule(
+      String id, UpdatePricingRuleReq body);
 
-  @DELETE('/api/sales/pricing-rules/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deletePricingRule(@Path('id') String id);
+  Future<ApiEnvelope<SalesDeactivatedEntityDto>> deletePricingRule(String id);
 
-  // CRM Customers CRUD
-  @GET('/api/sales/customers')
+  // ── CRM Customers ────────────────────────────────────────────────────────
+
   Future<ApiEnvelope<List<CustomerDto>>> listCustomers({
     PageFilterQuery? page,
     String? customerTier,
     String? branchId,
   });
 
-  @GET('/api/sales/customers/{id}')
-  Future<ApiEnvelope<CustomerDto>> getCustomerById(@Path('id') String id);
+  Future<ApiEnvelope<CustomerDto>> getCustomerById(String id);
 
-  @POST('/api/sales/customers')
-  Future<ApiEnvelope<CustomerDto>> createCustomer(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<CustomerDto>> createCustomer(CreateCustomerReq body);
 
-  @PUT('/api/sales/customers/{id}')
   Future<ApiEnvelope<CustomerDto>> updateCustomer(
-    @Path('id') String id,
-    @Body() Map<String, dynamic> body,
-  );
+      String id, UpdateCustomerReq body);
 
-  @DELETE('/api/sales/customers/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteCustomer(@Path('id') String id);
+  Future<ApiEnvelope<SalesDeactivatedEntityDto>> deleteCustomer(String id);
 
-  // Sales Quotes CRUD & Order Conversion
-  @GET('/api/sales/quotes')
-  Future<ApiEnvelope<List<SalesQuoteDto>>> listQuotes({
+  // ── Sales Quotes ─────────────────────────────────────────────────────────
+
+  Future<ApiEnvelope<List<SalesQuoteSummaryDto>>> listQuotes({
     PageFilterQuery? page,
     String? branchId,
     String? customerId,
@@ -78,30 +67,21 @@ abstract class SalesCrmApiService {
     String? status,
   });
 
-  @GET('/api/sales/quotes/{id}')
-  Future<ApiEnvelope<SalesQuoteDto>> getQuoteById(@Path('id') String id);
+  Future<ApiEnvelope<SalesQuoteDto>> getQuoteById(String id);
 
-  @POST('/api/sales/quotes')
-  Future<ApiEnvelope<SalesQuoteDto>> createQuote(@Body() Map<String, dynamic> body);
+  Future<ApiEnvelope<SalesQuoteDto>> createQuote(CreateSalesQuoteReq body);
 
-  @PUT('/api/sales/quotes/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> updateQuote(
-    @Path('id') String id,
-    @Body() Map<String, dynamic> body,
-  );
+  Future<ApiEnvelope<UpdatedSalesQuoteDto>> updateQuote(
+      String id, UpdateSalesQuoteReq body);
 
-  @DELETE('/api/sales/quotes/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteQuote(@Path('id') String id);
+  Future<ApiEnvelope<SalesEntityStatusDto>> deleteQuote(String id);
 
-  @POST('/api/sales/quotes/{quoteId}/convert')
   Future<ApiEnvelope<SalesOrderDto>> convertQuoteToOrder(
-    @Path('quoteId') String quoteId,
-    @Body() Map<String, dynamic> body,
-  );
+      String quoteId, ConvertQuoteToOrderReq body);
 
-  // Sales Orders CRUD
-  @GET('/api/sales/orders')
-  Future<ApiEnvelope<List<SalesOrderDto>>> listOrders({
+  // ── Sales Orders ─────────────────────────────────────────────────────────
+
+  Future<ApiEnvelope<List<SalesOrderSummaryDto>>> listOrders({
     PageFilterQuery? page,
     String? branchId,
     String? customerId,
@@ -109,20 +89,15 @@ abstract class SalesCrmApiService {
     String? status,
   });
 
-  @GET('/api/sales/orders/{id}')
-  Future<ApiEnvelope<SalesOrderDto>> getOrderById(@Path('id') String id);
+  Future<ApiEnvelope<SalesOrderDto>> getOrderById(String id);
 
-  @PUT('/api/sales/orders/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> updateOrder(
-    @Path('id') String id,
-    @Body() Map<String, dynamic> body,
-  );
+  Future<ApiEnvelope<UpdatedSalesOrderDto>> updateOrder(
+      String id, UpdateSalesOrderReq body);
 
-  @DELETE('/api/sales/orders/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> cancelOrder(@Path('id') String id);
+  Future<ApiEnvelope<SalesEntityStatusDto>> cancelOrder(String id);
 
-  // Customer Invoices & Payments
-  @GET('/api/sales/invoices')
+  // ── Customer Invoices & Payments ─────────────────────────────────────────
+
   Future<ApiEnvelope<List<CustomerInvoiceDto>>> listCustomerInvoices({
     PageFilterQuery? page,
     String? branchId,
@@ -131,62 +106,74 @@ abstract class SalesCrmApiService {
     String? status,
   });
 
-  @GET('/api/sales/invoices/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> getCustomerInvoiceById(@Path('id') String id);
+  Future<ApiEnvelope<CustomerInvoiceDetailDto>> getCustomerInvoiceById(
+      String id);
 
-  @DELETE('/api/sales/invoices/{id}')
-  Future<ApiEnvelope<Map<String, dynamic>>> voidCustomerInvoice(@Path('id') String id);
+  Future<ApiEnvelope<SalesEntityStatusDto>> voidCustomerInvoice(String id);
 
-  @POST('/api/sales/orders/{orderId}/invoice')
   Future<ApiEnvelope<CustomerInvoiceDto>> issueCustomerInvoice(
-    @Path('orderId') String orderId,
-    @Body() Map<String, dynamic> body,
-  );
+      String orderId, IssueCustomerInvoiceReq body);
 
-  @POST('/api/sales/invoices/{invoiceId}/payments')
-  Future<ApiEnvelope<Map<String, dynamic>>> recordCustomerPayment(
-    @Path('invoiceId') String invoiceId,
-    @Body() Map<String, dynamic> body,
-  );
+  Future<ApiEnvelope<CustomerPaymentReceipt>> recordCustomerPayment(
+      String invoiceId, RecordCustomerPaymentReq body);
 }
+
+// ─── Implementation ──────────────────────────────────────────────────────────
 
 class _SalesCrmApiService implements SalesCrmApiService {
   final Dio _dio;
   final String? baseUrl;
   _SalesCrmApiService(this._dio, {this.baseUrl});
 
+  // ── Sales Branch Config ──────────────────────────────────────────────────
+
   @override
-  Future<ApiEnvelope<List<Map<String, dynamic>>>> listSalesConfigs([PageFilterQuery? page]) async {
+  Future<ApiEnvelope<List<SalesBranchConfigDto>>> listSalesConfigs(
+      [PageFilterQuery? page]) async {
     final resp = await _dio.get<Map<String, dynamic>>(
       '/api/sales/config',
       queryParameters: page?.toQueryParameters(),
     );
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => ((raw as List<dynamic>?) ?? const []).whereType<Map<String, dynamic>>().toList(),
+      (raw) => ((raw as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SalesBranchConfigDto.fromJson)
+          .toList(),
     );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> getSalesConfig(String branchId) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/config/$branchId');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesBranchConfigDto>> getSalesConfig(
+      String branchId) async {
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/config/$branchId');
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => SalesBranchConfigDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> upsertSalesConfig(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/sales/config', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesBranchConfigDto>> upsertSalesConfig(
+      UpsertSalesBranchConfigReq body) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+        '/api/sales/config', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => SalesBranchConfigDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteSalesConfig(String branchId) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/config/$branchId');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<DeletedSalesBranchConfigDto>> deleteSalesConfig(
+      String branchId) async {
+    final resp =
+        await _dio.delete<Map<String, dynamic>>('/api/sales/config/$branchId');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => DeletedSalesBranchConfigDto.fromJson(raw as Map<String, dynamic>));
   }
 
+  // ── Pricing Rules ────────────────────────────────────────────────────────
+
   @override
-  Future<ApiEnvelope<List<Map<String, dynamic>>>> listPricingRules({
+  Future<ApiEnvelope<List<PricingRuleDto>>> listPricingRules({
     PageFilterQuery? page,
     String? ruleType,
     String? customerTier,
@@ -195,39 +182,53 @@ class _SalesCrmApiService implements SalesCrmApiService {
       'rule_type': ruleType,
       'customer_tier': customerTier,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/pricing-rules', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+        '/api/sales/pricing-rules', queryParameters: qp);
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => ((raw as List<dynamic>?) ?? const []).whereType<Map<String, dynamic>>().toList(),
+      (raw) => ((raw as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(PricingRuleDto.fromJson)
+          .toList(),
     );
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> getPricingRuleById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/pricing-rules/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<PricingRuleDto>> getPricingRuleById(String id) async {
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/pricing-rules/$id');
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => PricingRuleDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> createPricingRule(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/sales/pricing-rules', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<PricingRuleDto>> createPricingRule(
+      CreatePricingRuleReq body) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+        '/api/sales/pricing-rules', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => PricingRuleDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> updatePricingRule(
-    String id,
-    Map<String, dynamic> body,
-  ) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/sales/pricing-rules/$id', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<PricingRuleDto>> updatePricingRule(
+      String id, UpdatePricingRuleReq body) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+        '/api/sales/pricing-rules/$id', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => PricingRuleDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deletePricingRule(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/pricing-rules/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesDeactivatedEntityDto>> deletePricingRule(
+      String id) async {
+    final resp = await _dio
+        .delete<Map<String, dynamic>>('/api/sales/pricing-rules/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesDeactivatedEntityDto.fromJson(raw as Map<String, dynamic>));
   }
+
+  // ── CRM Customers ────────────────────────────────────────────────────────
 
   @override
   Future<ApiEnvelope<List<CustomerDto>>> listCustomers({
@@ -239,7 +240,8 @@ class _SalesCrmApiService implements SalesCrmApiService {
       'customer_tier': customerTier,
       'branch_id': branchId,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/customers', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+        '/api/sales/customers', queryParameters: qp);
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ((raw as List<dynamic>?) ?? const [])
@@ -252,30 +254,43 @@ class _SalesCrmApiService implements SalesCrmApiService {
 
   @override
   Future<ApiEnvelope<CustomerDto>> getCustomerById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/customers/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/customers/$id');
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<CustomerDto>> createCustomer(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/sales/customers', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
+  Future<ApiEnvelope<CustomerDto>> createCustomer(
+      CreateCustomerReq body) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+        '/api/sales/customers', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<CustomerDto>> updateCustomer(String id, Map<String, dynamic> body) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/sales/customers/$id', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
+  Future<ApiEnvelope<CustomerDto>> updateCustomer(
+      String id, UpdateCustomerReq body) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+        '/api/sales/customers/$id', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => CustomerDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteCustomer(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/customers/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesDeactivatedEntityDto>> deleteCustomer(
+      String id) async {
+    final resp =
+        await _dio.delete<Map<String, dynamic>>('/api/sales/customers/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesDeactivatedEntityDto.fromJson(raw as Map<String, dynamic>));
   }
 
+  // ── Sales Quotes ─────────────────────────────────────────────────────────
+
   @override
-  Future<ApiEnvelope<List<SalesQuoteDto>>> listQuotes({
+  Future<ApiEnvelope<List<SalesQuoteSummaryDto>>> listQuotes({
     PageFilterQuery? page,
     String? branchId,
     String? customerId,
@@ -288,12 +303,13 @@ class _SalesCrmApiService implements SalesCrmApiService {
       'salesperson_id': salespersonId,
       'status': status,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/quotes', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+        '/api/sales/quotes', queryParameters: qp);
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ((raw as List<dynamic>?) ?? const [])
           .whereType<Map<String, dynamic>>()
-          .map(SalesQuoteDto.fromJson)
+          .map(SalesQuoteSummaryDto.fromJson)
           .toList(),
       fromCache: resp.headers.value('x-offline-cache') == 'HIT',
     );
@@ -301,7 +317,8 @@ class _SalesCrmApiService implements SalesCrmApiService {
 
   @override
   Future<ApiEnvelope<SalesQuoteDto>> getQuoteById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/quotes/$id');
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/quotes/$id');
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => SalesQuoteDto.fromJson(raw as Map<String, dynamic>),
@@ -310,37 +327,46 @@ class _SalesCrmApiService implements SalesCrmApiService {
   }
 
   @override
-  Future<ApiEnvelope<SalesQuoteDto>> createQuote(Map<String, dynamic> body) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/sales/quotes', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => SalesQuoteDto.fromJson(raw as Map<String, dynamic>));
+  Future<ApiEnvelope<SalesQuoteDto>> createQuote(
+      CreateSalesQuoteReq body) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+        '/api/sales/quotes', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => SalesQuoteDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> updateQuote(String id, Map<String, dynamic> body) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/sales/quotes/$id', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<UpdatedSalesQuoteDto>> updateQuote(
+      String id, UpdateSalesQuoteReq body) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+        '/api/sales/quotes/$id', data: body.toJson());
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => UpdatedSalesQuoteDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> deleteQuote(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/quotes/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesEntityStatusDto>> deleteQuote(String id) async {
+    final resp =
+        await _dio.delete<Map<String, dynamic>>('/api/sales/quotes/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
   Future<ApiEnvelope<SalesOrderDto>> convertQuoteToOrder(
-    String quoteId,
-    Map<String, dynamic> body,
-  ) async {
+      String quoteId, ConvertQuoteToOrderReq body) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/sales/quotes/$quoteId/convert',
-      data: body,
+      data: body.toJson(),
     );
-    return ApiEnvelope.fromJson(resp.data!, (raw) => SalesOrderDto.fromJson(raw as Map<String, dynamic>));
+    return ApiEnvelope.fromJson(
+        resp.data!, (raw) => SalesOrderDto.fromJson(raw as Map<String, dynamic>));
   }
 
+  // ── Sales Orders ─────────────────────────────────────────────────────────
+
   @override
-  Future<ApiEnvelope<List<SalesOrderDto>>> listOrders({
+  Future<ApiEnvelope<List<SalesOrderSummaryDto>>> listOrders({
     PageFilterQuery? page,
     String? branchId,
     String? customerId,
@@ -353,12 +379,13 @@ class _SalesCrmApiService implements SalesCrmApiService {
       'salesperson_id': salespersonId,
       'status': status,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/orders', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+        '/api/sales/orders', queryParameters: qp);
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ((raw as List<dynamic>?) ?? const [])
           .whereType<Map<String, dynamic>>()
-          .map(SalesOrderDto.fromJson)
+          .map(SalesOrderSummaryDto.fromJson)
           .toList(),
       fromCache: resp.headers.value('x-offline-cache') == 'HIT',
     );
@@ -366,7 +393,8 @@ class _SalesCrmApiService implements SalesCrmApiService {
 
   @override
   Future<ApiEnvelope<SalesOrderDto>> getOrderById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/orders/$id');
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/orders/$id');
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => SalesOrderDto.fromJson(raw as Map<String, dynamic>),
@@ -375,16 +403,23 @@ class _SalesCrmApiService implements SalesCrmApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> updateOrder(String id, Map<String, dynamic> body) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/sales/orders/$id', data: body);
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<UpdatedSalesOrderDto>> updateOrder(
+      String id, UpdateSalesOrderReq body) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+        '/api/sales/orders/$id', data: body.toJson());
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => UpdatedSalesOrderDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> cancelOrder(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/orders/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesEntityStatusDto>> cancelOrder(String id) async {
+    final resp =
+        await _dio.delete<Map<String, dynamic>>('/api/sales/orders/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
   }
+
+  // ── Customer Invoices & Payments ─────────────────────────────────────────
 
   @override
   Future<ApiEnvelope<List<CustomerInvoiceDto>>> listCustomerInvoices({
@@ -400,7 +435,8 @@ class _SalesCrmApiService implements SalesCrmApiService {
       'sales_order_id': salesOrderId,
       'status': status,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/invoices', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+        '/api/sales/invoices', queryParameters: qp);
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ((raw as List<dynamic>?) ?? const [])
@@ -412,41 +448,42 @@ class _SalesCrmApiService implements SalesCrmApiService {
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> getCustomerInvoiceById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/sales/invoices/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<CustomerInvoiceDetailDto>> getCustomerInvoiceById(
+      String id) async {
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/invoices/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => CustomerInvoiceDetailDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> voidCustomerInvoice(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/sales/invoices/$id');
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+  Future<ApiEnvelope<SalesEntityStatusDto>> voidCustomerInvoice(
+      String id) async {
+    final resp =
+        await _dio.delete<Map<String, dynamic>>('/api/sales/invoices/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
   Future<ApiEnvelope<CustomerInvoiceDto>> issueCustomerInvoice(
-    String orderId,
-    Map<String, dynamic> body,
-  ) async {
+      String orderId, IssueCustomerInvoiceReq body) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/sales/orders/$orderId/invoice',
-      data: body,
+      data: body.toJson(),
     );
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => CustomerInvoiceDto.fromJson(raw as Map<String, dynamic>),
-    );
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => CustomerInvoiceDto.fromJson(raw as Map<String, dynamic>));
   }
 
   @override
-  Future<ApiEnvelope<Map<String, dynamic>>> recordCustomerPayment(
-    String invoiceId,
-    Map<String, dynamic> body,
-  ) async {
+  Future<ApiEnvelope<CustomerPaymentReceipt>> recordCustomerPayment(
+      String invoiceId, RecordCustomerPaymentReq body) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/sales/invoices/$invoiceId/payments',
-      data: body,
+      data: body.toJson(),
     );
-    return ApiEnvelope.fromJson(resp.data!, (raw) => (raw as Map<String, dynamic>?) ?? {});
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => CustomerPaymentReceipt.fromJson(raw as Map<String, dynamic>));
   }
 }

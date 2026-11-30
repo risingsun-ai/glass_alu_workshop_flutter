@@ -55,7 +55,7 @@ class SalesAnalyticsCubit extends Cubit<SalesAnalyticsState> {
         period: nextPeriod,
         branchId: branchId,
       );
-      emit(state.copyWith(report: resp.data, isLoading: false));
+      emit(state.copyWith(report: resp.data.toJson(), isLoading: false));
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(
@@ -125,10 +125,12 @@ class InventoryAuditCubit extends Cubit<InventoryAuditState> {
           branchId: branchId,
         ),
       ]);
+      final valResp = results[0] as ApiEnvelope<ValuationReportDto>;
+      final movResp = results[1] as ApiEnvelope<InventoryMovementReportDto>;
       emit(
         state.copyWith(
-          valuation: results[0].data,
-          movements: results[1].data,
+          valuation: valResp.data.toJson(),
+          movements: movResp.data.toJson(),
           isLoading: false,
         ),
       );

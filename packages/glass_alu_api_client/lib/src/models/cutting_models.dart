@@ -265,23 +265,47 @@ class OptimizeJobResponse {
 
 class PieceScanRequest {
   final String status; // 'CUT' or 'BROKEN_REMAKE'
-  final String operatorId;
   final String? rackCartSlot;
   final String? breakageReason;
 
   const PieceScanRequest({
     required this.status,
-    required this.operatorId,
     this.rackCartSlot,
     this.breakageReason,
   });
 
   Map<String, dynamic> toJson() => {
         'status': status,
-        'operator_id': operatorId,
         if (rackCartSlot != null) 'rack_cart_slot': rackCartSlot,
         if (breakageReason != null) 'breakage_reason': breakageReason,
       };
+}
+
+class RemakeJobSummary {
+  final String remakeJobId;
+  final String remakeJobNumber;
+  final String partCode;
+  final double widthMm;
+  final double heightMm;
+  final int priority;
+
+  const RemakeJobSummary({
+    required this.remakeJobId,
+    required this.remakeJobNumber,
+    required this.partCode,
+    required this.widthMm,
+    required this.heightMm,
+    required this.priority,
+  });
+
+  factory RemakeJobSummary.fromJson(Map<String, dynamic> json) => RemakeJobSummary(
+        remakeJobId: (json['remake_job_id'] ?? '').toString(),
+        remakeJobNumber: (json['remake_job_number'] ?? '') as String,
+        partCode: (json['part_code'] ?? '') as String,
+        widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
+        heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
+        priority: (json['priority'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class PieceScanReceipt {
@@ -294,7 +318,7 @@ class PieceScanReceipt {
   final String jobStatus;
   final int jobPiecesCut;
   final int jobPiecesTotal;
-  final Map<String, dynamic>? remakeJob;
+  final RemakeJobSummary? remakeJob;
 
   const PieceScanReceipt({
     required this.pieceBarcode,
@@ -319,6 +343,352 @@ class PieceScanReceipt {
         jobStatus: (json['job_status'] ?? '') as String,
         jobPiecesCut: (json['job_pieces_cut'] as num?)?.toInt() ?? 0,
         jobPiecesTotal: (json['job_pieces_total'] as num?)?.toInt() ?? 0,
-        remakeJob: json['remake_job'] as Map<String, dynamic>?,
+        remakeJob: json['remake_job'] is Map<String, dynamic>
+            ? RemakeJobSummary.fromJson(json['remake_job'] as Map<String, dynamic>)
+            : null,
+      );
+}
+
+class HealthCheckDto {
+  final String status;
+  final String database;
+  final String engine;
+
+  const HealthCheckDto({
+    required this.status,
+    required this.database,
+    required this.engine,
+  });
+
+  factory HealthCheckDto.fromJson(Map<String, dynamic> json) => HealthCheckDto(
+        status: (json['status'] ?? '') as String,
+        database: (json['database'] ?? '') as String,
+        engine: (json['engine'] ?? '') as String,
+      );
+}
+
+class CreateJobResponse {
+  final String jobId;
+  final String jobNumber;
+  final String branchId;
+  final String status;
+  final int priority;
+  final int totalPartPieces;
+
+  const CreateJobResponse({
+    required this.jobId,
+    required this.jobNumber,
+    required this.branchId,
+    required this.status,
+    required this.priority,
+    required this.totalPartPieces,
+  });
+
+  factory CreateJobResponse.fromJson(Map<String, dynamic> json) => CreateJobResponse(
+        jobId: (json['job_id'] ?? '').toString(),
+        jobNumber: (json['job_number'] ?? '') as String,
+        branchId: (json['branch_id'] ?? '').toString(),
+        status: (json['status'] ?? 'DRAFT') as String,
+        priority: (json['priority'] as num?)?.toInt() ?? 50,
+        totalPartPieces: (json['total_part_pieces'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class CuttingJobDetailDto {
+  final String id;
+  final String jobNumber;
+  final String? customerName;
+  final String materialId;
+  final String branchId;
+  final String? salesOrderId;
+  final String status;
+  final int priority;
+  final double totalSheetCost;
+  final double totalReusableAreaM2;
+  final double overallUtilizationPct;
+  final dynamic workshopConfigJson;
+  final List<SheetPlanDto> layouts;
+  final String createdAt;
+  final String? reservedAt;
+  final String? releasedAt;
+  final String? completedAt;
+
+  const CuttingJobDetailDto({
+    required this.id,
+    required this.jobNumber,
+    this.customerName,
+    required this.materialId,
+    required this.branchId,
+    this.salesOrderId,
+    required this.status,
+    required this.priority,
+    required this.totalSheetCost,
+    required this.totalReusableAreaM2,
+    required this.overallUtilizationPct,
+    this.workshopConfigJson,
+    this.layouts = const [],
+    required this.createdAt,
+    this.reservedAt,
+    this.releasedAt,
+    this.completedAt,
+  });
+
+  factory CuttingJobDetailDto.fromJson(Map<String, dynamic> json) => CuttingJobDetailDto(
+        id: (json['id'] ?? '').toString(),
+        jobNumber: (json['job_number'] ?? '') as String,
+        customerName: json['customer_name'] as String?,
+        materialId: (json['material_id'] ?? '').toString(),
+        branchId: (json['branch_id'] ?? '').toString(),
+        salesOrderId: json['sales_order_id']?.toString(),
+        status: (json['status'] ?? 'DRAFT') as String,
+        priority: (json['priority'] as num?)?.toInt() ?? 50,
+        totalSheetCost: (json['total_sheet_cost'] as num?)?.toDouble() ?? 0.0,
+        totalReusableAreaM2: (json['total_reusable_area_m2'] as num?)?.toDouble() ?? 0.0,
+        overallUtilizationPct: (json['overall_utilization_pct'] as num?)?.toDouble() ?? 0.0,
+        workshopConfigJson: json['workshop_config_json'],
+        layouts: ((json['layouts'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(SheetPlanDto.fromJson)
+            .toList(),
+        createdAt: (json['created_at'] ?? '') as String,
+        reservedAt: json['reserved_at'] as String?,
+        releasedAt: json['released_at'] as String?,
+        completedAt: json['completed_at'] as String?,
+      );
+}
+
+class UpdatedCuttingJobDto {
+  final String id;
+  final String jobNumber;
+  final String? customerName;
+  final int priority;
+  final String status;
+
+  const UpdatedCuttingJobDto({
+    required this.id,
+    required this.jobNumber,
+    this.customerName,
+    required this.priority,
+    required this.status,
+  });
+
+  factory UpdatedCuttingJobDto.fromJson(Map<String, dynamic> json) => UpdatedCuttingJobDto(
+        id: (json['id'] ?? '').toString(),
+        jobNumber: (json['job_number'] ?? '') as String,
+        customerName: json['customer_name'] as String?,
+        priority: (json['priority'] as num?)?.toInt() ?? 50,
+        status: (json['status'] ?? '') as String,
+      );
+}
+
+class DeletedJobDto {
+  final String id;
+  final bool deleted;
+
+  const DeletedJobDto({required this.id, required this.deleted});
+
+  factory DeletedJobDto.fromJson(Map<String, dynamic> json) => DeletedJobDto(
+        id: (json['id'] ?? '').toString(),
+        deleted: (json['deleted'] as bool?) ?? true,
+      );
+}
+
+class ReserveJobRequest {
+  final List<SheetPlanDto> approvedLayouts;
+  const ReserveJobRequest({required this.approvedLayouts});
+
+  Map<String, dynamic> toJson() => {
+        'approved_layouts': approvedLayouts.map((e) => e.toJson()).toList(),
+      };
+}
+
+class ReservedStockItemSummary {
+  final String stockItemId;
+  final String skuOrQr;
+  final int reservedQuantity;
+  final int totalQuantityReserved;
+  final int remainingUnreserved;
+
+  const ReservedStockItemSummary({
+    required this.stockItemId,
+    required this.skuOrQr,
+    required this.reservedQuantity,
+    required this.totalQuantityReserved,
+    required this.remainingUnreserved,
+  });
+
+  factory ReservedStockItemSummary.fromJson(Map<String, dynamic> json) => ReservedStockItemSummary(
+        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        skuOrQr: (json['sku_or_qr'] ?? '') as String,
+        reservedQuantity: (json['reserved_quantity'] as num?)?.toInt() ?? 0,
+        totalQuantityReserved: (json['total_quantity_reserved'] as num?)?.toInt() ?? 0,
+        remainingUnreserved: (json['remaining_unreserved'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class ReserveJobReceipt {
+  final String jobId;
+  final String jobNumber;
+  final String previousStatus;
+  final String newStatus;
+  final List<ReservedStockItemSummary> reservedItems;
+
+  const ReserveJobReceipt({
+    required this.jobId,
+    required this.jobNumber,
+    required this.previousStatus,
+    required this.newStatus,
+    this.reservedItems = const [],
+  });
+
+  factory ReserveJobReceipt.fromJson(Map<String, dynamic> json) => ReserveJobReceipt(
+        jobId: (json['job_id'] ?? '').toString(),
+        jobNumber: (json['job_number'] ?? '') as String,
+        previousStatus: (json['previous_status'] ?? '') as String,
+        newStatus: (json['new_status'] ?? '') as String,
+        reservedItems: ((json['reserved_items'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ReservedStockItemSummary.fromJson)
+            .toList(),
+      );
+}
+
+class ReleaseJobRequest {
+  final List<SheetPlanDto> approvedLayouts;
+  const ReleaseJobRequest({required this.approvedLayouts});
+
+  Map<String, dynamic> toJson() => {
+        'approved_layouts': approvedLayouts.map((e) => e.toJson()).toList(),
+      };
+}
+
+class RegisteredRemnantDto {
+  final String stockItemId;
+  final String qrCode;
+  final double widthMm;
+  final double heightMm;
+  final int parentLayoutSeq;
+
+  const RegisteredRemnantDto({
+    required this.stockItemId,
+    required this.qrCode,
+    required this.widthMm,
+    required this.heightMm,
+    required this.parentLayoutSeq,
+  });
+
+  factory RegisteredRemnantDto.fromJson(Map<String, dynamic> json) => RegisteredRemnantDto(
+        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        qrCode: (json['qr_code'] ?? '') as String,
+        widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
+        heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
+        parentLayoutSeq: (json['parent_layout_seq'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class ReleaseJobResponse {
+  final String jobId;
+  final String status;
+  final int consumedSheetCount;
+  final List<String> generatedPieceBarcodes;
+  final List<RegisteredRemnantDto> registeredRemnants;
+
+  const ReleaseJobResponse({
+    required this.jobId,
+    required this.status,
+    required this.consumedSheetCount,
+    this.generatedPieceBarcodes = const [],
+    this.registeredRemnants = const [],
+  });
+
+  factory ReleaseJobResponse.fromJson(Map<String, dynamic> json) => ReleaseJobResponse(
+        jobId: (json['job_id'] ?? '').toString(),
+        status: (json['status'] ?? '') as String,
+        consumedSheetCount: (json['consumed_sheet_count'] as num?)?.toInt() ?? 0,
+        generatedPieceBarcodes: ((json['generated_piece_barcodes'] as List<dynamic>?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        registeredRemnants: ((json['registered_remnants'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(RegisteredRemnantDto.fromJson)
+            .toList(),
+      );
+}
+
+class CancelJobRequest {
+  final String reason;
+  final bool forceOverride;
+
+  const CancelJobRequest({required this.reason, this.forceOverride = false});
+
+  Map<String, dynamic> toJson() => {
+        'reason': reason,
+        'force_override': forceOverride,
+      };
+}
+
+class RestoredStockSummary {
+  final String stockItemId;
+  final String skuOrQr;
+  final int restoredQuantity;
+  final int newQuantityOnHand;
+
+  const RestoredStockSummary({
+    required this.stockItemId,
+    required this.skuOrQr,
+    required this.restoredQuantity,
+    required this.newQuantityOnHand,
+  });
+
+  factory RestoredStockSummary.fromJson(Map<String, dynamic> json) => RestoredStockSummary(
+        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        skuOrQr: (json['sku_or_qr'] ?? '') as String,
+        restoredQuantity: (json['restored_quantity'] as num?)?.toInt() ?? 0,
+        newQuantityOnHand: (json['new_quantity_on_hand'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class VoidedRemnantSummary {
+  final String stockItemId;
+  final String qrCode;
+
+  const VoidedRemnantSummary({required this.stockItemId, required this.qrCode});
+
+  factory VoidedRemnantSummary.fromJson(Map<String, dynamic> json) => VoidedRemnantSummary(
+        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        qrCode: (json['qr_code'] ?? '') as String,
+      );
+}
+
+class CancelJobReceipt {
+  final String jobId;
+  final String jobNumber;
+  final String previousStatus;
+  final String newStatus;
+  final List<RestoredStockSummary> restoredStock;
+  final List<VoidedRemnantSummary> voidedRemnants;
+
+  const CancelJobReceipt({
+    required this.jobId,
+    required this.jobNumber,
+    required this.previousStatus,
+    required this.newStatus,
+    this.restoredStock = const [],
+    this.voidedRemnants = const [],
+  });
+
+  factory CancelJobReceipt.fromJson(Map<String, dynamic> json) => CancelJobReceipt(
+        jobId: (json['job_id'] ?? '').toString(),
+        jobNumber: (json['job_number'] ?? '') as String,
+        previousStatus: (json['previous_status'] ?? '') as String,
+        newStatus: (json['new_status'] ?? '') as String,
+        restoredStock: ((json['restored_stock'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(RestoredStockSummary.fromJson)
+            .toList(),
+        voidedRemnants: ((json['voided_remnants'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(VoidedRemnantSummary.fromJson)
+            .toList(),
       );
 }

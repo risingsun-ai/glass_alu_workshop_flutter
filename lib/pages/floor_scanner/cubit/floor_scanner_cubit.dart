@@ -83,7 +83,6 @@ class FloorScannerCubit extends Cubit<FloorScannerState> {
         clean,
         PieceScanRequest(
           status: state.isBrokenMode ? 'BROKEN_REMAKE' : 'CUT',
-          operatorId: operatorId,
           rackCartSlot: state.isBrokenMode ? null : state.rackCartSlot,
           breakageReason: state.isBrokenMode
               ? (breakageReason ?? 'Edge chip during manual snap')
