@@ -5,7 +5,6 @@ import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/admin_users/cubit/admin_users_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/segmented_control.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
@@ -13,6 +12,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 
 /// Screen 1.2: Admin User Directory, Timed Lockout & Dynamic RBAC Matrix (`/admin/users`).
@@ -86,53 +86,40 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ADMINISTRATION / IDENTITY & RBAC',
-                        style: type.mono10.copyWith(
-                          color: AppPalette.primaryContainer,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.navAdminUsers,
-                        style: type.sans18.copyWith(
-                          color: AppPalette.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+              ObsidianPageHeader(
+                breadcrumb: 'ADMIN CONSOLE / ACCESS GOVERNANCE / USERS & RBAC MATRIX',
+                title: l10n.navAdminUsers,
+                rbacPills: const [
+                  ObsidianRbacPill(
+                    label: 'ROLE::ADMIN',
+                    color: AppPalette.secondary,
                   ),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SegmentedControl<int>(
-                        selected: _tab,
-                        onChanged: (v) => setState(() => _tab = v),
-                        items: const [
-                          SegmentedItem(value: 0, label: 'User Directory'),
-                          SegmentedItem(value: 1, label: 'Dynamic RBAC Matrix'),
-                        ],
-                      ),
-                      NeonButton(
-                        label: 'Create User',
-                        icon: Icons.person_add_alt_1,
-                        variant: NeonButtonVariant.primary,
-                        dense: true,
-                        onPressed: () => _showCreateUserDialog(context, cubit),
-                      ),
-                    ],
+                  ObsidianRbacPill(
+                    label: 'SEC_CLAIM_AUTHENTICATED',
+                    color: AppPalette.statusAvailable,
+                  ),
+                ],
+                tabs: [
+                  ObsidianTabItem(
+                    label: 'User Directory & Account Status',
+                    count: users.length,
+                    icon: Icons.badge_outlined,
+                  ),
+                  ObsidianTabItem(
+                    label: 'Dynamic RBAC & Permission Matrix',
+                    count: state.rolePermissions.length,
+                    icon: Icons.grid_on_outlined,
+                  ),
+                ],
+                selectedTabIndex: _tab,
+                onTabChanged: (v) => setState(() => _tab = v),
+                actions: [
+                  NeonButton(
+                    label: 'Create Workshop Account',
+                    icon: Icons.person_add_alt_1,
+                    variant: NeonButtonVariant.primary,
+                    dense: true,
+                    onPressed: () => _showCreateUserDialog(context, cubit),
                   ),
                 ],
               ),

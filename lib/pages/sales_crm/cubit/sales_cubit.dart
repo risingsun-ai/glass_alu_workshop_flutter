@@ -526,6 +526,22 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
     }
   }
 
+  Future<void> deleteConfig(String branchId) async {
+    try {
+      await _client.salesCrm.deleteSalesConfig(branchId);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Branch sales configuration deleted.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
   Future<void> createPricingRule(Map<String, dynamic> body) async {
     try {
       await _client.salesCrm.createPricingRule(
@@ -546,6 +562,31 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       emit(
         state.copyWith(
           feedbackMessage: 'Pricing rule created.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> updatePricingRule(String id, Map<String, dynamic> body) async {
+    try {
+      await _client.salesCrm.updatePricingRule(
+        id,
+        UpdatePricingRuleReq(
+          name: body['name'] as String?,
+          adjustmentPct: (body['adjustment_pct'] as num?)?.toDouble(),
+          flatFeePerUnit: (body['flat_fee_per_unit'] as num?)?.toDouble(),
+          isActive: body['is_active'] as bool?,
+          priority: (body['priority'] as num?)?.toInt(),
+        ),
+      );
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Pricing rule updated.',
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );

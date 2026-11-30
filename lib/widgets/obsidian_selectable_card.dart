@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_shadows.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 
 /// Selectable ledger card matching `DESIGNS/Sales-Quotes-*.html`,
@@ -47,16 +46,26 @@ class ObsidianSelectableCard extends StatelessWidget {
           duration: const Duration(milliseconds: 140),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.a(AppPalette.surfaceContainerHigh, 0.92)
-                : AppPalette.a(AppPalette.chromeCard, 0.85),
-            borderRadius: radii.lgBorder,
+                ? AppPalette.a(AppPalette.surfaceContainerHigh, 0.9)
+                : AppPalette.glassFill,
+            borderRadius: radii.defaultBorder,
             border: Border.all(
               color: selected
-                  ? AppPalette.a(accentColor, 0.7)
+                  ? AppPalette.a(accentColor, 0.85)
                   : AppPalette.glassStroke,
             ),
             boxShadow: selected
-                ? AppShadows.glow(accentColor, 16, opacity: 0.22)
+                ? [
+                    BoxShadow(
+                      color: AppPalette.a(accentColor, 0.35),
+                      blurRadius: 12,
+                    ),
+                    BoxShadow(
+                      color: AppPalette.a(accentColor, 0.15),
+                      blurRadius: 6,
+                      blurStyle: BlurStyle.inner,
+                    ),
+                  ]
                 : const [],
           ),
           clipBehavior: Clip.antiAlias,

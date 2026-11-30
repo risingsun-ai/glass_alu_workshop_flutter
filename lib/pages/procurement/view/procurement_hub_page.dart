@@ -11,6 +11,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 import 'package:go_router/go_router.dart';
 
@@ -109,48 +110,32 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
         return ObsidianMasterDetail(
           hasSelection: _selectedPo != null,
           onBackToMaster: () => setState(() => _selectedPo = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'PROCUREMENT / PURCHASING & RECEIVING',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navProcurement,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'PROCUREMENT & INVENTORY / PURCHASE ORDERS & GRN',
+            title: l10n.navProcurement,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'ROLE::PROCUREMENT_LEAD',
+                color: AppPalette.secondary,
               ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  NeonButton(
-                    label: 'Cash & Carry',
-                    icon: Icons.point_of_sale,
-                    dense: true,
-                    onPressed: () => _showCashAndCarryDialog(context, cubit),
-                  ),
-                  NeonButton(
-                    label: 'New PO',
-                    icon: Icons.add,
-                    variant: NeonButtonVariant.primary,
-                    dense: true,
-                    onPressed: () => context.go('/procurement/orders/new'),
-                  ),
-                ],
+              ObsidianRbacPill(
+                label: 'PO.Write | GRN.Commit [GRANTED]',
+                color: AppPalette.statusAvailable,
+              ),
+            ],
+            actions: [
+              NeonButton(
+                label: 'Cash & Carry',
+                icon: Icons.point_of_sale,
+                dense: true,
+                onPressed: () => _showCashAndCarryDialog(context, cubit),
+              ),
+              NeonButton(
+                label: 'New Purchase Order',
+                icon: Icons.add,
+                variant: NeonButtonVariant.primary,
+                dense: true,
+                onPressed: () => context.go('/procurement/orders/new'),
               ),
             ],
           ),

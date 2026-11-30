@@ -12,6 +12,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Screen 5.1: Stock Inventory, QR Remnants & Inter-Branch Transfer (`/inventory/stock`).
@@ -89,31 +90,16 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
         return ObsidianMasterDetail(
           hasSelection: _selected != null,
           onBackToMaster: () => setState(() => _selected = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'WAREHOUSE & REMNANTS / LIVE LEDGER',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navInventoryStock,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'PROCUREMENT & STOCK / A-FRAME INVENTORY & OFFCUTS',
+            title: l10n.navInventoryStock,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'RACK TELEMETRY SYNCED',
+                color: AppPalette.statusAvailable,
               ),
+            ],
+            actions: [
               NeonButton(
                 label: 'Add Stock Item',
                 icon: Icons.add_box_outlined,

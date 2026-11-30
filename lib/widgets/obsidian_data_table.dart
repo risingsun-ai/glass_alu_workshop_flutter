@@ -73,19 +73,28 @@ class ObsidianDataTable<T> extends StatelessWidget {
                     child: mobileCardBuilder(ctx, items[i]),
                   ),
                 )
-              : GlassPanel(
-                  type: GlassPanelType.flat,
-                  padding: EdgeInsets.zero,
+              : Container(
+                  decoration: BoxDecoration(
+                    color: AppPalette.glassFill,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppPalette.glassStroke),
+                  ),
+                  clipBehavior: Clip.antiAlias,
                   child: SingleChildScrollView(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                         headingRowColor: WidgetStateProperty.all(
-                          AppPalette.chromeHeader,
+                          AppPalette.surfaceContainerLowest,
                         ),
-                        dataRowColor: WidgetStateProperty.all(
-                          AppPalette.chromeCard,
-                        ),
+                        dataRowColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.hovered)) {
+                            return AppPalette.a(
+                                AppPalette.surfaceContainerHigh, 0.55);
+                          }
+                          return Colors.transparent;
+                        }),
+                        dividerThickness: 1,
                         headingTextStyle: type.mono10Bold
                             .copyWith(color: AppPalette.outline),
                         dataTextStyle:

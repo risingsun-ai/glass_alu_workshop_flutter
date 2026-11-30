@@ -13,6 +13,8 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,7 +90,6 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = context.type;
     final cubit = context.read<SalesQuotesCubit>();
 
     return BlocConsumer<SalesQuotesCubit, PaginatedState<SalesQuoteDto>>(
@@ -120,76 +121,81 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
         return ObsidianMasterDetail(
           hasSelection: _selected != null,
           onBackToMaster: () => setState(() => _selected = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SALES CRM / COMMERCIAL PIPELINE',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navSalesQuotes,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'SALES & ESTIMATING / QUOTES & ESTIMATOR',
+            title: l10n.navSalesQuotes,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'ROLE::ESTIMATOR+',
+                color: AppPalette.secondary,
               ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  NeonButton(
-                    label: 'Sales Rules',
-                    icon: Icons.tune_outlined,
-                    dense: true,
-                    onPressed: () => context.go('/sales/settings'),
-                  ),
-                  NeonButton(
-                    label: 'New Quote',
-                    icon: Icons.add,
-                    variant: NeonButtonVariant.primary,
-                    dense: true,
-                    onPressed: () => context.go('/sales/quotes/new'),
-                  ),
-                ],
+              ObsidianRbacPill(
+                label: 'sales:read [GRANTED]',
+                color: AppPalette.statusAvailable,
+              ),
+              ObsidianRbacPill(
+                label: 'sales:write [GRANTED]',
+                color: AppPalette.statusAvailable,
+              ),
+            ],
+            actions: [
+              NeonButton(
+                label: 'Sales Rules',
+                icon: Icons.tune_outlined,
+                dense: true,
+                onPressed: () => context.go('/sales/settings'),
+              ),
+              NeonButton(
+                label: 'New Quote',
+                icon: Icons.add,
+                variant: NeonButtonVariant.primary,
+                dense: true,
+                onPressed: () => context.go('/sales/quotes/new'),
               ),
             ],
           ),
           kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'Active Quotes',
+            tiles: [
+              ObsidianKpiTile(
+                eyebrow: 'Active Quotes',
                 value: '${items.length}',
-                icon: Icons.request_quote_outlined,
-                tone: StatusTone.cyan,
+                badge: 'PIPELINE',
+                accentColor: AppPalette.primaryContainer,
+                subtitle: 'Directory Ledger',
               ),
-              MetricCard(
-                label: 'Pipeline Value',
+              ObsidianKpiTile(
+                eyebrow: 'Gross Pipeline Value',
                 value: '\$${totalPipeline.toStringAsFixed(0)}',
-                icon: Icons.attach_money,
-                tone: StatusTone.available,
+                badge: 'ESTIMATED',
+                valueColor: AppPalette.statusAvailable,
+                accentColor: AppPalette.statusAvailable,
+                subtitle: 'Total Quoted',
               ),
-              MetricCard(
-                label: 'Avg Est. GM',
+              ObsidianKpiTile(
+                eyebrow: 'Avg Est. Gross Margin',
                 value: '${avgMargin.toStringAsFixed(1)}%',
-                icon: Icons.percent,
-                tone: avgMargin < 20 ? StatusTone.warning : StatusTone.available,
+                badge: avgMargin >= 25 ? 'HEALTHY' : 'BELOW FLOOR',
+                valueColor: avgMargin < 20
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                accentColor: avgMargin < 20
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                progress: (avgMargin / 50).clamp(0.0, 1.0),
+                subtitle: 'Floor Benchmark: 25%',
               ),
-              MetricCard(
-                label: 'Margin Warnings',
+              ObsidianKpiTile(
+                eyebrow: 'Margin Warnings',
                 value: '$warningCount',
-                icon: Icons.warning_amber_outlined,
-                tone: warningCount > 0 ? StatusTone.warning : StatusTone.neutral,
+                badge: warningCount > 0 ? 'BREACH' : 'CLEAN',
+                highlighted: warningCount > 0,
+                valueColor: warningCount > 0
+                    ? AppPalette.statusWarning
+                    : AppPalette.onSurface,
+                accentColor: warningCount > 0
+                    ? AppPalette.statusWarning
+                    : AppPalette.outline,
+                subtitle: 'Supervisor Override Req.',
               ),
             ],
           ),
@@ -283,59 +289,73 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
     var fulfillment = 'FABRICATE_AND_DELIVER';
     var autoJobs = true;
 
-    final ok = await showDialog<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: Text('Convert ${quote.quoteNumber} to Order'),
-          content: SizedBox(
-            width: 400,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: orderCtrl,
-                  decoration: const InputDecoration(labelText: 'Order Number'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: fulfillment,
-                  decoration:
-                      const InputDecoration(labelText: 'Fulfillment Mode'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'FABRICATE_AND_DELIVER',
-                      child: Text('FABRICATE_AND_DELIVER'),
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Convert ${quote.quoteNumber} to Sales Order',
+          subtitle: 'COMMERCIAL COMMITMENT // PRODUCTION & CNC DISPATCH',
+          endpointTag: 'POST /api/sales/quotes/${quote.id}/convert',
+          roleTag: 'ROLE::ESTIMATOR+',
+          icon: Icons.transform_outlined,
+          primaryLabel: 'Commit & Convert to Order',
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ObsidianModalSection(
+                number: '01',
+                title: 'Sales Order Number & Fulfillment',
+                tag: 'ORDER COMMITMENT',
+                icon: Icons.receipt_long_outlined,
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: orderCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'SALES ORDER NUMBER',
+                      ),
                     ),
-                    DropdownMenuItem(
-                      value: 'COUNTER_PICKUP',
-                      child: Text('COUNTER_PICKUP'),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: fulfillment,
+                      dropdownColor: AppPalette.surfaceContainerLow,
+                      decoration: const InputDecoration(
+                        labelText: 'FULFILLMENT MODE',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'FABRICATE_AND_DELIVER',
+                          child: Text('FABRICATE_AND_DELIVER'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'COUNTER_PICKUP',
+                          child: Text('COUNTER_PICKUP'),
+                        ),
+                      ],
+                      onChanged: (v) =>
+                          setState(() => fulfillment = v ?? fulfillment),
                     ),
                   ],
-                  onChanged: (v) =>
-                      setState(() => fulfillment = v ?? fulfillment),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
+              ),
+              const SizedBox(height: 14),
+              ObsidianModalSection(
+                number: '02',
+                title: '2D CNC Nesting Automation',
+                tag: 'MES TRIGGER',
+                icon: Icons.content_cut,
+                accentColor: AppPalette.secondary,
+                child: SwitchListTile(
                   value: autoJobs,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Auto-Create DRAFT Cutting Jobs'),
+                  title: const Text('Auto-Create DRAFT 2D Cutting Jobs'),
+                  activeThumbColor: AppPalette.primaryContainer,
                   onChanged: (v) => setState(() => autoJobs = v),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Convert to Order'),
-            ),
-          ],
         ),
       ),
     );

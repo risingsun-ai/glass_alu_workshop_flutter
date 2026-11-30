@@ -12,6 +12,8 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 import 'package:go_router/go_router.dart';
 
@@ -95,7 +97,6 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = context.type;
     final cubit = context.read<SalesOrdersCubit>();
 
     return BlocConsumer<SalesOrdersCubit, PaginatedState<SalesOrderDto>>(
@@ -135,33 +136,22 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
         return ObsidianMasterDetail(
           hasSelection: _selected != null,
           onBackToMaster: () => setState(() => _selected = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SALES CRM / PRODUCTION COMMITMENTS',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navSalesOrders,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'SALES & ESTIMATING / SALES ORDERS',
+            title: l10n.navSalesOrders,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'ROLE::ESTIMATOR+',
+                color: AppPalette.secondary,
               ),
+              ObsidianRbacPill(
+                label: 'production:commit [GRANTED]',
+                color: AppPalette.statusAvailable,
+              ),
+            ],
+            actions: [
               NeonButton(
-                label: 'Refresh',
+                label: 'Sync CNC Queue',
                 icon: Icons.refresh,
                 dense: true,
                 onPressed: () => cubit.load(),
@@ -169,30 +159,44 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
             ],
           ),
           kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'Committed Orders',
+            tiles: [
+              ObsidianKpiTile(
+                eyebrow: 'Committed Orders',
                 value: '${items.length}',
-                icon: Icons.assignment_turned_in_outlined,
-                tone: StatusTone.cyan,
+                badge: 'ACTIVE',
+                accentColor: AppPalette.primaryContainer,
+                subtitle: 'Order Ledger',
               ),
-              MetricCard(
-                label: 'In Production',
+              ObsidianKpiTile(
+                eyebrow: 'In Production',
                 value: '$inProd',
-                icon: Icons.precision_manufacturing_outlined,
-                tone: StatusTone.warning,
+                badge: 'CNC QUEUE',
+                valueColor: inProd > 0
+                    ? AppPalette.primaryContainer
+                    : AppPalette.onSurface,
+                accentColor: AppPalette.statusWarning,
+                subtitle: 'Active Fabrication',
               ),
-              MetricCard(
-                label: 'Order Book',
+              ObsidianKpiTile(
+                eyebrow: 'Total Order Book',
                 value: '\$${totalRevenue.toStringAsFixed(0)}',
-                icon: Icons.attach_money,
-                tone: StatusTone.available,
+                badge: 'REVENUE',
+                valueColor: AppPalette.statusAvailable,
+                accentColor: AppPalette.statusAvailable,
+                subtitle: 'Committed Value',
               ),
-              MetricCard(
-                label: 'Avg Actual GM',
+              ObsidianKpiTile(
+                eyebrow: 'Avg Actual GM',
                 value: '${avgGm.toStringAsFixed(1)}%',
-                icon: Icons.trending_up,
-                tone: avgGm < 20 ? StatusTone.warning : StatusTone.available,
+                badge: avgGm >= 25 ? 'HEALTHY' : 'WATCH',
+                valueColor: avgGm < 20
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                accentColor: avgGm < 20
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                progress: (avgGm / 50).clamp(0.0, 1.0),
+                subtitle: 'Realized Margin',
               ),
             ],
           ),
@@ -300,60 +304,73 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     var invoiceType = 'TAX_INVOICE';
     var deductDirectStock = true;
 
-    final ok = await showDialog<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: Text('Issue Invoice for ${order.orderNumber}'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: invCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Invoice Number'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: invoiceType,
-                  decoration:
-                      const InputDecoration(labelText: 'Invoice Type'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'TAX_INVOICE',
-                      child: Text('TAX_INVOICE'),
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Issue Customer Invoice',
+          subtitle: 'ORDER: ${order.orderNumber} // A/R BILLING & DIRECT STOCK',
+          endpointTag: 'POST /api/sales/orders/${order.id}/invoice',
+          roleTag: 'ROLE::ESTIMATOR+',
+          icon: Icons.receipt_long_outlined,
+          primaryLabel: 'Issue Tax Invoice',
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ObsidianModalSection(
+                number: '01',
+                title: 'Invoice Document Metadata',
+                tag: 'BILLING',
+                icon: Icons.description_outlined,
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: invCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'INVOICE NUMBER',
+                      ),
                     ),
-                    DropdownMenuItem(
-                      value: 'PROFORMA',
-                      child: Text('PROFORMA'),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: invoiceType,
+                      dropdownColor: AppPalette.surfaceContainerLow,
+                      decoration: const InputDecoration(
+                        labelText: 'INVOICE TYPE',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'TAX_INVOICE',
+                          child: Text('TAX_INVOICE'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'PROFORMA',
+                          child: Text('PROFORMA'),
+                        ),
+                      ],
+                      onChanged: (v) =>
+                          setState(() => invoiceType = v ?? invoiceType),
                     ),
                   ],
-                  onChanged: (v) =>
-                      setState(() => invoiceType = v ?? invoiceType),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
+              ),
+              const SizedBox(height: 14),
+              ObsidianModalSection(
+                number: '02',
+                title: 'Inventory Deduction',
+                tag: 'STOCK LEDGER',
+                icon: Icons.inventory_2_outlined,
+                accentColor: AppPalette.secondary,
+                child: SwitchListTile(
                   value: deductDirectStock,
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Deduct Direct Stock Items'),
+                  activeThumbColor: AppPalette.primaryContainer,
                   onChanged: (v) => setState(() => deductDirectStock = v),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Issue Invoice'),
-            ),
-          ],
         ),
       ),
     );

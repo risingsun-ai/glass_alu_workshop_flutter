@@ -11,6 +11,8 @@ import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/compon
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:go_router/go_router.dart';
 
 /// Screen 4.1: Shop-Floor Barcode Scan & Piece Tracking Terminal (`/floor/scanner`).
@@ -77,21 +79,27 @@ class _FloorScannerViewState extends State<_FloorScannerView> {
         final receipt = state.lastReceipt;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l10n.scannerTitle,
-                style: type.sans16.copyWith(
-                  color: AppPalette.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
+              ObsidianPageHeader(
+                breadcrumb: 'MANUFACTURING / FLOOR SCANNER & QA',
+                title: l10n.scannerTitle,
+                rbacPills: const [
+                  ObsidianRbacPill(
+                    label: 'BAY 02 // TEMPERING & QA',
+                    color: AppPalette.primaryContainer,
+                  ),
+                  ObsidianRbacPill(
+                    label: 'HID SCANNER READY',
+                    color: AppPalette.statusAvailable,
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              GlassPanel(
-                type: GlassPanelType.flat,
-                padding: const EdgeInsets.all(16),
+              const SizedBox(height: 14),
+              ObsidianSectionCard(
+                title: 'BARCODE INPUT TERMINAL // USB-HID',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

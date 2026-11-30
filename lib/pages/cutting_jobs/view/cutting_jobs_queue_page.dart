@@ -13,6 +13,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_data_table.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:go_router/go_router.dart';
 
 /// Screen 3.1: Cutting Jobs Queue (`/cutting/jobs`).
@@ -64,24 +65,29 @@ class _CuttingJobsQueueView extends StatelessWidget {
         final activeStatus = state.filters['status'] as String?;
 
         return Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.navCuttingJobs,
-                    style: type.sans16.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
+              ObsidianPageHeader(
+                breadcrumb: 'MANUFACTURING / CNC CUTTING & NESTING QUEUE',
+                title: l10n.navCuttingJobs,
+                rbacPills: const [
+                  ObsidianRbacPill(
+                    label: 'ROLE::OPERATOR+',
+                    color: AppPalette.secondary,
                   ),
+                  ObsidianRbacPill(
+                    label: 'jobs:optimize [ACTIVE]',
+                    color: AppPalette.statusAvailable,
+                  ),
+                ],
+                actions: [
                   NeonButton(
                     label: l10n.actionCreate,
                     icon: Icons.add,
                     variant: NeonButtonVariant.primary,
+                    dense: true,
                     onPressed: () => context.go('/cutting/jobs/new'),
                   ),
                 ],

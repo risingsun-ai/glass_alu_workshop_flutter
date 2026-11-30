@@ -5,12 +5,12 @@ import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/inventory_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/segmented_control.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,57 +63,36 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'REPLENISHMENT / PAR GOVERNANCE',
-                        style: type.mono10.copyWith(
-                          color: AppPalette.primaryContainer,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      Text(
-                        l10n.navInventoryReorder,
-                        style: type.sans18.copyWith(
-                          color: AppPalette.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+              ObsidianPageHeader(
+                breadcrumb: 'PROCUREMENT & STOCK / PAR GOVERNANCE',
+                title: l10n.navInventoryReorder,
+                rbacPills: const [
+                  ObsidianRbacPill(
+                    label: 'AUTO-REPLENISH MONITOR',
+                    color: AppPalette.statusAvailable,
                   ),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SegmentedControl<int>(
-                        selected: _tab,
-                        onChanged: (v) => setState(() => _tab = v),
-                        items: [
-                          SegmentedItem(
-                            value: 0,
-                            label: 'Low-Stock Alerts (${state.alerts.length})',
-                          ),
-                          SegmentedItem(
-                            value: 1,
-                            label: 'Par Rules (${state.levels.length})',
-                          ),
-                        ],
-                      ),
-                      NeonButton(
-                        label: 'Upsert Par Rule',
-                        icon: Icons.add,
-                        variant: NeonButtonVariant.primary,
-                        dense: true,
-                        onPressed: () => _showUpsertParDialog(context, cubit),
-                      ),
-                    ],
+                ],
+                tabs: [
+                  ObsidianTabItem(
+                    label: 'Low-Stock Alerts',
+                    count: state.alerts.length,
+                    icon: Icons.warning_amber_rounded,
+                  ),
+                  ObsidianTabItem(
+                    label: 'Par Rules',
+                    count: state.levels.length,
+                    icon: Icons.rule_outlined,
+                  ),
+                ],
+                selectedTabIndex: _tab,
+                onTabChanged: (v) => setState(() => _tab = v),
+                actions: [
+                  NeonButton(
+                    label: 'Upsert Par Rule',
+                    icon: Icons.add,
+                    variant: NeonButtonVariant.primary,
+                    dense: true,
+                    onPressed: () => _showUpsertParDialog(context, cubit),
                   ),
                 ],
               ),

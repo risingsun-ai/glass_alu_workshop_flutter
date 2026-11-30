@@ -66,76 +66,134 @@ class _LoginPageState extends State<LoginPage> {
         final awaitingPkce = state is AuthPkceAwaitingCallback;
 
         return Scaffold(
-          backgroundColor: AppPalette.background,
-          body: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: GlassPanel(
-                width: 420,
-                padding: const EdgeInsets.all(24),
-                radius: radii.xlBorder,
-                shadows: context.shadows.xxl,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          backgroundColor: AppPalette.obsidianBase,
+          body: Stack(
+            children: [
+              // Subtle Obsidian Neon ambient glow
+              Positioned(
+                top: -120,
+                left: -120,
+                child: Container(
+                  width: 380,
+                  height: 380,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppPalette.a(AppPalette.primaryContainer, 0.12),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -140,
+                right: -100,
+                child: Container(
+                  width: 420,
+                  height: 420,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppPalette.a(AppPalette.secondaryViolet, 0.10),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: GlassPanel(
+                    width: 440,
+                    padding: const EdgeInsets.all(28),
+                    radius: radii.defaultBorder,
+                    shadows: context.shadows.xxl,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: AppPalette.chromeInset,
-                                borderRadius: radii.lgBorder,
-                                border: Border.all(
-                                  color: AppPalette.a(
-                                    AppPalette.primaryContainer,
-                                    0.5,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                '2D',
-                                style: type.mono12Bold.copyWith(
-                                  color: AppPalette.primaryContainer,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Row(
                               children: [
-                                Text(
-                                  l10n.loginTitle,
-                                  style: type.sans16.copyWith(
-                                    color: AppPalette.onSurface,
-                                    fontWeight: FontWeight.w700,
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: AppPalette.a(
+                                        AppPalette.primaryContainer, 0.14),
+                                    borderRadius: radii.defaultBorder,
+                                    border: Border.all(
+                                        color: AppPalette.primaryContainer),
+                                    boxShadow: AppShadows.glow(
+                                        AppPalette.primaryContainer, 12,
+                                        opacity: 0.25),
+                                  ),
+                                  child: const Icon(
+                                    Icons.layers_outlined,
+                                    size: 18,
+                                    color: AppPalette.primaryContainer,
                                   ),
                                 ),
-                                Text(
-                                  l10n.loginSubtitle,
-                                  style: type.mono10
-                                      .copyWith(color: AppPalette.outline),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'VITREOUS OS // FAB-SPEC',
+                                      style: type.mono9Bold.copyWith(
+                                        color: AppPalette.primaryContainer,
+                                        letterSpacing: 1.1,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      l10n.loginTitle,
+                                      style: type.sans16.copyWith(
+                                        color: AppPalette.onSurface,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      l10n.loginSubtitle,
+                                      style: type.mono10
+                                          .copyWith(color: AppPalette.outline),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AppPalette.surfaceContainerLowest,
+                                borderRadius: radii.defaultBorder,
+                                border:
+                                    Border.all(color: AppPalette.glassStroke),
+                              ),
+                              child: TextButton(
+                                onPressed: () =>
+                                    context.read<LocaleCubit>().toggle(),
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(44, 34),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                ),
+                                child: Text(
+                                  locale.languageCode == 'en' ? 'EN' : 'አማ',
+                                  style: type.mono11Bold.copyWith(
+                                      color: AppPalette.primaryContainer),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
-                        TextButton(
-                          onPressed: () => context.read<LocaleCubit>().toggle(),
-                          child: Text(
-                            locale.languageCode == 'en' ? 'EN' : 'አማ',
-                            style: type.mono11Bold
-                                .copyWith(color: AppPalette.primaryContainer),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+                        const SizedBox(height: 24),
                     if (state is AuthUnauthenticated &&
                         state.errorMessage != null) ...[
                       Container(
@@ -263,6 +321,8 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
+          ),
+            ],
           ),
         );
       },

@@ -9,6 +9,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 import 'package:go_router/go_router.dart';
 
@@ -213,21 +214,27 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               ),
             ),
             const SizedBox(height: 12),
-            GlassPanel(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Total Quote Value', style: context.type.sans11),
-                  Text(
-                    '\$${quote.totalAmount.toStringAsFixed(2)}',
-                    style: context.type.mono12.copyWith(
-                      color: AppPalette.primaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+            ObsidianKpiStrip(
+              tiles: [
+                ObsidianKpiTile(
+                  eyebrow: 'Quote Total',
+                  value: '\$${quote.totalAmount.toStringAsFixed(2)}',
+                  accentColor: AppPalette.primaryContainer,
+                ),
+                ObsidianKpiTile(
+                  eyebrow: 'Calculated Margin',
+                  value: '${quote.estimatedMarginPct.toStringAsFixed(1)}%',
+                  badge: 'FLOOR BREACH',
+                  highlighted: true,
+                  valueColor: AppPalette.statusWarning,
+                  accentColor: AppPalette.statusWarning,
+                ),
+                ObsidianKpiTile(
+                  eyebrow: 'Estimated COGS',
+                  value: '\$${quote.estimatedCogs.toStringAsFixed(2)}',
+                  accentColor: AppPalette.outline,
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Row(
@@ -264,7 +271,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     final qtyCtrl = TextEditingController(text: '4');
     final priceCtrl = TextEditingController(text: '48.00');
 
-    final added = await showDialog<Map<String, dynamic>>(
+    final added = await showObsidianModal<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
@@ -283,189 +290,204 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   ? ((len * qty) / 1000.0) * price
                   : qty * price;
 
-          return AlertDialog(
-            backgroundColor: AppPalette.chromePanel,
-            title: const Text('Add Quote Line Item'),
-            content: SizedBox(
-              width: 460,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      value: lineType,
-                      decoration: const InputDecoration(labelText: 'Line Type'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'CUT_GLASS_2D',
-                          child: Text('CUT_GLASS_2D (2D Glass Sheet)'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'CUT_ACP_2D',
-                          child: Text('CUT_ACP_2D (2D ACP Cladding)'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'PROFILE_1D',
-                          child: Text('PROFILE_1D (Aluminum Bar)'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'STOCK_ITEM',
-                          child: Text('STOCK_ITEM (Hardware / Accessory)'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'FABRICATION_SERVICE',
-                          child: Text('FABRICATION_SERVICE (Labor / Polish)'),
-                        ),
-                      ],
-                      onChanged: (v) =>
-                          setModalState(() => lineType = v ?? lineType),
-                    ),
-                    const SizedBox(height: 10),
-                    if (_materials.isNotEmpty)
+          return ObsidianModal(
+            title: 'Add BOM Line Item',
+            subtitle: 'SPEC ENGINE v4 // 2D NESTING & PRICING MATRIX',
+            endpointTag: 'BOM LINE ITEM',
+            roleTag: 'ROLE::ESTIMATOR+',
+            icon: Icons.add_box_outlined,
+            primaryLabel: 'Add Line Item to Quote',
+            onPrimary: () {
+              final desc = descCtrl.text.trim();
+              Navigator.pop(ctx, {
+                'item_code': desc.isEmpty
+                    ? lineType
+                    : desc.split(' ').first.toUpperCase(),
+                'line_type': lineType,
+                if (materialId != null) 'material_id': materialId,
+                'description': desc,
+                if (is2d) 'width_mm': double.tryParse(wCtrl.text) ?? 0,
+                if (is2d) 'height_mm': double.tryParse(hCtrl.text) ?? 0,
+                if (is1d) 'length_mm': double.tryParse(lenCtrl.text) ?? 0,
+                'quantity': int.tryParse(qtyCtrl.text) ?? 1,
+                'unit_price': double.tryParse(priceCtrl.text) ?? 0,
+                'unit_sell_price_override': double.tryParse(priceCtrl.text) ?? 0,
+              });
+            },
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianModalSection(
+                  number: '01',
+                  title: 'Line Type & Master Material',
+                  tag: 'SPECIFICATION',
+                  icon: Icons.layers_outlined,
+                  child: Column(
+                    children: [
                       DropdownButtonFormField<String>(
-                        value: materialId,
+                        initialValue: lineType,
+                        dropdownColor: AppPalette.surfaceContainerLow,
                         decoration:
-                            const InputDecoration(labelText: 'Material'),
-                        items: _materials
-                            .map(
-                              (m) => DropdownMenuItem(
-                                value: m.id,
-                                child: Text(
-                                  '${m.name} (${m.code})',
-                                  overflow: TextOverflow.ellipsis,
+                            const InputDecoration(labelText: 'LINE TYPE'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'CUT_GLASS_2D',
+                            child: Text('CUT_GLASS_2D (2D Glass Sheet)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'CUT_ACP_2D',
+                            child: Text('CUT_ACP_2D (2D ACP Cladding)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'PROFILE_1D',
+                            child: Text('PROFILE_1D (Aluminum Bar)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'STOCK_ITEM',
+                            child: Text('STOCK_ITEM (Hardware / Accessory)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'FABRICATION_SERVICE',
+                            child: Text('FABRICATION_SERVICE (Labor / Polish)'),
+                          ),
+                        ],
+                        onChanged: (v) =>
+                            setModalState(() => lineType = v ?? lineType),
+                      ),
+                      const SizedBox(height: 10),
+                      if (_materials.isNotEmpty)
+                        DropdownButtonFormField<String>(
+                          initialValue: materialId,
+                          dropdownColor: AppPalette.surfaceContainerLow,
+                          decoration:
+                              const InputDecoration(labelText: 'MATERIAL'),
+                          items: _materials
+                              .map(
+                                (m) => DropdownMenuItem(
+                                  value: m.id,
+                                  child: Text(
+                                    '${m.name} (${m.code})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) =>
+                              setModalState(() => materialId = v),
+                        ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: descCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'DESCRIPTION'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ObsidianModalSection(
+                  number: '02',
+                  title: 'Dimensions, Quantity & Rate',
+                  tag: 'CALCULATOR',
+                  icon: Icons.straighten_outlined,
+                  accentColor: AppPalette.secondary,
+                  child: Column(
+                    children: [
+                      if (is2d) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: wCtrl,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => setModalState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'WIDTH (MM)',
                                 ),
                               ),
-                            )
-                            .toList(),
-                        onChanged: (v) => setModalState(() => materialId = v),
-                      ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: descCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Description'),
-                    ),
-                    const SizedBox(height: 10),
-                    if (is2d)
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: hCtrl,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => setModalState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'HEIGHT (MM)',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ] else if (is1d) ...[
+                        TextField(
+                          controller: lenCtrl,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setModalState(() {}),
+                          decoration:
+                              const InputDecoration(labelText: 'LENGTH (MM)'),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       Row(
                         children: [
                           Expanded(
                             child: TextField(
-                              controller: wCtrl,
+                              controller: qtyCtrl,
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setModalState(() {}),
                               decoration: const InputDecoration(
-                                labelText: 'Width (mm)',
+                                labelText: 'QUANTITY',
                               ),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: TextField(
-                              controller: hCtrl,
+                              controller: priceCtrl,
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setModalState(() {}),
-                              decoration: const InputDecoration(
-                                labelText: 'Height (mm)',
+                              decoration: InputDecoration(
+                                labelText: is2d
+                                    ? 'UNIT PRICE (\$/M²)'
+                                    : is1d
+                                        ? 'UNIT PRICE (\$/M)'
+                                        : 'UNIT PRICE (\$)',
                               ),
                             ),
                           ),
                         ],
-                      )
-                    else if (is1d)
-                      TextField(
-                        controller: lenCtrl,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setModalState(() {}),
-                        decoration:
-                            const InputDecoration(labelText: 'Length (mm)'),
                       ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: qtyCtrl,
-                            keyboardType: TextInputType.number,
-                            onChanged: (_) => setModalState(() {}),
-                            decoration:
-                                const InputDecoration(labelText: 'Quantity'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: priceCtrl,
-                            keyboardType: TextInputType.number,
-                            onChanged: (_) => setModalState(() {}),
-                            decoration: InputDecoration(
-                              labelText: is2d
-                                  ? 'Unit Price (\$/m²)'
-                                  : is1d
-                                      ? 'Unit Price (\$/m)'
-                                      : 'Unit Price (\$)',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppPalette.chromeInset,
-                        borderRadius: context.radii.lgBorder,
-                        border: Border.all(color: AppPalette.glassStroke),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            is2d
-                                ? 'Computed Area: ${areaSqm.toStringAsFixed(2)} m²'
+                      const SizedBox(height: 12),
+                      ObsidianKpiStrip(
+                        tiles: [
+                          ObsidianKpiTile(
+                            eyebrow: is2d
+                                ? 'Computed Area'
                                 : is1d
-                                    ? 'Total Length: ${((len * qty) / 1000).toStringAsFixed(2)} m'
-                                    : 'Units: ${qty.toStringAsFixed(0)}',
-                            style: context.type.mono11.copyWith(
-                              color: AppPalette.onSurfaceVariant,
-                            ),
+                                    ? 'Total Length'
+                                    : 'Units',
+                            value: is2d
+                                ? '${areaSqm.toStringAsFixed(2)} m²'
+                                : is1d
+                                    ? '${((len * qty) / 1000).toStringAsFixed(2)} m'
+                                    : qty.toStringAsFixed(0),
+                            accentColor: AppPalette.secondary,
                           ),
-                          Text(
-                            '\$${estTotal.toStringAsFixed(2)}',
-                            style: context.type.mono12.copyWith(
-                              color: AppPalette.primaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          ObsidianKpiTile(
+                            eyebrow: 'Line Subtotal',
+                            value: '\$${estTotal.toStringAsFixed(2)}',
+                            valueColor: AppPalette.primaryContainer,
+                            accentColor: AppPalette.primaryContainer,
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx, {
-                    'line_type': lineType,
-                    if (materialId != null) 'material_id': materialId,
-                    'description': descCtrl.text.trim(),
-                    if (is2d) 'width_mm': double.tryParse(wCtrl.text) ?? 0,
-                    if (is2d) 'height_mm': double.tryParse(hCtrl.text) ?? 0,
-                    if (is1d) 'length_mm': double.tryParse(lenCtrl.text) ?? 0,
-                    'quantity': int.tryParse(qtyCtrl.text) ?? 1,
-                    'unit_price': double.tryParse(priceCtrl.text) ?? 0,
-                  });
-                },
-                child: const Text('Add Line'),
-              ),
-            ],
           );
         },
       ),

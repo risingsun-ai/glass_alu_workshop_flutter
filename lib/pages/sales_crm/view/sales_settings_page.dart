@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/segmented_control.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/cubit/sales_cubit.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
-import 'package:go_router/go_router.dart';
 
-/// Screen 2.5: Sales Configuration & Pricing Rules (`/sales/settings`).
+/// Screen 2.5: Sales Branch Configuration & Dynamic Pricing Rules (`/sales/settings`).
+/// Supports full CRUD for `/api/sales/config` and `/api/sales/pricing-rules`.
 class SalesSettingsPage extends StatelessWidget {
   const SalesSettingsPage({super.key, required this.client});
   final GlassAluApiClient client;
@@ -39,6 +42,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
+    final radii = context.radii;
     final cubit = context.read<SalesSettingsCubit>();
     final isPhone = context.isPhone;
 
@@ -54,168 +58,359 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
         }
       },
       builder: (context, state) {
+        final avgMarkup = state.configs.isEmpty
+            ? 0.0
+            : state.configs.fold<double>(
+                  0.0,
+                  (s, c) =>
+                      s + ((c['default_markup_pct'] as num?)?.toDouble() ?? 0),
+                ) /
+                state.configs.length;
+        final avgMinFloor = state.configs.isEmpty
+            ? 0.0
+            : state.configs.fold<double>(
+                  0.0,
+                  (s, c) =>
+                      s +
+                      ((c['min_gross_margin_pct'] as num?)?.toDouble() ?? 0),
+                ) /
+                state.configs.length;
+        final activeRulesCount =
+            state.pricingRules.where((r) => r['is_active'] != false).length;
+
         return Padding(
-          padding: EdgeInsets.all(isPhone ? 12 : 16),
+          padding: EdgeInsets.all(isPhone ? 12 : 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => context.go('/sales/quotes'),
-                        icon: const Icon(Icons.arrow_back),
-                      ),
-                      const SizedBox(width: 4),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SALES GOVERNANCE / RULES & TAX',
-                            style: type.mono10.copyWith(
-                              color: AppPalette.primaryContainer,
-                            ),
-                          ),
-                          Text(
-                            'Sales Configuration & Pricing Rules',
-                            style: type.sans18.copyWith(
-                              color: AppPalette.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+              ObsidianPageHeader(
+                breadcrumb: 'SALES & ESTIMATING / BRANCH CONFIG & PRICING RULES',
+                title: 'Branch Sales Governance & Pricing Rules',
+                rbacPills: const [
+                  ObsidianRbacPill(
+                    label: 'ROLE::SUPERVISOR+',
+                    color: AppPalette.secondary,
                   ),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SegmentedControl<int>(
-                        selected: _tab,
-                        onChanged: (v) => setState(() => _tab = v),
-                        items: const [
-                          SegmentedItem(value: 0, label: 'Branch Configs'),
-                          SegmentedItem(value: 1, label: 'Pricing Rules'),
-                        ],
-                      ),
-                      NeonButton(
-                        label: _tab == 0 ? 'Save Config' : 'Add Rule',
-                        icon: Icons.add,
-                        variant: NeonButtonVariant.primary,
-                        dense: true,
-                        onPressed: () => _tab == 0
-                            ? _showUpsertConfigDialog(context, cubit, state)
-                            : _showCreateRuleDialog(context, cubit),
-                      ),
-                    ],
+                  ObsidianRbacPill(
+                    label: '/api/sales/config & /pricing-rules',
+                    color: AppPalette.primaryContainer,
+                  ),
+                ],
+                tabs: [
+                  ObsidianTabItem(
+                    label: 'Branch Sales Configs',
+                    count: state.configs.length,
+                    icon: Icons.store_outlined,
+                  ),
+                  ObsidianTabItem(
+                    label: 'Pricing & Margin Rules',
+                    count: state.pricingRules.length,
+                    icon: Icons.tune_outlined,
+                  ),
+                ],
+                selectedTabIndex: _tab,
+                onTabChanged: (v) => setState(() => _tab = v),
+                actions: [
+                  NeonButton(
+                    label: 'Sync Ledger',
+                    icon: Icons.refresh,
+                    dense: true,
+                    onPressed: () => cubit.load(),
+                  ),
+                  NeonButton(
+                    label: _tab == 0 ? 'Add / Upsert Config' : 'New Rule',
+                    icon: Icons.add,
+                    variant: NeonButtonVariant.primary,
+                    dense: true,
+                    onPressed: () => _tab == 0
+                        ? _showUpsertConfigModal(context, cubit, state)
+                        : _showPricingRuleModal(context, cubit),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              ObsidianKpiStrip(
+                tiles: [
+                  ObsidianKpiTile(
+                    eyebrow: 'Configured Branches',
+                    value: '${state.configs.length}/${state.branches.length}',
+                    badge: 'ONLINE',
+                    accentColor: AppPalette.primaryContainer,
+                    subtitle: 'Regional Policy Nodes',
+                  ),
+                  ObsidianKpiTile(
+                    eyebrow: 'Avg Default Markup',
+                    value: '${avgMarkup.toStringAsFixed(1)}%',
+                    badge: 'BASELINE',
+                    accentColor: AppPalette.statusAvailable,
+                    subtitle: 'Across Configured Hubs',
+                  ),
+                  ObsidianKpiTile(
+                    eyebrow: 'Min Margin Floor',
+                    value: '${avgMinFloor.toStringAsFixed(1)}%',
+                    badge: 'ENFORCED',
+                    accentColor: AppPalette.statusWarning,
+                    valueColor: AppPalette.statusWarning,
+                    subtitle: 'Approval Lockout Threshold',
+                  ),
+                  ObsidianKpiTile(
+                    eyebrow: 'Active Pricing Rules',
+                    value: '$activeRulesCount',
+                    badge: 'ENGINE',
+                    accentColor: AppPalette.secondary,
+                    subtitle: 'Total Rules: ${state.pricingRules.length}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               Expanded(
                 child: state.isLoading &&
                         state.configs.isEmpty &&
                         state.pricingRules.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppPalette.primaryContainer,
+                        ),
+                      )
                     : _tab == 0
-                        ? ListView.separated(
-                            itemCount: state.configs.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (_, i) {
-                              final c = state.configs[i];
-                              return GlassPanel(
-                                padding: const EdgeInsets.all(14),
-                                child: Wrap(
-                                  spacing: 16,
-                                  runSpacing: 8,
-                                  alignment: WrapAlignment.spaceBetween,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Column(
+                        ? state.configs.isEmpty
+                            ? ObsidianSectionCard(
+                                child: Center(
+                                  child: Text(
+                                    'No branch sales configs yet. Click "Add / Upsert Config".',
+                                    style: type.mono11.copyWith(
+                                      color: AppPalette.outline,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: state.configs.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (_, i) {
+                                  final c = state.configs[i];
+                                  final branchId =
+                                      c['branch_id']?.toString() ?? '';
+                                  final branchName = state.branches
+                                          .where((b) => b.id == branchId)
+                                          .firstOrNull
+                                          ?.name ??
+                                      branchId;
+                                  return ObsidianSectionCard(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Wrap(
+                                      spacing: 16,
+                                      runSpacing: 12,
+                                      alignment: WrapAlignment.spaceBetween,
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Text(
-                                          c['branch_name']?.toString() ??
-                                              c['branch_id']?.toString() ??
-                                              'Branch',
-                                          style: type.sans14.copyWith(
-                                            color: AppPalette.onSurface,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  branchName,
+                                                  style: type.sans15.copyWith(
+                                                    color: AppPalette.onSurface,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                StatusBadge(
+                                                  label: c['default_currency']
+                                                          ?.toString() ??
+                                                      'USD',
+                                                  tone: StatusTone.cyan,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              'Markup: ${c['default_markup_pct'] ?? 0}% • Tax: ${c['default_tax_rate_pct'] ?? 0}% • Min Floor: ${c['min_gross_margin_pct'] ?? 0}% • TTL: ${c['quote_validity_days'] ?? 30}d',
+                                              style: type.mono11.copyWith(
+                                                color:
+                                                    AppPalette.onSurfaceVariant,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Negative Stock: ${c['allow_negative_stock'] == true ? 'ALLOWED' : 'BLOCKED'} • Auto-Spawn Cutting Jobs: ${c['auto_spawn_cutting_jobs'] != false ? 'ON' : 'OFF'}',
+                                              style: type.mono9.copyWith(
+                                                color: AppPalette.outline,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        Text(
-                                          'Tax ${c['tax_rate_pct'] ?? 15}% • Default Markup ${c['default_markup_pct'] ?? 25}% • Min Margin ${c['min_margin_pct'] ?? 15}%',
-                                          style: type.mono11.copyWith(
-                                            color: AppPalette.onSurfaceVariant,
-                                          ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            NeonButton(
+                                              label: 'Edit',
+                                              icon: Icons.edit_outlined,
+                                              dense: true,
+                                              onPressed: () =>
+                                                  _showUpsertConfigModal(
+                                                context,
+                                                cubit,
+                                                state,
+                                                existing: c,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            IconButton(
+                                              tooltip: 'Delete Config',
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: AppPalette.statusOccupied,
+                                              ),
+                                              onPressed: () async {
+                                                final ok =
+                                                    await ObsidianConfirmModal.show(
+                                                  context,
+                                                  title:
+                                                      'Delete Branch Config?',
+                                                  message:
+                                                      'Remove sales configuration for $branchName?',
+                                                  confirmLabel: 'Delete',
+                                                  isDanger: true,
+                                                );
+                                                if (ok == true) {
+                                                  await cubit
+                                                      .deleteConfig(branchId);
+                                                }
+                                              },
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                    StatusBadge(
-                                      label: c['currency_code']?.toString() ??
-                                          'ETB',
-                                      tone: StatusTone.cyan,
+                                  );
+                                },
+                              )
+                        : state.pricingRules.isEmpty
+                            ? ObsidianSectionCard(
+                                child: Center(
+                                  child: Text(
+                                    'No pricing rules configured.',
+                                    style: type.mono11.copyWith(
+                                      color: AppPalette.outline,
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              );
-                            },
-                          )
-                        : ListView.separated(
-                            itemCount: state.pricingRules.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (_, i) {
-                              final r = state.pricingRules[i];
-                              return GlassPanel(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            r['name']?.toString() ?? 'Rule',
-                                            style: type.sans14.copyWith(
-                                              color: AppPalette.onSurface,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Tier: ${r['customer_tier'] ?? 'ALL'} • Discount ${r['discount_pct'] ?? 0}% • Priority ${r['priority'] ?? 1}',
-                                            style: type.mono11.copyWith(
-                                              color:
-                                                  AppPalette.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
+                              )
+                            : ListView.separated(
+                                itemCount: state.pricingRules.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, i) {
+                                  final r = state.pricingRules[i];
+                                  final active = r['is_active'] != false;
+                                  return Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: AppPalette.glassFill,
+                                      borderRadius: radii.defaultBorder,
+                                      border: Border.all(
+                                        color: AppPalette.glassStroke,
                                       ),
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        color: AppPalette.statusOccupied,
-                                      ),
-                                      onPressed: () => cubit.deletePricingRule(
-                                        r['id']?.toString() ?? '',
-                                      ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Wrap(
+                                                spacing: 8,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    r['code']?.toString() ?? '',
+                                                    style: type.mono11Bold
+                                                        .copyWith(
+                                                      color: AppPalette
+                                                          .primaryContainer,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    r['name']?.toString() ??
+                                                        'Rule',
+                                                    style: type.sans14.copyWith(
+                                                      color:
+                                                          AppPalette.onSurface,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                  StatusBadge(
+                                                    label: active
+                                                        ? 'ACTIVE'
+                                                        : 'INACTIVE',
+                                                    tone: active
+                                                        ? StatusTone.available
+                                                        : StatusTone.occupied,
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'Type: ${r['rule_type'] ?? ''} • Tier: ${r['customer_tier'] ?? 'ALL'} • Adj: ${r['adjustment_pct'] ?? 0}% • Flat Fee: \$${r['flat_fee_per_unit'] ?? 0} • Priority: ${r['priority'] ?? 0}',
+                                                style: type.mono10.copyWith(
+                                                  color: AppPalette
+                                                      .onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Edit Rule',
+                                          icon: const Icon(
+                                            Icons.edit_outlined,
+                                            color: AppPalette.primaryContainer,
+                                          ),
+                                          onPressed: () =>
+                                              _showPricingRuleModal(
+                                            context,
+                                            cubit,
+                                            existing: r,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Delete Rule',
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                            color: AppPalette.statusOccupied,
+                                          ),
+                                          onPressed: () async {
+                                            final ok =
+                                                await ObsidianConfirmModal.show(
+                                              context,
+                                              title: 'Deactivate Pricing Rule?',
+                                              message:
+                                                  'Deactivate ${r['name']} (${r['code']})?',
+                                              confirmLabel: 'Deactivate',
+                                              isDanger: true,
+                                            );
+                                            if (ok == true) {
+                                              await cubit.deletePricingRule(
+                                                r['id']?.toString() ?? '',
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                  );
+                                },
+                              ),
               ),
             ],
           ),
@@ -224,156 +419,399 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
     );
   }
 
-  Future<void> _showUpsertConfigDialog(
+  Future<void> _showUpsertConfigModal(
     BuildContext context,
     SalesSettingsCubit cubit,
-    SalesSettingsState state,
-  ) async {
-    var branchId = state.branches.isNotEmpty ? state.branches.first.id : null;
-    final taxCtrl = TextEditingController(text: '15');
-    final markupCtrl = TextEditingController(text: '25');
-    final minMarginCtrl = TextEditingController(text: '15');
+    SalesSettingsState state, {
+    Map<String, dynamic>? existing,
+  }) async {
+    var branchId = existing?['branch_id']?.toString() ??
+        (state.branches.isNotEmpty ? state.branches.first.id : null);
+    final taxCtrl = TextEditingController(
+      text: '${existing?['default_tax_rate_pct'] ?? 15}',
+    );
+    final markupCtrl = TextEditingController(
+      text: '${existing?['default_markup_pct'] ?? 25}',
+    );
+    final minMarginCtrl = TextEditingController(
+      text: '${existing?['min_gross_margin_pct'] ?? 20}',
+    );
+    final validityCtrl = TextEditingController(
+      text: '${existing?['quote_validity_days'] ?? 30}',
+    );
+    final currencyCtrl = TextEditingController(
+      text: existing?['default_currency']?.toString() ?? 'USD',
+    );
+    var allowNegativeStock = existing?['allow_negative_stock'] == true;
+    var autoSpawnCuttingJobs = existing?['auto_spawn_cutting_jobs'] != false;
 
-    final ok = await showDialog<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: const Text('Upsert Branch Sales Config'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state.branches.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: branchId,
-                    decoration: const InputDecoration(labelText: 'Branch'),
-                    items: state.branches
-                        .map(
-                          (b) => DropdownMenuItem(
-                            value: b.id,
-                            child: Text(b.name),
+        builder: (ctx, setState) => ObsidianModal(
+          title: existing == null
+              ? 'Configure Branch Sales Policy'
+              : 'Edit Branch Sales Policy',
+          subtitle: 'SALES GOVERNANCE // MARKUP, TAX & FLOOR THRESHOLDS',
+          endpointTag: 'POST /api/sales/config',
+          roleTag: 'ROLE::SUPERVISOR+',
+          icon: Icons.store_outlined,
+          primaryLabel: 'Save Branch Policy',
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ObsidianModalSection(
+                number: '01',
+                title: 'Branch & Currency Scope',
+                tag: 'FACILITY NODE',
+                icon: Icons.location_city_outlined,
+                child: Column(
+                  children: [
+                    if (state.branches.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        initialValue: branchId,
+                        dropdownColor: AppPalette.surfaceContainerLow,
+                        decoration: const InputDecoration(labelText: 'BRANCH'),
+                        items: state.branches
+                            .map(
+                              (b) => DropdownMenuItem(
+                                value: b.id,
+                                child: Text(b.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: existing != null
+                            ? null
+                            : (v) => setState(() => branchId = v),
+                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: currencyCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'DEFAULT CURRENCY',
+                            ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => branchId = v),
-                  ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: taxCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Tax Rate (%)'),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: validityCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'QUOTE VALIDITY (DAYS)',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: markupCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Default Markup (%)'),
+              ),
+              const SizedBox(height: 14),
+              ObsidianModalSection(
+                number: '02',
+                title: 'Markup, Tax & Margin Floor',
+                tag: 'PRICING ENGINE',
+                icon: Icons.percent,
+                accentColor: AppPalette.secondary,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: markupCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'DEFAULT MARKUP %',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: taxCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'DEFAULT TAX %',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: minMarginCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'MIN MARGIN FLOOR %',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: minMarginCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Min Gross Margin (%)'),
+              ),
+              const SizedBox(height: 14),
+              ObsidianModalSection(
+                number: '03',
+                title: 'Automation & Stock Guardrails',
+                tag: 'EXECUTION FLAGS',
+                icon: Icons.settings_suggest_outlined,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      value: allowNegativeStock,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Allow Negative Stock Allocation'),
+                      activeThumbColor: AppPalette.primaryContainer,
+                      onChanged: (v) =>
+                          setState(() => allowNegativeStock = v),
+                    ),
+                    SwitchListTile(
+                      value: autoSpawnCuttingJobs,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Auto-Spawn 2D CNC Cutting Jobs'),
+                      activeThumbColor: AppPalette.primaryContainer,
+                      onChanged: (v) =>
+                          setState(() => autoSpawnCuttingJobs = v),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
-            ),
-          ],
         ),
       ),
     );
+
     if (ok == true && branchId != null) {
       await cubit.upsertConfig({
         'branch_id': branchId,
-        'tax_rate_pct': double.tryParse(taxCtrl.text) ?? 15,
+        'default_tax_rate_pct': double.tryParse(taxCtrl.text) ?? 15,
         'default_markup_pct': double.tryParse(markupCtrl.text) ?? 25,
-        'min_margin_pct': double.tryParse(minMarginCtrl.text) ?? 15,
+        'min_gross_margin_pct': double.tryParse(minMarginCtrl.text) ?? 20,
+        'quote_validity_days': int.tryParse(validityCtrl.text) ?? 30,
+        'default_currency': currencyCtrl.text.trim().isEmpty
+            ? 'USD'
+            : currencyCtrl.text.trim(),
+        'allow_negative_stock': allowNegativeStock,
+        'auto_spawn_cutting_jobs': autoSpawnCuttingJobs,
       });
     }
   }
 
-  Future<void> _showCreateRuleDialog(
+  Future<void> _showPricingRuleModal(
     BuildContext context,
-    SalesSettingsCubit cubit,
-  ) async {
-    final nameCtrl = TextEditingController();
-    final discountCtrl = TextEditingController(text: '5');
-    var tier = 'CONTRACTOR';
+    SalesSettingsCubit cubit, {
+    Map<String, dynamic>? existing,
+  }) async {
+    final codeCtrl = TextEditingController(
+      text: existing?['code']?.toString() ??
+          'PR-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
+    );
+    final nameCtrl = TextEditingController(
+      text: existing?['name']?.toString() ?? '',
+    );
+    final adjCtrl = TextEditingController(
+      text: '${existing?['adjustment_pct'] ?? -5}',
+    );
+    final flatCtrl = TextEditingController(
+      text: '${existing?['flat_fee_per_unit'] ?? 0}',
+    );
+    final priorityCtrl = TextEditingController(
+      text: '${existing?['priority'] ?? 10}',
+    );
+    var ruleType = existing?['rule_type']?.toString() ?? 'TIER_DISCOUNT';
+    var tier = existing?['customer_tier']?.toString() ?? 'CONTRACTOR';
+    var isActive = existing?['is_active'] != false;
 
-    final ok = await showDialog<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: const Text('New Pricing Rule'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Rule Name'),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  value: tier,
-                  decoration: const InputDecoration(labelText: 'Customer Tier'),
-                  items: const [
-                    DropdownMenuItem(value: 'RETAIL', child: Text('RETAIL')),
-                    DropdownMenuItem(
-                      value: 'CONTRACTOR',
-                      child: Text('CONTRACTOR'),
+        builder: (ctx, setState) => ObsidianModal(
+          title: existing == null
+              ? 'Create Dynamic Pricing Rule'
+              : 'Edit Pricing Rule',
+          subtitle: 'PRICING HEURISTICS // TIER & MATERIAL ADJUSTMENTS',
+          endpointTag: existing == null
+              ? 'POST /api/sales/pricing-rules'
+              : 'PUT /api/sales/pricing-rules/${existing['id']}',
+          roleTag: 'ROLE::SUPERVISOR+',
+          icon: Icons.tune_outlined,
+          primaryLabel: existing == null ? 'Create Rule' : 'Save Rule Changes',
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ObsidianModalSection(
+                number: '01',
+                title: 'Rule Identity & Scope',
+                tag: 'RULE METADATA',
+                icon: Icons.label_outline,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: codeCtrl,
+                            enabled: existing == null,
+                            decoration:
+                                const InputDecoration(labelText: 'RULE CODE'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: nameCtrl,
+                            decoration:
+                                const InputDecoration(labelText: 'RULE NAME'),
+                          ),
+                        ),
+                      ],
                     ),
-                    DropdownMenuItem(
-                      value: 'WHOLESALE',
-                      child: Text('WHOLESALE'),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: ruleType,
+                            dropdownColor: AppPalette.surfaceContainerLow,
+                            decoration: const InputDecoration(
+                              labelText: 'RULE TYPE',
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'TIER_DISCOUNT',
+                                child: Text('TIER_DISCOUNT'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'VOLUME_BREAK',
+                                child: Text('VOLUME_BREAK'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'MATERIAL_SURCHARGE',
+                                child: Text('MATERIAL_SURCHARGE'),
+                              ),
+                            ],
+                            onChanged: existing != null
+                                ? null
+                                : (v) =>
+                                    setState(() => ruleType = v ?? ruleType),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: tier,
+                            dropdownColor: AppPalette.surfaceContainerLow,
+                            decoration: const InputDecoration(
+                              labelText: 'CUSTOMER TIER',
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: 'RETAIL', child: Text('RETAIL')),
+                              DropdownMenuItem(
+                                  value: 'CONTRACTOR',
+                                  child: Text('CONTRACTOR')),
+                              DropdownMenuItem(
+                                  value: 'WHOLESALE', child: Text('WHOLESALE')),
+                              DropdownMenuItem(
+                                  value: 'VIP', child: Text('VIP')),
+                            ],
+                            onChanged: existing != null
+                                ? null
+                                : (v) => setState(() => tier = v ?? tier),
+                          ),
+                        ),
+                      ],
                     ),
-                    DropdownMenuItem(value: 'VIP', child: Text('VIP')),
                   ],
-                  onChanged: (v) => setState(() => tier = v ?? tier),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: discountCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Discount (%)'),
+              ),
+              const SizedBox(height: 14),
+              ObsidianModalSection(
+                number: '02',
+                title: 'Adjustment & Priority',
+                tag: 'EVALUATION WEIGHT',
+                icon: Icons.calculate_outlined,
+                accentColor: AppPalette.secondary,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: adjCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'ADJUSTMENT %',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: flatCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'FLAT FEE / UNIT',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: priorityCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'PRIORITY',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (existing != null) ...[
+                      const SizedBox(height: 10),
+                      SwitchListTile(
+                        value: isActive,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Rule Active'),
+                        activeThumbColor: AppPalette.primaryContainer,
+                        onChanged: (v) => setState(() => isActive = v),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Create Rule'),
-            ),
-          ],
         ),
       ),
     );
+
     if (ok == true) {
-      await cubit.createPricingRule({
-        'name': nameCtrl.text.trim(),
-        'customer_tier': tier,
-        'discount_pct': double.tryParse(discountCtrl.text) ?? 0,
-      });
+      if (existing == null) {
+        await cubit.createPricingRule({
+          'code': codeCtrl.text.trim(),
+          'name': nameCtrl.text.trim(),
+          'rule_type': ruleType,
+          'customer_tier': tier,
+          'adjustment_pct': double.tryParse(adjCtrl.text) ?? 0,
+          'flat_fee_per_unit': double.tryParse(flatCtrl.text) ?? 0,
+          'priority': int.tryParse(priorityCtrl.text) ?? 10,
+        });
+      } else {
+        await cubit.updatePricingRule(existing['id']?.toString() ?? '', {
+          'name': nameCtrl.text.trim(),
+          'adjustment_pct': double.tryParse(adjCtrl.text) ?? 0,
+          'flat_fee_per_unit': double.tryParse(flatCtrl.text) ?? 0,
+          'priority': int.tryParse(priorityCtrl.text) ?? 10,
+          'is_active': isActive,
+        });
+      }
     }
   }
 }

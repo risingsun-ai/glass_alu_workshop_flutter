@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
@@ -27,9 +26,13 @@ class ObsidianFilterBar extends StatelessWidget {
     final type = context.type;
     final radii = context.radii;
 
-    return GlassPanel(
-      type: GlassPanelType.flat,
+    return Container(
       padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppPalette.glassFill,
+        borderRadius: radii.defaultBorder,
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -41,6 +44,8 @@ class ObsidianFilterBar extends StatelessWidget {
                   style: type.mono11.copyWith(color: AppPalette.onSurface),
                   decoration: InputDecoration(
                     hintText: searchHint,
+                    filled: true,
+                    fillColor: AppPalette.surfaceContainerLowest,
                     prefixIcon: const Icon(
                       Icons.search,
                       size: 16,
@@ -49,12 +54,28 @@ class ObsidianFilterBar extends StatelessWidget {
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 8,
+                      vertical: 9,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: radii.xsBorder,
-                      borderSide:
-                          const BorderSide(color: AppPalette.glassStroke),
+                    border: const UnderlineInputBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(4),
+                      ),
+                      borderSide: BorderSide(color: AppPalette.glassStroke),
+                    ),
+                    enabledBorder: const UnderlineInputBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(4),
+                      ),
+                      borderSide: BorderSide(color: AppPalette.glassStroke),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(4),
+                      ),
+                      borderSide: BorderSide(
+                        color: AppPalette.primaryContainer,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),

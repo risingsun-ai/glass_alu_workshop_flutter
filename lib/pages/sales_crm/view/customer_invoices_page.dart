@@ -12,6 +12,8 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Screen 2.3: Customer Invoices & Multi-Tender Payment Ledger (`/sales/invoices` & `/sales/invoices/:id`).
@@ -96,7 +98,6 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = context.type;
     final cubit = context.read<CustomerInvoicesCubit>();
 
     return BlocConsumer<CustomerInvoicesCubit,
@@ -142,31 +143,20 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
         return ObsidianMasterDetail(
           hasSelection: _selected != null,
           onBackToMaster: () => setState(() => _selected = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ACCOUNTS RECEIVABLE / SETTLEMENT LEDGER',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navSalesInvoices,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'SALES & ESTIMATING / CUSTOMER INVOICES',
+            title: l10n.navSalesInvoices,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'ROLE::SUPERVISOR+',
+                color: AppPalette.secondary,
               ),
+              ObsidianRbacPill(
+                label: 'payments:record [ACTIVE]',
+                color: AppPalette.statusAvailable,
+              ),
+            ],
+            actions: [
               NeonButton(
                 label: 'Refresh',
                 icon: Icons.refresh,
@@ -176,30 +166,43 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
             ],
           ),
           kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'Gross Invoiced',
+            tiles: [
+              ObsidianKpiTile(
+                eyebrow: 'Gross Invoiced',
                 value: '\$${totalInvoiced.toStringAsFixed(0)}',
-                icon: Icons.receipt_long_outlined,
-                tone: StatusTone.cyan,
+                badge: '${items.length} INV',
+                accentColor: AppPalette.primaryContainer,
+                subtitle: 'Total Billed',
               ),
-              MetricCard(
-                label: 'Total Collected',
+              ObsidianKpiTile(
+                eyebrow: 'Total Collected',
                 value: '\$${totalPaid.toStringAsFixed(0)}',
-                icon: Icons.payments_outlined,
-                tone: StatusTone.available,
+                badge: 'SETTLED',
+                valueColor: AppPalette.statusAvailable,
+                accentColor: AppPalette.statusAvailable,
+                progress: totalInvoiced > 0 ? totalPaid / totalInvoiced : 0,
+                subtitle: 'Cash & Transfers',
               ),
-              MetricCard(
-                label: 'Receivables Due',
+              ObsidianKpiTile(
+                eyebrow: 'Receivables Due',
                 value: '\$${totalDue.toStringAsFixed(0)}',
-                icon: Icons.account_balance_wallet_outlined,
-                tone: totalDue > 0 ? StatusTone.warning : StatusTone.available,
+                badge: totalDue > 0 ? 'ACTION REQ' : 'CLEAR',
+                valueColor: totalDue > 0
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                accentColor: totalDue > 0
+                    ? AppPalette.statusWarning
+                    : AppPalette.statusAvailable,
+                highlighted: totalDue > 0,
+                subtitle: 'Open A/R Exposure',
               ),
-              MetricCard(
-                label: 'Fully Settled',
+              ObsidianKpiTile(
+                eyebrow: 'Fully Settled',
                 value: '$settledCount / ${items.length}',
-                icon: Icons.verified_outlined,
-                tone: StatusTone.available,
+                badge: 'PAID',
+                accentColor: AppPalette.secondary,
+                progress: items.isNotEmpty ? settledCount / items.length : 0,
+                subtitle: 'Cleared Invoices',
               ),
             ],
           ),
@@ -302,90 +305,121 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
     final refCtrl = TextEditingController();
     var method = 'BANK_TRANSFER';
 
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppPalette.chromePanel,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Record Customer Payment • ${inv.invoiceNumber}',
-                style: context.type.sans16.copyWith(
-                  color: AppPalette.onSurface,
-                  fontWeight: FontWeight.w700,
+        builder: (ctx, setState) {
+          final entered = double.tryParse(amountCtrl.text) ?? 0.0;
+          final remaining = (inv.balanceDue - entered).clamp(0.0, double.infinity);
+          return ObsidianModal(
+            title: 'Record Customer Payment',
+            subtitle: 'TARGET: ${inv.invoiceNumber} // BALANCE DUE \$${inv.balanceDue.toStringAsFixed(2)}',
+            endpointTag: 'POST /api/sales/invoices/${inv.id}/payments',
+            roleTag: 'ROLE::SUPERVISOR+',
+            icon: Icons.payments_outlined,
+            primaryLabel: 'Commit Payment & Generate Receipt',
+            onPrimary: () => Navigator.pop(ctx, true),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianModalSection(
+                  number: '01',
+                  title: 'Payment Voucher & Tender Type',
+                  tag: 'MULTI-TENDER',
+                  icon: Icons.account_balance_outlined,
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: payNoCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'PAYMENT VOUCHER NUMBER',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: method,
+                        dropdownColor: AppPalette.surfaceContainerLow,
+                        decoration: const InputDecoration(
+                          labelText: 'PAYMENT TENDER TYPE',
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'CASH', child: Text('CASH (POS)')),
+                          DropdownMenuItem(
+                            value: 'BANK_TRANSFER',
+                            child: Text('BANK_TRANSFER'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'MOBILE_MONEY',
+                            child: Text('MOBILE_MONEY'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'CHEQUE',
+                            child: Text('CHEQUE / DRAFT'),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => method = v ?? method),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: payNoCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'Payment Number'),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                value: method,
-                decoration:
-                    const InputDecoration(labelText: 'Payment Tender'),
-                items: const [
-                  DropdownMenuItem(value: 'CASH', child: Text('CASH')),
-                  DropdownMenuItem(
-                    value: 'BANK_TRANSFER',
-                    child: Text('BANK_TRANSFER'),
+                const SizedBox(height: 14),
+                ObsidianModalSection(
+                  number: '02',
+                  title: 'Amount & Ledger Simulation',
+                  tag: 'REAL-TIME IMPACT',
+                  icon: Icons.calculate_outlined,
+                  accentColor: AppPalette.secondary,
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: amountCtrl,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText:
+                              'PAYMENT AMOUNT (BALANCE DUE: \$${inv.balanceDue.toStringAsFixed(2)})',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: refCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'WIRE REFERENCE / CHEQUE / TRX NO',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ObsidianKpiStrip(
+                        tiles: [
+                          ObsidianKpiTile(
+                            eyebrow: 'Current Due',
+                            value: '\$${inv.balanceDue.toStringAsFixed(2)}',
+                            accentColor: AppPalette.outline,
+                          ),
+                          ObsidianKpiTile(
+                            eyebrow: 'Applied',
+                            value: '-\$${entered.toStringAsFixed(2)}',
+                            valueColor: AppPalette.primaryContainer,
+                            accentColor: AppPalette.primaryContainer,
+                          ),
+                          ObsidianKpiTile(
+                            eyebrow: 'New Balance',
+                            value: '\$${remaining.toStringAsFixed(2)}',
+                            valueColor: remaining <= 0.01
+                                ? AppPalette.statusAvailable
+                                : AppPalette.statusWarning,
+                            accentColor: remaining <= 0.01
+                                ? AppPalette.statusAvailable
+                                : AppPalette.statusWarning,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  DropdownMenuItem(
-                    value: 'MOBILE_MONEY',
-                    child: Text('MOBILE_MONEY'),
-                  ),
-                  DropdownMenuItem(value: 'CHEQUE', child: Text('CHEQUE')),
-                ],
-                onChanged: (v) => setState(() => method = v ?? method),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: amountCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText:
-                      'Amount (Balance Due: \$${inv.balanceDue.toStringAsFixed(2)})',
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: refCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Reference / Cheque / Txn ID',
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  NeonButton(
-                    label: 'Post Payment',
-                    icon: Icons.payments_outlined,
-                    variant: NeonButtonVariant.primary,
-                    onPressed: () => Navigator.pop(ctx, true),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
     if (ok == true) {

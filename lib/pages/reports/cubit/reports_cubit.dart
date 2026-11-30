@@ -8,6 +8,8 @@ class SalesAnalyticsState extends Equatable {
   const SalesAnalyticsState({
     this.period = 'MONTHLY',
     this.report = const {},
+    this.executiveSummary = const {},
+    this.arAging = const [],
     this.isLoading = false,
     this.errorMessage,
     this.errorSeverity,
@@ -15,6 +17,8 @@ class SalesAnalyticsState extends Equatable {
 
   final String period;
   final Map<String, dynamic> report;
+  final Map<String, dynamic> executiveSummary;
+  final List<Map<String, dynamic>> arAging;
   final bool isLoading;
   final String? errorMessage;
   final AppSnackSeverity? errorSeverity;
@@ -22,6 +26,8 @@ class SalesAnalyticsState extends Equatable {
   SalesAnalyticsState copyWith({
     String? period,
     Map<String, dynamic>? report,
+    Map<String, dynamic>? executiveSummary,
+    List<Map<String, dynamic>>? arAging,
     bool? isLoading,
     String? errorMessage,
     AppSnackSeverity? errorSeverity,
@@ -30,6 +36,8 @@ class SalesAnalyticsState extends Equatable {
     return SalesAnalyticsState(
       period: period ?? this.period,
       report: report ?? this.report,
+      executiveSummary: executiveSummary ?? this.executiveSummary,
+      arAging: arAging ?? this.arAging,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       errorSeverity: clearError ? null : (errorSeverity ?? this.errorSeverity),
@@ -37,11 +45,19 @@ class SalesAnalyticsState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [period, report, isLoading, errorMessage, errorSeverity];
+  List<Object?> get props => [
+        period,
+        report,
+        executiveSummary,
+        arAging,
+        isLoading,
+        errorMessage,
+        errorSeverity,
+      ];
 }
 
-/// Screen 7.1 Cubit wrapping [GlassAluApiClient.reports.getFullSpectrumSalesReport].
+/// Screen 7.1 Cubit wrapping all 3 Sales Reporting endpoints:
+/// `/api/reports/sales/summary`, `/api/reports/sales/full-spectrum`, `/api/reports/sales/ar-aging`.
 class SalesAnalyticsCubit extends Cubit<SalesAnalyticsState> {
   SalesAnalyticsCubit(this._client) : super(const SalesAnalyticsState());
 
@@ -51,11 +67,31 @@ class SalesAnalyticsCubit extends Cubit<SalesAnalyticsState> {
     final nextPeriod = period ?? state.period;
     emit(state.copyWith(period: nextPeriod, isLoading: true, clearError: true));
     try {
-      final resp = await _client.reports.getSalesFullSpectrum(
-        period: nextPeriod,
-        branchId: branchId,
+      final results = await Future.wait([
+        _client.reports.getSalesExecutiveSummary(
+          period: nextPeriod,
+          branchId: branchId,
+        ),
+        _client.reports.getSalesFullSpectrum(
+          period: nextPeriod,
+          branchId: branchId,
+        ),
+        _client.reports.getCustomerArAging(
+          period: nextPeriod,
+          branchId: branchId,
+        ),
+      ]);
+      final summaryResp = results[0] as ApiEnvelope<SalesExecutiveSummaryDto>;
+      final fullResp = results[1] as ApiEnvelope<FullSpectrumSalesReportDto>;
+      final agingResp = results[2] as ApiEnvelope<List<ArAgingRow>>;
+      emit(
+        state.copyWith(
+          executiveSummary: summaryResp.data.toJson(),
+          report: fullResp.data.toJson(),
+          arAging: agingResp.data.map((e) => e.toJson()).toList(),
+          isLoading: false,
+        ),
       );
-      emit(state.copyWith(report: resp.data.toJson(), isLoading: false));
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(

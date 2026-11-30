@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // ─── Customer ───────────────────────────────────────────────────────────────
 
 class CustomerDto {
@@ -889,8 +891,12 @@ class SalesBranchConfigDto {
         allowNegativeStock: (json['allow_negative_stock'] as bool?) ?? false,
         autoSpawnCuttingJobs:
             (json['auto_spawn_cutting_jobs'] as bool?) ?? true,
-        defaultCurrency: (json['default_currency'] ?? 'USD') as String,
-        customPoliciesJson: json['custom_policies_json'] as String?,
+        defaultCurrency: (json['default_currency'] ?? 'USD').toString(),
+        customPoliciesJson: json['custom_policies_json'] == null
+            ? null
+            : json['custom_policies_json'] is String
+                ? json['custom_policies_json'] as String
+                : jsonEncode(json['custom_policies_json']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -1026,8 +1032,8 @@ class PricingRuleDto {
         minAreaM2: (json['min_area_m2'] as num?)?.toDouble() ?? 0.0,
         priority: (json['priority'] as num?)?.toInt() ?? 0,
         isActive: (json['is_active'] as bool?) ?? true,
-        customerTier: json['customer_tier'] as String?,
-        materialCategory: json['material_category'] as String?,
+        customerTier: json['customer_tier']?.toString(),
+        materialCategory: json['material_category']?.toString(),
       );
 
   Map<String, dynamic> toJson() => {

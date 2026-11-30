@@ -11,6 +11,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Screen 5.4: Supplier Invoices & Accounts Payable (`/procurement/invoices`).
@@ -103,31 +104,20 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         return ObsidianMasterDetail(
           hasSelection: _selected != null,
           onBackToMaster: () => setState(() => _selected = null),
-          header: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ACCOUNTS PAYABLE / SUPPLIER SETTLEMENT',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    l10n.navProcurementInvoices,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          header: ObsidianPageHeader(
+            breadcrumb: 'PROCUREMENT & INVENTORY / SUPPLIER INVOICES',
+            title: l10n.navProcurementInvoices,
+            rbacPills: const [
+              ObsidianRbacPill(
+                label: 'ROLE::SUPERVISOR+',
+                color: AppPalette.secondary,
               ),
+              ObsidianRbacPill(
+                label: '3-WAY MATCH [ACTIVE]',
+                color: AppPalette.statusAvailable,
+              ),
+            ],
+            actions: [
               NeonButton(
                 label: 'Refresh',
                 icon: Icons.refresh,
