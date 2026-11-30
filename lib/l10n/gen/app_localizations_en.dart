@@ -395,6 +395,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAdminUsers => 'Admin';
 
   @override
+  String get navSalesCustomers => 'Customers';
+
+  @override
+  String get navInventoryReorder => 'Reorder';
+
+  @override
+  String get navProcurementInvoices => 'AP Bills';
+
+  @override
+  String get navReportsSales => 'Sales Analytics';
+
+  @override
+  String get navReportsInventory => 'Inventory Audit';
+
+  @override
   String get loginTitle => 'Workshop Sign In';
 
   @override

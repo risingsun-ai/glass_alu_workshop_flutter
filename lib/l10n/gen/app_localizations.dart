@@ -842,6 +842,36 @@ abstract class AppLocalizations {
   /// **'Admin'**
   String get navAdminUsers;
 
+  /// Nav item for CRM customers
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get navSalesCustomers;
+
+  /// Nav item for reorder governance
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder'**
+  String get navInventoryReorder;
+
+  /// Nav item for supplier invoices
+  ///
+  /// In en, this message translates to:
+  /// **'AP Bills'**
+  String get navProcurementInvoices;
+
+  /// Nav item for executive sales analytics
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Analytics'**
+  String get navReportsSales;
+
+  /// Nav item for inventory audit
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory Audit'**
+  String get navReportsInventory;
+
   /// Login screen heading
   ///
   /// In en, this message translates to:

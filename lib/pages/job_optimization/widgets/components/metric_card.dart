@@ -18,7 +18,7 @@ class MetricCard extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    required this.unit,
+    this.unit = '',
     this.icon,
     this.tone = StatusTone.cyan,
     this.valueColor,

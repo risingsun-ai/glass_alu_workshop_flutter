@@ -389,6 +389,21 @@ class AppLocalizationsAm extends AppLocalizations {
   String get navAdminUsers => 'አስተዳዳሪ';
 
   @override
+  String get navSalesCustomers => 'ደንበኞች';
+
+  @override
+  String get navInventoryReorder => 'ዳግም ትዕዛዝ';
+
+  @override
+  String get navProcurementInvoices => 'የአቅራቢ ደረሰኞች';
+
+  @override
+  String get navReportsSales => 'የሽያጭ ትንተና';
+
+  @override
+  String get navReportsInventory => 'የክምችት ኦዲት';
+
+  @override
   String get loginTitle => 'የዎርክሾፕ መግቢያ';
 
   @override

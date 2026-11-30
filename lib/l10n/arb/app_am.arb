@@ -149,5 +149,10 @@
   "scannerHint": "የቁርጥራጭ ባርኮድ ይቃኙ ወይም ያስገቡ",
   "scanCutLabel": "CUT ምልክት አድርግ",
   "scanBrokenLabel": "ተሰብሯል / ዳግም ስራ",
-  "openRemakeJob": "የዳግም ስራውን በOptimizer ክፈት"
+  "openRemakeJob": "የዳግም ስራውን በOptimizer ክፈት",
+  "navSalesCustomers": "ደንበኞች",
+  "navInventoryReorder": "ዳግም ትዕዛዝ",
+  "navProcurementInvoices": "የአቅራቢ ደረሰኞች",
+  "navReportsSales": "የሽያጭ ትንተና",
+  "navReportsInventory": "የክምችት ኦዲት"
 }
