@@ -119,7 +119,10 @@ class WorkbenchState extends Equatable {
     // API lifecycle (Screen 3.2)
     this.jobId,
     this.jobStatus = 'DRAFT',
+    this.jobDetail,
     this.optimizeResult,
+    this.releaseResult,
+    this.cancelConflictMessage,
     this.activeSheetIndex = 0,
     this.isApiBusy = false,
   });
@@ -186,7 +189,10 @@ class WorkbenchState extends Equatable {
   // ── API Lifecycle (Screen 3.2) ────────────────────────────────────────────
   final String? jobId;
   final String jobStatus;
+  final Map<String, dynamic>? jobDetail;
   final OptimizeJobResponse? optimizeResult;
+  final Map<String, dynamic>? releaseResult;
+  final String? cancelConflictMessage;
   final int activeSheetIndex;
   final bool isApiBusy;
 
@@ -294,7 +300,11 @@ class WorkbenchState extends Equatable {
     bool clearFeedback = false,
     String? jobId,
     String? jobStatus,
+    Map<String, dynamic>? jobDetail,
     OptimizeJobResponse? optimizeResult,
+    Map<String, dynamic>? releaseResult,
+    String? cancelConflictMessage,
+    bool clearCancelConflict = false,
     int? activeSheetIndex,
     bool? isApiBusy,
   }) {
@@ -338,7 +348,12 @@ class WorkbenchState extends Equatable {
       feedback: clearFeedback ? null : (feedback ?? this.feedback),
       jobId: jobId ?? this.jobId,
       jobStatus: jobStatus ?? this.jobStatus,
+      jobDetail: jobDetail ?? this.jobDetail,
       optimizeResult: optimizeResult ?? this.optimizeResult,
+      releaseResult: releaseResult ?? this.releaseResult,
+      cancelConflictMessage: clearCancelConflict
+          ? null
+          : (cancelConflictMessage ?? this.cancelConflictMessage),
       activeSheetIndex: activeSheetIndex ?? this.activeSheetIndex,
       isApiBusy: isApiBusy ?? this.isApiBusy,
     );
@@ -385,7 +400,10 @@ class WorkbenchState extends Equatable {
     feedback,
     jobId,
     jobStatus,
+    jobDetail,
     optimizeResult,
+    releaseResult,
+    cancelConflictMessage,
     activeSheetIndex,
     isApiBusy,
   ];

@@ -311,6 +311,28 @@ class JobReleaseRequested extends WorkbenchEvent {
   List<Object?> get props => [jobId, operatorId];
 }
 
+class JobLoadRequested extends WorkbenchEvent {
+  const JobLoadRequested(this.jobId);
+  final String jobId;
+  @override
+  List<Object?> get props => [jobId];
+}
+
+class JobCancelRequested extends WorkbenchEvent {
+  const JobCancelRequested({
+    required this.jobId,
+    required this.operatorId,
+    required this.reason,
+    this.forceOverride = false,
+  });
+  final String jobId;
+  final String operatorId;
+  final String reason;
+  final bool forceOverride;
+  @override
+  List<Object?> get props => [jobId, operatorId, reason, forceOverride];
+}
+
 class SheetTabSelected extends WorkbenchEvent {
   const SheetTabSelected(this.index);
   final int index;

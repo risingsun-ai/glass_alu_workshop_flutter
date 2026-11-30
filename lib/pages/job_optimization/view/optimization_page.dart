@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_bloc.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_event.dart';
@@ -19,6 +20,7 @@ import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/cad_canvas_viewport.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
+import 'package:printing/printing.dart';
 
 /// Screen 3.2: Interactive 2D Guillotine Optimization Workbench
 /// (`/cutting/jobs/:job_id/optimize`), cloned 1:1 from
@@ -28,10 +30,14 @@ class OptimizationPage extends StatelessWidget {
     super.key,
     this.jobId,
     this.cuttingApi,
+    this.pdfExports,
+    this.operatorId,
   });
 
   final String? jobId;
   final CuttingShopfloorApiService? cuttingApi;
+  final PdfExportsApiService? pdfExports;
+  final String? operatorId;
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +46,22 @@ class OptimizationPage extends StatelessWidget {
         cuttingApi: cuttingApi,
         initialJobId: jobId,
       ),
-      child: const _OptimizationWorkbenchView(),
+      child: _OptimizationWorkbenchView(
+        pdfExports: pdfExports,
+        operatorId: operatorId ?? 'operator-default',
+      ),
     );
   }
 }
 
 class _OptimizationWorkbenchView extends StatefulWidget {
-  const _OptimizationWorkbenchView();
+  const _OptimizationWorkbenchView({
+    this.pdfExports,
+    required this.operatorId,
+  });
+
+  final PdfExportsApiService? pdfExports;
+  final String operatorId;
 
   @override
   State<_OptimizationWorkbenchView> createState() =>
@@ -239,6 +254,230 @@ class _OptimizationWorkbenchViewState
     );
   }
 
+  Future<void> _printPdf(
+    BuildContext context,
+    Future<List<int>> Function() fetcher,
+    String title,
+  ) async {
+    try {
+      final bytes = await fetcher();
+      await Printing.layoutPdf(
+        name: title,
+        onLayout: (_) async => Uint8List.fromList(bytes),
+      );
+    } catch (err) {
+      if (!context.mounted) return;
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      AppSnack.show(context, msg, sev);
+    }
+  }
+
+  Future<void> _showFloorReleaseReceiptModal(
+    BuildContext context,
+    WorkbenchState state,
+  ) async {
+    final jobId = state.jobId;
+    final release = state.releaseResult ?? const <String, dynamic>{};
+    final offcuts = (release['generated_offcuts'] as List?) ??
+        (release['offcuts'] as List?) ??
+        const [];
+    final pdfApi = widget.pdfExports;
+    final type = context.type;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppPalette.chromePanel,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_2,
+                  color: AppPalette.statusAvailable,
+                  size: 24,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Floor Release Receipt • Job Released',
+                    style: type.sans16.copyWith(
+                      color: AppPalette.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (offcuts.isNotEmpty) ...[
+              Text(
+                'GENERATED QR OFFCUTS (${offcuts.length})',
+                style: type.mono10.copyWith(
+                  color: AppPalette.primaryContainer,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final o in offcuts)
+                    StatusBadge(
+                      label:
+                          '${(o as Map)['qr_code'] ?? o['id']} (${o['width_mm'] ?? ''}×${o['height_mm'] ?? ''})',
+                      tone: StatusTone.available,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (pdfApi != null && jobId != null) ...[
+              Text(
+                'WORKSHOP PRINTABLES & LABELS',
+                style: type.mono10.copyWith(
+                  color: AppPalette.onSurfaceVariant,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  NeonButton(
+                    label: 'Job Traveler PDF',
+                    icon: Icons.description_outlined,
+                    variant: NeonButtonVariant.primary,
+                    dense: true,
+                    onPressed: () => _printPdf(
+                      context,
+                      () => pdfApi.downloadJobTravelerPdf(jobId),
+                      'job-$jobId-traveler.pdf',
+                    ),
+                  ),
+                  NeonButton(
+                    label: 'Sheet Cut-Map PDF',
+                    icon: Icons.grid_on_outlined,
+                    dense: true,
+                    onPressed: () => _printPdf(
+                      context,
+                      () => pdfApi.downloadSheetCutmapPdf(
+                        jobId,
+                        state.activeSheetIndex + 1,
+                      ),
+                      'job-$jobId-sheet-${state.activeSheetIndex + 1}.pdf',
+                    ),
+                  ),
+                  NeonButton(
+                    label: 'Thermal Piece Labels (A4)',
+                    icon: Icons.label_outline,
+                    dense: true,
+                    onPressed: () => _printPdf(
+                      context,
+                      () => pdfApi.downloadPieceLabelsPdf(jobId),
+                      'job-$jobId-labels.pdf',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCancelJobDialog(
+    BuildContext context,
+    WorkbenchBloc bloc,
+    String jobId,
+  ) async {
+    final reasonCtrl = TextEditingController(
+      text: 'Supervisor cancelled cutting job from workbench',
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppPalette.chromePanel,
+        title: const Text('Cancel Cutting Job'),
+        content: TextField(
+          controller: reasonCtrl,
+          maxLines: 2,
+          decoration: const InputDecoration(labelText: 'Cancellation Reason'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep Job'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cancel Job'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      bloc.add(
+        JobCancelRequested(
+          jobId: jobId,
+          operatorId: widget.operatorId,
+          reason: reasonCtrl.text.trim(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showCancelConflictDialog(
+    BuildContext context,
+    WorkbenchBloc bloc,
+    WorkbenchState state,
+  ) async {
+    final jobId = state.jobId;
+    if (jobId == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppPalette.chromePanel,
+        title: const Text('409 Conflict — Force Override Required'),
+        content: Text(
+          state.cancelConflictMessage ??
+              'This job has active floor reservations or linked stock. Force override to cancel?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abort'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Force Cancel Job'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      bloc.add(
+        JobCancelRequested(
+          jobId: jobId,
+          operatorId: widget.operatorId,
+          reason: 'Supervisor force override cancellation',
+          forceOverride: true,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<WorkbenchBloc>();
@@ -259,6 +498,20 @@ class _OptimizationWorkbenchViewState
             );
             bloc.add(const FeedbackCleared());
           },
+        ),
+        BlocListener<WorkbenchBloc, WorkbenchState>(
+          listenWhen: (prev, curr) =>
+              curr.releaseResult != null &&
+              curr.releaseResult != prev.releaseResult,
+          listener: (context, state) =>
+              _showFloorReleaseReceiptModal(context, state),
+        ),
+        BlocListener<WorkbenchBloc, WorkbenchState>(
+          listenWhen: (prev, curr) =>
+              curr.cancelConflictMessage != null &&
+              curr.cancelConflictMessage != prev.cancelConflictMessage,
+          listener: (context, state) =>
+              _showCancelConflictDialog(context, bloc, state),
         ),
         BlocListener<WorkbenchBloc, WorkbenchState>(
           listenWhen: (prev, curr) =>
@@ -485,7 +738,94 @@ class _TopAppBar extends StatelessWidget {
             label: context.isPhone ? l10n.navOptimize : l10n.actionRunOptimization,
             icon: Icons.play_arrow,
             variant: NeonButtonVariant.primary,
-            onPressed: () => bloc.add(const OptimizationStarted()),
+            onPressed: () {
+              bloc.add(const OptimizationStarted());
+              final jid = bloc.state.jobId;
+              if (jid != null) {
+                bloc.add(JobOptimizeRequested(jobId: jid));
+              }
+            },
+          ),
+          BlocBuilder<WorkbenchBloc, WorkbenchState>(
+            buildWhen: (p, c) =>
+                p.jobId != c.jobId ||
+                p.jobStatus != c.jobStatus ||
+                p.optimizeResult != c.optimizeResult ||
+                p.isApiBusy != c.isApiBusy,
+            builder: (context, s) {
+              final jid = s.jobId;
+              if (jid == null || context.isPhone) {
+                return const SizedBox.shrink();
+              }
+              final parentState = context
+                  .findAncestorStateOfType<_OptimizationWorkbenchViewState>();
+              final opId = parentState?.widget.operatorId ?? 'operator-default';
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (s.optimizeResult != null && s.jobStatus == 'DRAFT') ...[
+                    const SizedBox(width: 6),
+                    NeonButton(
+                      label: 'Reserve',
+                      icon: Icons.lock_outline,
+                      dense: true,
+                      onPressed: s.isApiBusy
+                          ? null
+                          : () => bloc.add(
+                                JobReserveRequested(
+                                  jobId: jid,
+                                  operatorId: opId,
+                                ),
+                              ),
+                    ),
+                  ],
+                  if (s.optimizeResult != null &&
+                      (s.jobStatus == 'DRAFT' || s.jobStatus == 'RESERVED')) ...[
+                    const SizedBox(width: 6),
+                    NeonButton(
+                      label: 'Release',
+                      icon: Icons.send_outlined,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: s.isApiBusy
+                          ? null
+                          : () => bloc.add(
+                                JobReleaseRequested(
+                                  jobId: jid,
+                                  operatorId: opId,
+                                ),
+                              ),
+                    ),
+                  ],
+                  if (s.jobStatus == 'RELEASED') ...[
+                    const SizedBox(width: 6),
+                    NeonButton(
+                      label: 'Receipt & PDFs',
+                      icon: Icons.qr_code_2,
+                      dense: true,
+                      onPressed: () =>
+                          parentState?._showFloorReleaseReceiptModal(context, s),
+                    ),
+                  ],
+                  if (s.jobStatus != 'CANCELLED') ...[
+                    const SizedBox(width: 6),
+                    NeonButton(
+                      label: 'Cancel',
+                      icon: Icons.cancel_outlined,
+                      variant: NeonButtonVariant.danger,
+                      dense: true,
+                      onPressed: s.isApiBusy
+                          ? null
+                          : () => parentState?._showCancelJobDialog(
+                                context,
+                                bloc,
+                                jid,
+                              ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
           if (!context.isPhone) ...[
             const SizedBox(width: 10),

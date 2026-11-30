@@ -88,12 +88,17 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     );
     on<FeedbackEmitted>(_onFeedbackEmitted);
 
+    on<JobLoadRequested>(_onJobLoadRequested);
     on<JobOptimizeRequested>(_onJobOptimizeRequested);
     on<JobReserveRequested>(_onJobReserveRequested);
     on<JobReleaseRequested>(_onJobReleaseRequested);
+    on<JobCancelRequested>(_onJobCancelRequested);
     on<SheetTabSelected>(
       (e, emit) => emit(state.copyWith(activeSheetIndex: e.index)),
     );
+    if (initialJobId != null && cuttingApi != null) {
+      add(JobLoadRequested(initialJobId));
+    }
   }
 
   final CuttingShopfloorApiService? _cuttingApi;
@@ -423,6 +428,33 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     ));
   }
 
+  Future<void> _onJobLoadRequested(
+    JobLoadRequested e,
+    Emitter<WorkbenchState> emit,
+  ) async {
+    final api = _cuttingApi;
+    if (api == null) return;
+    emit(state.copyWith(isApiBusy: true));
+    try {
+      final resp = await api.getCuttingJobById(e.jobId);
+      final data = resp.data;
+      emit(state.copyWith(
+        isApiBusy: false,
+        jobDetail: data,
+        jobStatus: data['status']?.toString() ?? state.jobStatus,
+      ));
+    } catch (err) {
+      emit(state.copyWith(
+        isApiBusy: false,
+        feedback: WorkbenchFeedback(
+          severity: AppSnackSeverity.error,
+          code: 'api_error',
+          detail: err.toString(),
+        ),
+      ));
+    }
+  }
+
   Future<void> _onJobOptimizeRequested(
     JobOptimizeRequested e,
     Emitter<WorkbenchState> emit,
@@ -499,7 +531,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     if (api == null || layouts == null) return;
     emit(state.copyWith(isApiBusy: true));
     try {
-      await api.releaseCuttingJob(
+      final resp = await api.releaseCuttingJob(
         e.jobId,
         operatorId: e.operatorId,
         approvedLayouts: layouts,
@@ -507,12 +539,57 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
       emit(state.copyWith(
         isApiBusy: false,
         jobStatus: 'RELEASED',
+        releaseResult: resp.data,
         feedback: const WorkbenchFeedback(
           severity: AppSnackSeverity.success,
           code: 'job_released',
         ),
       ));
     } catch (err) {
+      emit(state.copyWith(
+        isApiBusy: false,
+        feedback: WorkbenchFeedback(
+          severity: AppSnackSeverity.error,
+          code: 'api_error',
+          detail: err.toString(),
+        ),
+      ));
+    }
+  }
+
+  Future<void> _onJobCancelRequested(
+    JobCancelRequested e,
+    Emitter<WorkbenchState> emit,
+  ) async {
+    final api = _cuttingApi;
+    if (api == null) return;
+    emit(state.copyWith(isApiBusy: true, clearCancelConflict: true));
+    try {
+      await api.cancelCuttingJob(
+        e.jobId,
+        operatorId: e.operatorId,
+        reason: e.reason,
+        forceOverride: e.forceOverride,
+      );
+      emit(state.copyWith(
+        isApiBusy: false,
+        jobStatus: 'CANCELLED',
+        feedback: const WorkbenchFeedback(
+          severity: AppSnackSeverity.warning,
+          code: 'job_cancelled',
+          detail: 'Cutting job cancelled and stock reservations released.',
+        ),
+      ));
+    } catch (err) {
+      if (err is ApiException &&
+          err.code == AppErrorCode.conflict &&
+          !e.forceOverride) {
+        emit(state.copyWith(
+          isApiBusy: false,
+          cancelConflictMessage: err.message,
+        ));
+        return;
+      }
       emit(state.copyWith(
         isApiBusy: false,
         feedback: WorkbenchFeedback(
