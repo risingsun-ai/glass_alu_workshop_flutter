@@ -4,6 +4,7 @@ import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/branch_management_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -11,7 +12,6 @@ import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
@@ -81,19 +81,23 @@ class _BranchManagementView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              ObsidianKpiStrip(
-                cards: [
-                  MetricCard(
+              VitreousKpiGrid(
+                items: [
+                  VitreousKpiItem(
                     label: 'Total Branches',
                     value: '${state.branches.length}',
                     icon: Icons.hub_outlined,
-                    tone: StatusTone.cyan,
+                    accentColor: AppPalette.primaryContainer,
+                    footerLeft: 'Configured facility nodes',
+                    footerRight: 'ISOLATED',
                   ),
-                  MetricCard(
+                  VitreousKpiItem(
                     label: 'Active Plants & Showrooms',
                     value: '$activeCount',
                     icon: Icons.check_circle_outline,
-                    tone: StatusTone.available,
+                    accentColor: AppPalette.statusAvailable,
+                    footerLeft: 'Accepting stock & POs',
+                    footerRight: 'ONLINE',
                   ),
                 ],
               ),

@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/admin_users/cubit/admin_users_cubit.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
+import 'package:glass_alu_workshop_flutter/pages/admin_users/widgets/add_permission_scope_modal.dart';
+import 'package:glass_alu_workshop_flutter/pages/admin_users/widgets/create_user_modal.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 
-/// Screen 1.2: Admin User Directory, Timed Lockout & Dynamic RBAC Matrix (`/admin/users`).
+/// Screen 1.2: Admin User Directory & Dynamic RBAC Matrix (`/admin/users`).
+/// Aligned 1:1 with Stitch `cd03a64af70049608c97264db760fcf2` & `e4b2a83ece494820af8d44dbe518b7a6`.
 class AdminUsersPage extends StatelessWidget {
   const AdminUsersPage({super.key, required this.client});
   final GlassAluApiClient client;
@@ -85,9 +88,9 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
               ObsidianPageHeader(
-                breadcrumb: 'ADMIN CONSOLE / ACCESS GOVERNANCE / USERS & RBAC MATRIX',
+                breadcrumb:
+                    'ADMIN CONSOLE / ACCESS GOVERNANCE / USERS & RBAC MATRIX',
                 title: l10n.navAdminUsers,
                 rbacPills: const [
                   ObsidianRbacPill(
@@ -114,179 +117,105 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                 selectedTabIndex: _tab,
                 onTabChanged: (v) => setState(() => _tab = v),
                 actions: [
-                  NeonButton(
-                    label: 'Create Workshop Account',
-                    icon: Icons.person_add_alt_1,
-                    variant: NeonButtonVariant.primary,
-                    dense: true,
-                    onPressed: () => _showCreateUserDialog(context, cubit),
-                  ),
+                  if (_tab == 1)
+                    NeonButton(
+                      label: '+ Add Permission Scope',
+                      icon: Icons.add_moderator_outlined,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () =>
+                          _openAddScopeModal(context, cubit, state),
+                    )
+                  else
+                    NeonButton(
+                      label: 'Create Workshop Account',
+                      icon: Icons.person_add_alt_1,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () => _openCreateUserModal(context, cubit),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // KPI Strip
-              ObsidianKpiStrip(
-                cards: [
-                  MetricCard(
+              // Stitch-exact VitreousKpiGrid (matching ProcurementHubPage)
+              VitreousKpiGrid(
+                items: [
+                  VitreousKpiItem(
                     label: 'Total Identities',
                     value: '${users.length}',
                     icon: Icons.badge_outlined,
-                    tone: StatusTone.cyan,
+                    accentColor: AppPalette.primaryContainer,
+                    footerLeft: 'Registered workshop accounts',
+                    footerRight: 'OAUTH2 + RBAC',
                   ),
-                  MetricCard(
+                  VitreousKpiItem(
                     label: 'Active Sessions',
                     value: '$activeCount',
                     icon: Icons.verified_user_outlined,
-                    tone: StatusTone.available,
+                    accentColor: AppPalette.statusAvailable,
+                    footerLeft: 'Unlocked & authorized',
+                    footerRight: users.isNotEmpty
+                        ? '${((activeCount / users.length) * 100).toStringAsFixed(0)}% ACTIVE'
+                        : '0% ACTIVE',
                   ),
-                  MetricCard(
+                  VitreousKpiItem(
                     label: 'Locked Accounts',
                     value: '$lockedCount',
                     icon: Icons.lock_clock_outlined,
-                    tone: lockedCount > 0 ? StatusTone.occupied : StatusTone.neutral,
+                    accentColor: lockedCount > 0
+                        ? AppPalette.statusOccupied
+                        : AppPalette.statusAvailable,
+                    footerLeft: 'Timed / admin lockouts',
+                    footerRight: lockedCount > 0 ? 'REVOKED' : 'CLEAR',
                   ),
-                  MetricCard(
+                  VitreousKpiItem(
                     label: 'RBAC Overrides',
                     value: '$overrideCount',
                     icon: Icons.tune_outlined,
-                    tone:
-                        overrideCount > 0 ? StatusTone.warning : StatusTone.neutral,
+                    accentColor: overrideCount > 0
+                        ? AppPalette.statusWarning
+                        : AppPalette.secondary,
+                    footerLeft: 'Custom grant/revoke claims',
+                    footerRight: '${state.rolePermissions.length} ROLES',
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // Security Policy Banner
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppPalette.a(AppPalette.statusWarning, 0.08),
-                  borderRadius: context.radii.lgBorder,
-                  border: Border.all(
-                    color: AppPalette.a(AppPalette.statusWarning, 0.35),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.shield_outlined,
-                      size: 16,
-                      color: AppPalette.statusWarning,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Security Policy: Locking or deactivating a user immediately revokes all active OAuth2 refresh tokens & workshop sessions.',
-                        style: type.sans11.copyWith(
-                          color: AppPalette.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              if (_tab == 0) ...[
-                ObsidianFilterBar(
-                  searchHint: 'Search by username, full name or email...',
-                  onSearchChanged: (q) => cubit.load(search: q),
-                  onRefresh: () => cubit.load(),
-                ),
-                const SizedBox(height: 8),
-                // Role & State Filter Pills
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final role in const [
-                        'ALL',
-                        'ADMIN',
-                        'SUPERVISOR',
-                        'SALES',
-                        'OPERATOR',
-                        'ACCOUNTANT',
-                      ]) ...[
-                        ChipBadge(
-                          label: role == 'ALL' ? 'All Roles' : role,
-                          tone: StatusTone.cyan,
-                          selected: state.roleFilter == role,
-                          onTap: () => cubit.setRoleFilter(role),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Container(
-                        width: 1,
-                        height: 20,
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                        color: AppPalette.glassStroke,
-                      ),
-                      for (final st in const [
-                        ('ALL', 'Any State', StatusTone.neutral),
-                        ('ACTIVE', 'Active', StatusTone.available),
-                        ('LOCKED', 'Locked', StatusTone.occupied),
-                        ('INACTIVE', 'Inactive', StatusTone.warning),
-                      ]) ...[
-                        ChipBadge(
-                          label: st.$2,
-                          tone: st.$3,
-                          selected: state.stateFilter == st.$1,
-                          onTap: () => cubit.setStateFilter(st.$1),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
+              if (_tab == 0)
                 Expanded(
-                  child: state.isLoading && state.users.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : state.filteredUsers.isEmpty
-                          ? Center(
-                              child: Text(
-                                'No users match the selected filters.',
-                                style: type.sans13.copyWith(
-                                  color: AppPalette.onSurfaceVariant,
-                                ),
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: state.filteredUsers.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final u = state.filteredUsers[index];
-                                return _UserDirectoryCard(
-                                  user: u,
-                                  onLock: () =>
-                                      _showLockDialog(context, cubit, u),
-                                  onUnlock: () => cubit
-                                      .unlockUser(u['id']?.toString() ?? ''),
-                                  onEditRbac: () async {
-                                    final detail = await cubit.getUserDetail(
-                                      u['id']?.toString() ?? '',
-                                    );
-                                    if (!context.mounted) return;
-                                    _showEditRbacSheet(
-                                      context,
-                                      cubit,
-                                      detail ?? u,
-                                      state.rolePermissions,
-                                    );
-                                  },
-                                  onDeactivate: () =>
-                                      _confirmDeactivate(context, cubit, u),
-                                );
-                              },
-                            ),
-                ),
-              ] else
+                  child: _UserDirectoryTab(
+                    state: state,
+                    type: type,
+                    onSearchChanged: (q) => cubit.load(search: q),
+                    onRefresh: () => cubit.load(),
+                    onRoleFilter: cubit.setRoleFilter,
+                    onStateFilter: cubit.setStateFilter,
+                    onLock: (u) => _showLockDialog(context, cubit, u),
+                    onUnlock: (u) =>
+                        cubit.unlockUser(u['id']?.toString() ?? ''),
+                    onEditRbac: (u) async {
+                      final detail = await cubit.getUserDetail(
+                        u['id']?.toString() ?? '',
+                      );
+                      if (!context.mounted) return;
+                      _showEditRbacSheet(
+                        context,
+                        cubit,
+                        detail ?? u,
+                        state.rolePermissions,
+                      );
+                    },
+                    onDeactivate: (u) => _confirmDeactivate(context, cubit, u),
+                  ),
+                )
+              else
                 Expanded(
                   child: _DynamicRbacMatrix(
                     rolePermissions: state.rolePermissions,
+                    onAddScope: () =>
+                        _openAddScopeModal(context, cubit, state),
                     onTogglePermission: (role, permission, currentlyGranted) {
                       cubit.updateRolePermissions(
                         role,
@@ -305,89 +234,40 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
     );
   }
 
-  Future<void> _showCreateUserDialog(
+  Future<void> _openCreateUserModal(
     BuildContext context,
     AdminUsersCubit cubit,
   ) async {
-    final usernameCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-    final fullNameCtrl = TextEditingController();
-    final passwordCtrl = TextEditingController();
-    var role = WorkshopRole.operator;
-
-    final ok = await showDialog<bool>(
+    final branches = context.read<BranchContextCubit>().state.branches;
+    await showStitchCreateUserModal(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: const Text('Create Workshop User'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: usernameCtrl,
-                    decoration: const InputDecoration(labelText: 'Username'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: fullNameCtrl,
-                    decoration: const InputDecoration(labelText: 'Full Name'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: emailCtrl,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: passwordCtrl,
-                    obscureText: true,
-                    decoration:
-                        const InputDecoration(labelText: 'Initial Password'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<WorkshopRole>(
-                    value: role,
-                    decoration: const InputDecoration(labelText: 'Role'),
-                    items: WorkshopRole.values
-                        .map(
-                          (r) =>
-                              DropdownMenuItem(value: r, child: Text(r.value)),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => role = v ?? role),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Create User'),
-            ),
-          ],
-        ),
-      ),
+      branches: branches,
+      onSubmit: (req) => cubit.createUser(req),
     );
-    if (ok == true) {
-      await cubit.createUser(
-        CreateUserRequest(
-          username: usernameCtrl.text.trim(),
-          email: emailCtrl.text.trim(),
-          fullName: fullNameCtrl.text.trim(),
-          password: passwordCtrl.text,
-          role: role,
-        ),
-      );
-    }
+  }
+
+  Future<void> _openAddScopeModal(
+    BuildContext context,
+    AdminUsersCubit cubit,
+    AdminUsersState state,
+  ) async {
+    const tierRoleNames = [
+      'VIEWER',
+      'OPERATOR',
+      'ESTIMATOR',
+      'SUPERVISOR',
+      'ADMIN',
+    ];
+    await showStitchAddPermissionScopeModal(
+      context: context,
+      onSubmit: (res) {
+        final targetRole = tierRoleNames[res.minTierIndex.clamp(0, 4)];
+        return cubit.updateRolePermissions(
+          targetRole,
+          UpdateRolePermissionsRequest(add: [res.scopeKey]),
+        );
+      },
+    );
   }
 
   Future<void> _showLockDialog(
@@ -399,72 +279,68 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
       text: 'Administrative lockout by supervisor',
     );
     int? duration = 60;
-    final ok = await showDialog<bool>(
+
+    await showObsidianModal<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: Text('Lock User: ${user['username']}'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Select lockout duration. Active refresh tokens will be revoked immediately.',
-                  style: context.type.sans11.copyWith(
-                    color: AppPalette.onSurfaceVariant,
-                  ),
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Lock Workshop Account',
+          subtitle: '@${user['username'] ?? ''} • Revokes active tokens',
+          icon: Icons.lock_clock_outlined,
+          endpointTag: 'POST /api/admin/users/:id/lock',
+          roleTag: 'ADMIN',
+          primaryColor: AppPalette.statusOccupied,
+          primaryLabel: 'Lock Account',
+          primaryIcon: Icons.lock_outline,
+          width: 480,
+          onPrimary: () async {
+            Navigator.of(ctx).pop();
+            await cubit.lockUser(
+              user['id']?.toString() ?? '',
+              duration,
+              reasonCtrl.text.trim(),
+            );
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Select lockout duration. Active refresh tokens will be revoked immediately.',
+                style: ctx.type.sans12.copyWith(
+                  color: AppPalette.onSurfaceVariant,
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final opt in const [
-                      (15, '15 min'),
-                      (60, '1 hour'),
-                      (1440, '24 hours'),
-                      (null, 'Indefinite'),
-                    ])
-                      ChipBadge(
-                        label: opt.$2,
-                        tone: StatusTone.occupied,
-                        selected: duration == opt.$1,
-                        onTap: () => setState(() => duration = opt.$1),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: reasonCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Audit Reason'),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final opt in const [
+                    (15, '15 min'),
+                    (60, '1 hour'),
+                    (1440, '24 hours'),
+                    (null, 'Indefinite'),
+                  ])
+                    ChipBadge(
+                      label: opt.$2,
+                      tone: StatusTone.occupied,
+                      selected: duration == opt.$1,
+                      onTap: () => setState(() => duration = opt.$1),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: reasonCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Audit Reason'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Lock Account'),
-            ),
-          ],
         ),
       ),
     );
-    if (ok == true) {
-      await cubit.lockUser(
-        user['id']?.toString() ?? '',
-        duration,
-        reasonCtrl.text.trim(),
-      );
-    }
   }
 
   Future<void> _confirmDeactivate(
@@ -472,27 +348,15 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
     AdminUsersCubit cubit,
     Map<String, dynamic> user,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.chromePanel,
-        title: Text('Deactivate ${user['username']}?'),
-        content: const Text(
+    final ok = await ObsidianConfirmModal.show(
+      context,
+      title: 'Deactivate ${user['username']}?',
+      message:
           'This will permanently mark the account inactive and revoke all active sessions.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Deactivate'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Deactivate',
+      isDanger: true,
     );
-    if (ok == true) {
+    if (ok) {
       await cubit.deactivateUser(user['id']?.toString() ?? '');
     }
   }
@@ -518,7 +382,10 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
 
     final allPerms = <String>{};
     for (final entry in roleMatrix) {
-      final perms = (entry['permissions'] as List?) ?? const [];
+      final perms = ((entry['effective_permissions'] as List?) ??
+          (entry['direct_permissions'] as List?) ??
+          (entry['permissions'] as List?) ??
+          const []);
       for (final p in perms) {
         allPerms.add(p.toString());
       }
@@ -536,7 +403,11 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
           final inherited = <String>{};
           for (final entry in roleMatrix) {
             if (entry['role']?.toString() == selectedRole.value) {
-              for (final p in ((entry['permissions'] as List?) ?? const [])) {
+              final perms = ((entry['effective_permissions'] as List?) ??
+                  (entry['direct_permissions'] as List?) ??
+                  (entry['permissions'] as List?) ??
+                  const []);
+              for (final p in perms) {
                 inherited.add(p.toString());
               }
             }
@@ -584,14 +455,19 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<WorkshopRole>(
-                          value: selectedRole,
+                          isExpanded: true,
+                          initialValue: selectedRole,
+                          dropdownColor: AppPalette.surfaceContainer,
                           decoration:
                               const InputDecoration(labelText: 'Primary Role'),
                           items: WorkshopRole.values
                               .map(
                                 (r) => DropdownMenuItem(
                                   value: r,
-                                  child: Text(r.value),
+                                  child: Text(
+                                    r.value,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -728,37 +604,262 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
   }
 }
 
-class _UserDirectoryCard extends StatelessWidget {
-  const _UserDirectoryCard({
-    required this.user,
+/// Tab 0: Stitch `cd03a64af70049608c97264db760fcf2` User Directory Data Grid.
+class _UserDirectoryTab extends StatelessWidget {
+  const _UserDirectoryTab({
+    required this.state,
+    required this.type,
+    required this.onSearchChanged,
+    required this.onRefresh,
+    required this.onRoleFilter,
+    required this.onStateFilter,
     required this.onLock,
     required this.onUnlock,
     required this.onEditRbac,
     required this.onDeactivate,
   });
 
-  final Map<String, dynamic> user;
-  final VoidCallback onLock;
-  final VoidCallback onUnlock;
-  final VoidCallback onEditRbac;
-  final VoidCallback onDeactivate;
+  final AdminUsersState state;
+  final AppTypography type;
+  final ValueChanged<String> onSearchChanged;
+  final VoidCallback onRefresh;
+  final ValueChanged<String> onRoleFilter;
+  final ValueChanged<String> onStateFilter;
+  final ValueChanged<Map<String, dynamic>> onLock;
+  final ValueChanged<Map<String, dynamic>> onUnlock;
+  final ValueChanged<Map<String, dynamic>> onEditRbac;
+  final ValueChanged<Map<String, dynamic>> onDeactivate;
+
+  Color _roleAccent(String role) {
+    switch (role.toUpperCase()) {
+      case 'ADMIN':
+        return AppPalette.secondary;
+      case 'SUPERVISOR':
+        return AppPalette.primaryContainer;
+      case 'OPERATOR':
+        return AppPalette.statusWarning;
+      case 'SALES':
+        return AppPalette.statusAvailable;
+      default:
+        return AppPalette.onSurfaceVariant;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final type = context.type;
-    final fullName = user['full_name']?.toString() ?? 'Unknown';
-    final username = user['username']?.toString() ?? '';
-    final email = user['email']?.toString() ?? '';
-    final role = user['role']?.toString() ?? 'OPERATOR';
-    final branch = user['branch_name']?.toString() ??
-        user['branch_id']?.toString() ??
-        'All Branches';
-    final isActive = user['is_active'] != false;
-    final lockedUntil = user['locked_until']?.toString();
-    final isLocked = lockedUntil != null && lockedUntil.isNotEmpty;
-    final extraPerms = (user['extra_permissions'] as List?) ?? const [];
-    final revokedPerms = (user['revoked_permissions'] as List?) ?? const [];
+    final users = state.filteredUsers;
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Stitch Unified Filter Controller (`bg-surface-container-low/90 rounded-xl p-4`)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppPalette.a(AppPalette.surfaceContainerLow, 0.92),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppPalette.glassStroke),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      onChanged: onSearchChanged,
+                      style: type.sans13.copyWith(color: AppPalette.onSurface),
+                      decoration: const InputDecoration(
+                        hintText:
+                            'Filter by name, @username, email, or branch...',
+                        prefixIcon: Icon(Icons.person_search, size: 18),
+                        filled: true,
+                        fillColor: AppPalette.surfaceContainerLowest,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    tooltip: 'Refresh Directory',
+                    onPressed: onRefresh,
+                    icon: const Icon(
+                      Icons.refresh,
+                      color: AppPalette.primaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'ROLE:',
+                    style: type.mono10Bold.copyWith(
+                      color: AppPalette.onSurfaceVariant,
+                    ),
+                  ),
+                  for (final role in const [
+                    'ALL',
+                    'ADMIN',
+                    'SUPERVISOR',
+                    'ESTIMATOR',
+                    'OPERATOR',
+                    'VIEWER',
+                  ])
+                    ChipBadge(
+                      label: role,
+                      tone: StatusTone.cyan,
+                      selected: state.roleFilter == role,
+                      onTap: () => onRoleFilter(role),
+                    ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'STATE:',
+                    style: type.mono10Bold.copyWith(
+                      color: AppPalette.onSurfaceVariant,
+                    ),
+                  ),
+                  for (final st in const [
+                    ('ALL', 'ALL', StatusTone.neutral),
+                    ('ACTIVE', 'ACTIVE', StatusTone.available),
+                    ('LOCKED', 'LOCKED', StatusTone.occupied),
+                    ('INACTIVE', 'INACTIVE', StatusTone.warning),
+                  ])
+                    ChipBadge(
+                      label: st.$2,
+                      tone: st.$3,
+                      selected: state.stateFilter == st.$1,
+                      onTap: () => onStateFilter(st.$1),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Stitch User Directory Data Grid (`bg-surface-container-lowest rounded-xl`)
+        Expanded(
+          child: state.isLoading && state.users.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : users.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No users match the selected filters.',
+                        style: type.sans13.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      decoration: BoxDecoration(
+                        color: AppPalette.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppPalette.glassStroke),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          if (box.maxWidth < 820) {
+                            return ListView.separated(
+                              padding: const EdgeInsets.all(12),
+                              itemCount: users.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (_, i) =>
+                                  _buildCompactCard(context, users[i]),
+                            );
+                          }
+                          return SingleChildScrollView(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minWidth: box.maxWidth,
+                                ),
+                                child: DataTable(
+                                  headingRowColor: WidgetStateProperty.all(
+                                    AppPalette.surfaceContainerLow,
+                                  ),
+                                  dataRowMinHeight: 68,
+                                  dataRowMaxHeight: 82,
+                                  horizontalMargin: 18,
+                                  columnSpacing: 22,
+                                  columns: [
+                                    DataColumn(
+                                      label: Text(
+                                        'USER / IDENTITY',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      label: Text(
+                                        'PRIMARY ROLE',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      label: Text(
+                                        'GRANULAR OVERRIDES',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      label: Text(
+                                        'SESSION & SECURITY STATE',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      numeric: true,
+                                      label: Text(
+                                        'QUICK ACTIONS',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  rows: users
+                                      .map((u) => _buildDataRow(context, u))
+                                      .toList(),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+        ),
+      ],
+    );
+  }
+
+  DataRow _buildDataRow(BuildContext context, Map<String, dynamic> u) {
+    final fullName = u['full_name']?.toString() ?? 'Unknown';
+    final username = u['username']?.toString() ?? '';
+    final email = u['email']?.toString() ?? '';
+    final role = u['role']?.toString() ?? 'OPERATOR';
+    final branch =
+        u['branch_name']?.toString() ?? u['branch_id']?.toString() ?? 'All Branches';
+    final isActive = u['is_active'] != false;
+    final lockedUntil = u['locked_until']?.toString();
+    final isLocked = lockedUntil != null && lockedUntil.isNotEmpty;
+    final extraPerms = (u['extra_permissions'] as List?) ?? const [];
+    final revokedPerms = (u['revoked_permissions'] as List?) ?? const [];
+    final accent = _roleAccent(role);
     final initials = fullName
         .trim()
         .split(RegExp(r'\s+'))
@@ -767,113 +868,275 @@ class _UserDirectoryCard extends StatelessWidget {
         .map((s) => s[0].toUpperCase())
         .join();
 
-    return GlassPanel(
+    return DataRow(
+      cells: [
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppPalette.a(accent, 0.22),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppPalette.a(accent, 0.25),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      initials.isEmpty ? '?' : initials,
+                      style: type.mono12Bold.copyWith(color: accent),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: isLocked
+                            ? AppPalette.statusOccupied
+                            : isActive
+                                ? AppPalette.statusAvailable
+                                : AppPalette.statusWarning,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppPalette.surfaceContainerLowest,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        fullName,
+                        style: type.sans14.copyWith(
+                          color: AppPalette.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '@$username',
+                        style: type.mono11Bold.copyWith(
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '$email • $branch',
+                    style: type.mono10.copyWith(
+                      color: AppPalette.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        DataCell(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppPalette.a(accent, 0.15),
+              borderRadius: BorderRadius.circular(4),
+              boxShadow: [
+                BoxShadow(
+                  color: AppPalette.a(accent, 0.2),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: Text(
+              role,
+              style: type.mono10Bold.copyWith(color: accent),
+            ),
+          ),
+        ),
+        DataCell(
+          extraPerms.isEmpty && revokedPerms.isEmpty
+              ? Text(
+                  'Inherited Only',
+                  style: type.mono10.copyWith(color: AppPalette.outline),
+                )
+              : Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final p in extraPerms.take(2))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppPalette.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '+$p',
+                          style: type.mono9Bold.copyWith(
+                            color: AppPalette.statusAvailable,
+                          ),
+                        ),
+                      ),
+                    for (final p in revokedPerms.take(2))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppPalette.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '-$p',
+                          style: type.mono9Bold.copyWith(
+                            color: AppPalette.statusOccupied,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        DataCell(
+          StatusBadge(
+            label: isLocked
+                ? 'LOCKED'
+                : isActive
+                    ? 'ACTIVE'
+                    : 'INACTIVE',
+            tone: isLocked
+                ? StatusTone.occupied
+                : isActive
+                    ? StatusTone.available
+                    : StatusTone.warning,
+            pulse: isLocked,
+          ),
+        ),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NeonButton(
+                label: 'Edit RBAC',
+                icon: Icons.tune,
+                dense: true,
+                onPressed: () => onEditRbac(u),
+              ),
+              const SizedBox(width: 6),
+              if (isLocked)
+                NeonButton(
+                  label: 'Unlock',
+                  icon: Icons.lock_open,
+                  variant: NeonButtonVariant.green,
+                  dense: true,
+                  onPressed: () => onUnlock(u),
+                )
+              else
+                NeonButton(
+                  label: 'Timed Lock',
+                  icon: Icons.lock_clock,
+                  variant: NeonButtonVariant.amber,
+                  dense: true,
+                  onPressed: () => onLock(u),
+                ),
+              if (isActive) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: 'Deactivate Account',
+                  icon: const Icon(
+                    Icons.person_off_outlined,
+                    size: 18,
+                    color: AppPalette.statusOccupied,
+                  ),
+                  onPressed: () => onDeactivate(u),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactCard(BuildContext context, Map<String, dynamic> u) {
+    final fullName = u['full_name']?.toString() ?? 'Unknown';
+    final username = u['username']?.toString() ?? '';
+    final role = u['role']?.toString() ?? 'OPERATOR';
+    final isActive = u['is_active'] != false;
+    final isLocked = u['locked_until'] != null &&
+        u['locked_until'].toString().isNotEmpty;
+
+    return Container(
       padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.surfaceContainer,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: AppPalette.a(AppPalette.primaryContainer, 0.16),
+              Expanded(
                 child: Text(
-                  initials.isEmpty ? '?' : initials,
-                  style: type.mono12.copyWith(
-                    color: AppPalette.primaryContainer,
+                  '$fullName (@$username)',
+                  style: type.sans14.copyWith(
+                    color: AppPalette.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            fullName,
-                            style: type.sans14.copyWith(
-                              color: AppPalette.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusBadge(
-                          label: role,
-                          tone: StatusTone.cyan,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '@$username • $email • $branch',
-                      style: type.mono10.copyWith(
-                        color: AppPalette.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              StatusBadge(
-                label: isLocked
-                    ? 'LOCKED'
-                    : isActive
-                        ? 'ACTIVE'
-                        : 'INACTIVE',
-                tone: isLocked
-                    ? StatusTone.occupied
-                    : isActive
-                        ? StatusTone.available
-                        : StatusTone.warning,
-                pulse: isLocked,
-              ),
+              StatusBadge(label: role, tone: StatusTone.cyan),
             ],
           ),
-          if (extraPerms.isNotEmpty || revokedPerms.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final p in extraPerms)
-                  StatusBadge(label: '+ $p', tone: StatusTone.available),
-                for (final p in revokedPerms)
-                  StatusBadge(label: '- $p', tone: StatusTone.occupied),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            alignment: WrapAlignment.end,
             children: [
               NeonButton(
                 label: 'Edit RBAC',
-                icon: Icons.tune_outlined,
+                icon: Icons.tune,
                 dense: true,
-                onPressed: onEditRbac,
+                onPressed: () => onEditRbac(u),
               ),
               if (isLocked)
                 NeonButton(
                   label: 'Unlock',
-                  icon: Icons.lock_open_outlined,
+                  icon: Icons.lock_open,
+                  variant: NeonButtonVariant.green,
                   dense: true,
-                  onPressed: onUnlock,
+                  onPressed: () => onUnlock(u),
                 )
               else
                 NeonButton(
                   label: 'Lock',
-                  icon: Icons.lock_clock_outlined,
+                  icon: Icons.lock_clock,
+                  variant: NeonButtonVariant.amber,
                   dense: true,
-                  onPressed: onLock,
+                  onPressed: () => onLock(u),
                 ),
               if (isActive)
                 NeonButton(
@@ -881,7 +1144,7 @@ class _UserDirectoryCard extends StatelessWidget {
                   icon: Icons.person_off_outlined,
                   variant: NeonButtonVariant.danger,
                   dense: true,
-                  onPressed: onDeactivate,
+                  onPressed: () => onDeactivate(u),
                 ),
             ],
           ),
@@ -891,124 +1154,318 @@ class _UserDirectoryCard extends StatelessWidget {
   }
 }
 
-class _DynamicRbacMatrix extends StatelessWidget {
+/// Tab 1: Stitch `e4b2a83ece494820af8d44dbe518b7a6` Dynamic RBAC & Permission Matrix.
+class _DynamicRbacMatrix extends StatefulWidget {
   const _DynamicRbacMatrix({
     required this.rolePermissions,
+    required this.onAddScope,
     required this.onTogglePermission,
   });
 
   final List<Map<String, dynamic>> rolePermissions;
+  final VoidCallback onAddScope;
   final void Function(String role, String permission, bool currentlyGranted)
       onTogglePermission;
 
   @override
+  State<_DynamicRbacMatrix> createState() => _DynamicRbacMatrixState();
+}
+
+class _DynamicRbacMatrixState extends State<_DynamicRbacMatrix> {
+  String _search = '';
+  String _domainFilter = 'ALL';
+
+  String _domainOf(String perm) {
+    final p = perm.toLowerCase();
+    if (p.contains('cut') || p.contains('job') || p.contains('floor')) {
+      return 'CUTTING';
+    }
+    if (p.contains('stock') || p.contains('inventory') || p.contains('material')) {
+      return 'INVENTORY';
+    }
+    if (p.contains('procure') || p.contains('invoice') || p.contains('supplier')) {
+      return 'PROCUREMENT';
+    }
+    if (p.contains('sales') || p.contains('quote') || p.contains('customer')) {
+      return 'SALES';
+    }
+    return 'ADMIN';
+  }
+
+  @override
   Widget build(BuildContext context) {
     final type = context.type;
-    if (rolePermissions.isEmpty) {
+    if (widget.rolePermissions.isEmpty) {
       return const Center(child: Text('No role permissions loaded.'));
     }
 
-    final roles = rolePermissions
+    final roles = widget.rolePermissions
         .map((e) => e['role']?.toString() ?? '')
         .where((r) => r.isNotEmpty)
         .toList();
     final allPerms = <String>{};
-    final roleMap = <String, Set<String>>{};
-    for (final entry in rolePermissions) {
+    final roleEffectiveMap = <String, Set<String>>{};
+    final roleDirectMap = <String, Set<String>>{};
+
+    for (final entry in widget.rolePermissions) {
       final role = entry['role']?.toString() ?? '';
-      final perms = ((entry['permissions'] as List?) ?? const [])
+      final effective = ((entry['effective_permissions'] as List?) ??
+              (entry['permissions'] as List?) ??
+              const [])
           .map((e) => e.toString())
           .toSet();
-      roleMap[role] = perms;
-      allPerms.addAll(perms);
+      final direct = ((entry['direct_permissions'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toSet();
+      roleEffectiveMap[role] = {...effective, ...direct};
+      roleDirectMap[role] = direct;
+      allPerms.addAll(effective);
+      allPerms.addAll(direct);
     }
-    final sortedPerms = allPerms.toList()..sort();
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.grid_on_outlined,
-                size: 16,
-                color: AppPalette.primaryContainer,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Dynamic Role-Permission Matrix (Tap cells to grant/revoke immediately)',
-                style: type.sans12.copyWith(
-                  color: AppPalette.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+    final q = _search.trim().toLowerCase();
+    final sortedPerms = (allPerms.toList()..sort()).where((p) {
+      if (_domainFilter != 'ALL' && _domainOf(p) != _domainFilter) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      return p.toLowerCase().contains(q);
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Stitch Role Inheritance Chain Visualizer Banner
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppPalette.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppPalette.glassStroke),
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SingleChildScrollView(
-                child: DataTable(
-                  headingRowColor: WidgetStateProperty.all(
-                    AppPalette.chromeHeader,
-                  ),
-                  dataRowColor: WidgetStateProperty.all(AppPalette.chromeCard),
-                  columns: [
-                    DataColumn(
-                      label: Text(
-                        'PERMISSION',
-                        style: type.mono10.copyWith(
-                          color: AppPalette.primaryContainer,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (int i = 0; i < roles.length; i++) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${roles[i]} (T$i)',
+                        style: type.mono10Bold.copyWith(
+                          color: i == roles.length - 1
+                              ? AppPalette.secondaryFixed
+                              : AppPalette.primaryContainer,
                         ),
                       ),
                     ),
-                    for (final r in roles)
-                      DataColumn(
-                        label: Text(
-                          r,
-                          style: type.mono10.copyWith(
+                    if (i < roles.length - 1)
+                      const Icon(
+                        Icons.arrow_forward,
+                        size: 14,
+                        color: AppPalette.onSurfaceVariant,
+                      ),
+                  ],
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const StatusBadge(
+                    label: 'Explicit',
+                    tone: StatusTone.available,
+                  ),
+                  const SizedBox(width: 6),
+                  const StatusBadge(
+                    label: 'Inherited',
+                    tone: StatusTone.cyan,
+                  ),
+                  const SizedBox(width: 10),
+                  NeonButton(
+                    label: 'Add Scope',
+                    icon: Icons.add,
+                    dense: true,
+                    variant: NeonButtonVariant.ghost,
+                    onPressed: widget.onAddScope,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Matrix Search & Domain Filter Bar
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppPalette.a(AppPalette.surfaceContainerLowest, 0.94),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppPalette.glassStroke),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  color: AppPalette.a(AppPalette.surfaceContainerLow, 0.5),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 280,
+                        child: TextField(
+                          onChanged: (v) => setState(() => _search = v),
+                          style: type.sans12.copyWith(
                             color: AppPalette.onSurface,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Filter scopes by key...',
+                            prefixIcon: Icon(Icons.search, size: 17),
+                            filled: true,
+                            fillColor: AppPalette.surfaceContainer,
+                            isDense: true,
                           ),
                         ),
                       ),
-                  ],
-                  rows: [
-                    for (final perm in sortedPerms)
-                      DataRow(
-                        cells: [
-                          DataCell(
-                            Text(
-                              perm,
-                              style: type.mono11.copyWith(
-                                color: AppPalette.onSurface,
-                              ),
+                      for (final dom in const [
+                        'ALL',
+                        'CUTTING',
+                        'INVENTORY',
+                        'PROCUREMENT',
+                        'SALES',
+                        'ADMIN',
+                      ])
+                        ChipBadge(
+                          label: dom,
+                          tone: StatusTone.cyan,
+                          selected: _domainFilter == dom,
+                          onTap: () => setState(() => _domainFilter = dom),
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: sortedPerms.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No permission scopes match the filter.',
+                            style: type.sans13.copyWith(
+                              color: AppPalette.onSurfaceVariant,
                             ),
                           ),
-                          for (final r in roles)
-                            DataCell(
-                              Center(
-                                child: Switch(
-                                  value: roleMap[r]?.contains(perm) ?? false,
-                                  onChanged: (_) => onTogglePermission(
-                                    r,
-                                    perm,
-                                    roleMap[r]?.contains(perm) ?? false,
+                        )
+                      : LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minWidth: box.maxWidth,
+                                ),
+                                child: DataTable(
+                                  headingRowColor: WidgetStateProperty.all(
+                                    AppPalette.surfaceContainerLow,
                                   ),
+                                  dataRowColor: WidgetStateProperty.all(
+                                    AppPalette.surfaceContainerLowest,
+                                  ),
+                                  columns: [
+                                    DataColumn(
+                                      label: Text(
+                                        'PERMISSION SCOPE',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.primaryContainer,
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      label: Text(
+                                        'DOMAIN',
+                                        style: type.mono10Bold.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    for (final r in roles)
+                                      DataColumn(
+                                        label: Text(
+                                          r,
+                                          style: type.mono10Bold.copyWith(
+                                            color: AppPalette.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                  rows: [
+                                    for (final perm in sortedPerms)
+                                      DataRow(
+                                        cells: [
+                                          DataCell(
+                                            Text(
+                                              perm,
+                                              style: type.mono11Bold.copyWith(
+                                                color: AppPalette.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          DataCell(
+                                            StatusBadge(
+                                              label: _domainOf(perm),
+                                              tone: StatusTone.cyan,
+                                            ),
+                                          ),
+                                          for (final r in roles)
+                                            DataCell(
+                                              Center(
+                                                child: Switch(
+                                                  value: roleEffectiveMap[r]
+                                                          ?.contains(perm) ??
+                                                      false,
+                                                  onChanged: (_) =>
+                                                      widget.onTogglePermission(
+                                                    r,
+                                                    perm,
+                                                    roleDirectMap[r]
+                                                            ?.contains(perm) ??
+                                                        roleEffectiveMap[r]
+                                                            ?.contains(perm) ??
+                                                        false,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                  ],
+                          ),
+                        ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

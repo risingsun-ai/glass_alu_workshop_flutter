@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,7 +14,7 @@ class _ProcNavItem {
   final IconData icon;
 }
 
-/// Persistent glassmorphic sub-navigation bar for all Procurement & AP routes.
+/// Stitch-exact sub-navigation pill bar (`stitch_procurement.html` / `stitch_cash_carry.html`).
 class ProcurementSubnavBar extends StatelessWidget {
   const ProcurementSubnavBar({super.key, required this.currentRoute});
 
@@ -25,7 +24,7 @@ class ProcurementSubnavBar extends StatelessWidget {
     _ProcNavItem(
       route: '/procurement',
       label: 'Purchase Orders',
-      icon: Icons.receipt_long_outlined,
+      icon: Icons.description_outlined,
     ),
     _ProcNavItem(
       route: '/procurement/grn/receive',
@@ -35,7 +34,7 @@ class ProcurementSubnavBar extends StatelessWidget {
     _ProcNavItem(
       route: '/procurement/cash-and-carry',
       label: 'Cash & Carry Express',
-      icon: Icons.flash_on_outlined,
+      icon: Icons.bolt,
     ),
     _ProcNavItem(
       route: '/procurement/suppliers',
@@ -45,7 +44,7 @@ class ProcurementSubnavBar extends StatelessWidget {
     _ProcNavItem(
       route: '/procurement/invoices',
       label: 'AP Invoices',
-      icon: Icons.payments_outlined,
+      icon: Icons.account_balance_wallet_outlined,
     ),
   ];
 
@@ -60,13 +59,12 @@ class ProcurementSubnavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
-    final radii = context.radii;
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: AppPalette.chromePanel,
-        borderRadius: radii.defaultBorder,
+        color: AppPalette.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppPalette.glassStroke),
       ),
       child: SingleChildScrollView(
@@ -75,43 +73,47 @@ class ProcurementSubnavBar extends StatelessWidget {
           children: _items.map((item) {
             final active = _isActive(item.route);
             return Padding(
-              padding: const EdgeInsets.only(right: 4),
+              padding: const EdgeInsets.only(right: 6),
               child: InkWell(
-                borderRadius: BorderRadius.circular(radii.sm),
+                borderRadius: BorderRadius.circular(8),
                 onTap: active ? null : () => context.go(item.route),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
                     color: active
-                        ? AppPalette.a(AppPalette.primaryContainer, 0.14)
+                        ? AppPalette.primaryContainer
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(radii.sm),
-                    border: Border.all(
-                      color: active
-                          ? AppPalette.a(AppPalette.primaryContainer, 0.6)
-                          : Colors.transparent,
-                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: active
+                        ? [
+                            BoxShadow(
+                              color: AppPalette.a(
+                                AppPalette.primaryContainer,
+                                0.38,
+                              ),
+                              blurRadius: 14,
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         item.icon,
-                        size: 14,
+                        size: 17,
                         color: active
-                            ? AppPalette.primaryContainer
+                            ? AppPalette.onPrimaryContainer
                             : AppPalette.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Text(
                         item.label,
-                        style: type.mono11.copyWith(
+                        style: type.mono12.copyWith(
                           color: active
-                              ? AppPalette.primary
+                              ? AppPalette.onPrimaryFixed
                               : AppPalette.onSurfaceVariant,
                           fontWeight:
                               active ? FontWeight.w700 : FontWeight.w500,

@@ -13,7 +13,6 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
-import 'package:go_router/go_router.dart';
 
 class _CashCarryDraftItem {
   _CashCarryDraftItem({
@@ -54,6 +53,8 @@ class _CashAndCarryView extends StatefulWidget {
 }
 
 class _CashAndCarryViewState extends State<_CashAndCarryView> {
+  int _tab = 0;
+  int _formResetCount = 0;
   final _tenderRefCtrl = TextEditingController(
     text: 'CC-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
   );
@@ -61,8 +62,31 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
   final _notesCtrl = TextEditingController();
   String? _branchId;
   String? _supplierId;
+  String _paymentInstrument = 'PETTY_CASH';
   final List<_CashCarryDraftItem> _items = [];
   bool _submitting = false;
+
+  void _resetForm(ProcurementState state) {
+    setState(() {
+      _formResetCount++;
+      _tenderRefCtrl.text =
+          'CC-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      _taxCtrl.text = '0.0';
+      _notesCtrl.clear();
+      _items.clear();
+      if (state.materials.isNotEmpty) {
+        final m = state.materials.first;
+        _items.add(
+          _CashCarryDraftItem(
+            materialId: m.id,
+            skuOrQr: m.code,
+            qty: 10,
+            unitPrice: m.unitCostPerM2 > 0 ? m.unitCostPerM2 : 12.50,
+          ),
+        );
+      }
+    });
+  }
 
   void _initDefaults(ProcurementState state) {
     if (_branchId == null && state.branches.isNotEmpty) {
@@ -86,7 +110,7 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
     }
   }
 
-  Future<void> _execute(ProcurementCubit cubit) async {
+  Future<void> _execute(ProcurementCubit cubit, ProcurementState state) async {
     if (_branchId == null || _supplierId == null || _items.isEmpty) {
       AppSnack.show(
         context,
@@ -126,10 +150,10 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
     if (receipt != null) {
       AppSnack.show(
         context,
-        'Cash & Carry ${receipt.grnNumber} settled (\$${receipt.totalReceivedCost.toStringAsFixed(2)})',
+        'Cash & Carry ${receipt.grnNumber} settled (\$${receipt.totalReceivedCost.toStringAsFixed(2)}) — Ready for next tender.',
         AppSnackSeverity.success,
       );
-      context.go('/procurement');
+      _resetForm(state);
     }
   }
 
@@ -165,13 +189,35 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                 currentRoute: '/procurement/cash-and-carry',
               ),
               const SizedBox(height: 10),
-              const ObsidianPageHeader(
+              ObsidianPageHeader(
                 breadcrumb: 'PROCUREMENT / 1-STEP LOCAL MARKET PICKUP',
                 title: 'Cash & Carry Express Terminal',
-                rbacPills: [
+                rbacPills: const [
                   ObsidianRbacPill(
                     label: 'POST /api/procurement/cash-and-carry',
                     color: AppPalette.statusWarning,
+                  ),
+                ],
+                tabs: [
+                  const ObsidianTabItem(
+                    label: 'New Cash & Carry',
+                    icon: Icons.bolt,
+                  ),
+                  ObsidianTabItem(
+                    label: 'Submitted Receipts',
+                    count: state.grns.where((g) => g.isCashAndCarry).length,
+                    icon: Icons.receipt_long_outlined,
+                  ),
+                ],
+                selectedTabIndex: _tab,
+                onTabChanged: (v) => setState(() => _tab = v),
+                actions: [
+                  NeonButton(
+                    label: 'New Tender / Reset',
+                    icon: Icons.refresh,
+                    variant: NeonButtonVariant.ghost,
+                    dense: true,
+                    onPressed: () => _resetForm(state),
                   ),
                 ],
               ),
@@ -179,175 +225,313 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
               Expanded(
                 child: state.isLoading && state.materials.isEmpty
                     ? const Center(child: CircularProgressIndicator())
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 6,
-                            child: GlassPanel(
-                              padding: const EdgeInsets.all(18),
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Wrap(
-                                      spacing: 12,
-                                      runSpacing: 12,
-                                      children: [
-                                        SizedBox(
-                                          width: 190,
-                                          child: TextFormField(
-                                            controller: _tenderRefCtrl,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Cash Tender Ref',
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: 240,
-                                          child: DropdownButtonFormField<String>(
-                                            initialValue: _branchId,
-                                            dropdownColor:
-                                                AppPalette.surfaceContainer,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Receiving Branch',
-                                            ),
-                                            items: state.branches
-                                                .map(
-                                                  (b) => DropdownMenuItem(
-                                                    value: b.id,
-                                                    child: Text(
-                                                        '${b.code} — ${b.name}'),
-                                                  ),
-                                                )
-                                                .toList(),
-                                            onChanged: (v) =>
-                                                setState(() => _branchId = v),
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: 250,
-                                          child: DropdownButtonFormField<String>(
-                                            initialValue: _supplierId,
-                                            dropdownColor:
-                                                AppPalette.surfaceContainer,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Cash Vendor / Market',
-                                            ),
-                                            items: state.suppliers
-                                                .map(
-                                                  (s) => DropdownMenuItem(
-                                                    value: s.id,
-                                                    child: Text(
-                                                      '${s.name}${s.isCashVendor ? ' ★' : ''}',
-                                                    ),
-                                                  ),
-                                                )
-                                                .toList(),
-                                            onChanged: (v) => setState(
-                                                () => _supplierId = v),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: TextFormField(
-                                            controller: _notesCtrl,
-                                            decoration: const InputDecoration(
-                                              labelText:
-                                                  'Counter Pickup Notes',
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        SizedBox(
-                                          width: 110,
-                                          child: TextFormField(
-                                            controller: _taxCtrl,
-                                            keyboardType: TextInputType.number,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Tax %',
-                                            ),
-                                            onChanged: (_) => setState(() {}),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          'PICKUP ITEMS (${_items.length})',
-                                          style: type.mono11.copyWith(
-                                            color: AppPalette.primaryContainer,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        NeonButton(
-                                          label: 'Add Item',
-                                          icon: Icons.add,
-                                          variant: NeonButtonVariant.ghost,
-                                          dense: true,
-                                          onPressed: state.materials.isEmpty
-                                              ? null
-                                              : () {
-                                                  final m =
-                                                      state.materials.first;
-                                                  setState(() {
-                                                    _items.add(
-                                                      _CashCarryDraftItem(
-                                                        materialId: m.id,
-                                                        skuOrQr: m.code,
-                                                        qty: 1,
-                                                        unitPrice: 10,
-                                                      ),
-                                                    );
-                                                  });
-                                                },
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    for (int i = 0; i < _items.length; i++) ...[
-                                      _buildItemRow(i, state.materials, type),
-                                      const SizedBox(height: 8),
-                                    ],
-                                  ],
-                                ),
-                              ),
+                    : _tab == 1
+                        ? _buildHistoryList(state, type)
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final wide = constraints.maxWidth >= 900;
+                              final formPanel = _buildFormPanel(
+                                context,
+                                state,
+                                type,
+                              );
+                              final telemetryPanel = _buildTelemetryPanel(
+                                context,
+                                cubit,
+                                state,
+                                subtotal,
+                                taxPct,
+                                grandTotal,
+                                type,
+                                scrollable: !wide,
+                              );
+
+                          if (wide) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(flex: 62, child: formPanel),
+                                const SizedBox(width: 16),
+                                Expanded(flex: 38, child: telemetryPanel),
+                              ],
+                            );
+                          }
+
+                          return SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                formPanel,
+                                const SizedBox(height: 14),
+                                telemetryPanel,
+                              ],
                             ),
-                          ),
-                          if (!context.isPhone) ...[
-                            const SizedBox(width: 14),
-                            Expanded(
-                              flex: 4,
-                              child: _buildTelemetryPanel(
-                                  context, cubit, grandTotal, type),
-                            ),
-                          ],
-                        ],
+                          );
+                        },
                       ),
               ),
-              if (context.isPhone) ...[
-                const SizedBox(height: 10),
-                NeonButton(
-                  label:
-                      'Execute Cash & Carry (\$${grandTotal.toStringAsFixed(2)})',
-                  icon: Icons.flash_on,
-                  variant: NeonButtonVariant.primary,
-                  onPressed: _submitting ? null : () => _execute(cubit),
-                ),
-              ],
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFormPanel(
+    BuildContext context,
+    ProcurementState state,
+    AppTypography type,
+  ) {
+    return GlassPanel(
+      padding: const EdgeInsets.all(20),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, box) {
+                final w = box.maxWidth;
+                final colW = w >= 680
+                    ? (w - 24) / 3
+                    : w >= 420
+                        ? (w - 12) / 2
+                        : w;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: colW,
+                      child: TextFormField(
+                        controller: _tenderRefCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Cash Tender Ref',
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: colW,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _branchId,
+                        dropdownColor: AppPalette.surfaceContainer,
+                        decoration: const InputDecoration(
+                          labelText: 'Receiving Branch',
+                        ),
+                        items: state.branches
+                            .map(
+                              (b) => DropdownMenuItem(
+                                value: b.id,
+                                child: Text(
+                                  '${b.code} — ${b.name}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => _branchId = v),
+                      ),
+                    ),
+                    SizedBox(
+                      width: colW,
+                      child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _supplierId,
+                        dropdownColor: AppPalette.surfaceContainer,
+                        decoration: const InputDecoration(
+                          labelText: 'Cash Vendor / Market',
+                        ),
+                        items: state.suppliers
+                            .map(
+                              (s) => DropdownMenuItem(
+                                value: s.id,
+                                child: Text(
+                                  '${s.name}${s.isCashVendor ? ' ★' : ''}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => _supplierId = v),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, box) {
+                final narrow = box.maxWidth < 460;
+                if (narrow) {
+                  return Column(
+                    children: [
+                      TextFormField(
+                        controller: _notesCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Counter Pickup Notes',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _taxCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Tax %',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _notesCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Counter Pickup Notes',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 110,
+                      child: TextFormField(
+                        controller: _taxCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Tax %',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'PAYMENT DISBURSEMENT INSTRUMENT',
+              style: type.mono11.copyWith(
+                color: AppPalette.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, box) {
+                final w = box.maxWidth;
+                final instW = w >= 520 ? (w - 20) / 3 : w;
+                const instruments = [
+                  ('PETTY_CASH', 'Petty Cash Vault', Icons.payments_outlined),
+                  ('CORP_CARD', 'Corporate Card', Icons.credit_card),
+                  ('WIRE', 'Instant Wire', Icons.account_balance),
+                ];
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: instruments.map((inst) {
+                    final selected = _paymentInstrument == inst.$1;
+                    return SizedBox(
+                      width: instW,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () =>
+                            setState(() => _paymentInstrument = inst.$1),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppPalette.a(
+                                    AppPalette.primaryContainer,
+                                    0.15,
+                                  )
+                                : AppPalette.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: selected
+                                  ? AppPalette.a(
+                                      AppPalette.primaryContainer,
+                                      0.7,
+                                    )
+                                  : AppPalette.glassStroke,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                inst.$3,
+                                size: 18,
+                                color: selected
+                                    ? AppPalette.primaryContainer
+                                    : AppPalette.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  inst.$2,
+                                  style: type.mono11.copyWith(
+                                    color: selected
+                                        ? AppPalette.primary
+                                        : AppPalette.onSurfaceVariant,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'PICKUP ITEMS (${_items.length})',
+                  style: type.mono11.copyWith(
+                    color: AppPalette.primaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                NeonButton(
+                  label: 'Add Item',
+                  icon: Icons.add,
+                  variant: NeonButtonVariant.ghost,
+                  dense: true,
+                  onPressed: state.materials.isEmpty
+                      ? null
+                      : () {
+                          final m = state.materials.first;
+                          setState(() {
+                            _items.add(
+                              _CashCarryDraftItem(
+                                materialId: m.id,
+                                skuOrQr: m.code,
+                                qty: 1,
+                                unitPrice: 10,
+                              ),
+                            );
+                          });
+                        },
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (int i = 0; i < _items.length; i++) ...[
+              _buildItemRow(i, state.materials, type),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -358,93 +542,202 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
   ) {
     final item = _items[idx];
     return Container(
-      padding: const EdgeInsets.all(10),
+      key: ValueKey('cc-item-$idx-$_formResetCount'),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppPalette.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppPalette.glassStroke),
       ),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 220,
-            child: DropdownButtonFormField<String>(
-              initialValue: item.materialId,
-              dropdownColor: AppPalette.surfaceContainer,
-              decoration:
-                  const InputDecoration(labelText: 'Material', isDense: true),
-              items: materials
-                  .map(
-                    (m) => DropdownMenuItem(
-                      value: m.id,
-                      child: Text('${m.code} — ${m.name}'),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 560;
+          final materialDropdown = DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: item.materialId,
+            dropdownColor: AppPalette.surfaceContainer,
+            decoration: const InputDecoration(
+              labelText: 'Material',
+              isDense: true,
+            ),
+            items: materials
+                .map(
+                  (m) => DropdownMenuItem(
+                    value: m.id,
+                    child: Text(
+                      '${m.code} — ${m.name}',
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v == null) return;
-                final m = materials.firstWhere((e) => e.id == v);
-                setState(() {
-                  item.materialId = m.id;
-                  item.skuOrQr = m.code;
-                });
-              },
+                  ),
+                )
+                .toList(),
+            onChanged: (v) {
+              if (v == null) return;
+              final m = materials.firstWhere((e) => e.id == v);
+              setState(() {
+                item.materialId = m.id;
+                item.skuOrQr = m.code;
+              });
+            },
+          );
+
+          final qtyField = TextFormField(
+            initialValue: '${item.qty}',
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Qty',
+              isDense: true,
             ),
-          ),
-          SizedBox(
-            width: 80,
-            child: TextFormField(
-              initialValue: '${item.qty}',
-              keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'Qty', isDense: true),
-              onChanged: (v) =>
-                  setState(() => item.qty = int.tryParse(v) ?? 1),
+            onChanged: (v) =>
+                setState(() => item.qty = int.tryParse(v) ?? 1),
+          );
+
+          final priceField = TextFormField(
+            initialValue: item.unitPrice.toStringAsFixed(2),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Cash Price',
+              isDense: true,
             ),
-          ),
-          SizedBox(
-            width: 105,
-            child: TextFormField(
-              initialValue: item.unitPrice.toStringAsFixed(2),
-              keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'Cash Price', isDense: true),
-              onChanged: (v) =>
-                  setState(() => item.unitPrice = double.tryParse(v) ?? 0),
+            onChanged: (v) =>
+                setState(() => item.unitPrice = double.tryParse(v) ?? 0),
+          );
+
+          final rackField = TextFormField(
+            initialValue: item.rackLocation,
+            decoration: const InputDecoration(
+              labelText: 'Rack Bay',
+              isDense: true,
             ),
-          ),
-          SizedBox(
-            width: 105,
-            child: TextFormField(
-              initialValue: item.rackLocation,
-              decoration:
-                  const InputDecoration(labelText: 'Rack Bay', isDense: true),
-              onChanged: (v) => item.rackLocation = v,
-            ),
-          ),
-          if (_items.length > 1)
-            IconButton(
-              icon: const Icon(
-                Icons.delete_outline,
-                color: AppPalette.statusOccupied,
-                size: 18,
+            onChanged: (v) => item.rackLocation = v,
+          );
+
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(flex: 4, child: materialDropdown),
+                const SizedBox(width: 10),
+                SizedBox(width: 72, child: qtyField),
+                const SizedBox(width: 10),
+                SizedBox(width: 96, child: priceField),
+                const SizedBox(width: 10),
+                SizedBox(width: 92, child: rackField),
+                if (_items.length > 1) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: AppPalette.statusOccupied,
+                      size: 18,
+                    ),
+                    onPressed: () => setState(() => _items.removeAt(idx)),
+                  ),
+                ],
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: materialDropdown),
+                  if (_items.length > 1)
+                    IconButton(
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppPalette.statusOccupied,
+                        size: 18,
+                      ),
+                      onPressed: () => setState(() => _items.removeAt(idx)),
+                    ),
+                ],
               ),
-              onPressed: () => setState(() => _items.removeAt(idx)),
-            ),
-        ],
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(child: qtyField),
+                  const SizedBox(width: 8),
+                  Expanded(child: priceField),
+                  const SizedBox(width: 8),
+                  Expanded(child: rackField),
+                ],
+              ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  Widget _buildHistoryList(ProcurementState state, AppTypography type) {
+    final ccGrns = state.grns.where((g) => g.isCashAndCarry).toList();
+    if (ccGrns.isEmpty) {
+      return Center(
+        child: Text(
+          'No Cash & Carry receipts recorded yet.',
+          style: type.sans13.copyWith(color: AppPalette.onSurfaceVariant),
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: ccGrns.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (_, idx) {
+        final g = ccGrns[idx];
+        return GlassPanel(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              const StatusBadge(
+                label: 'CASH & CARRY',
+                tone: StatusTone.warning,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      g.grnNumber,
+                      style: type.mono12Bold.copyWith(
+                        color: AppPalette.onSurface,
+                      ),
+                    ),
+                    Text(
+                      'Operator: ${g.receivedBy} • ${g.receivedAt}',
+                      style: type.mono11.copyWith(
+                        color: AppPalette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '\$${g.totalReceivedCost.toStringAsFixed(2)}',
+                style: type.mono16BoldTight.copyWith(
+                  color: AppPalette.primary,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _buildTelemetryPanel(
     BuildContext context,
     ProcurementCubit cubit,
+    ProcurementState state,
+    double subtotal,
+    double taxPct,
     double grandTotal,
-    AppTypography type,
-  ) {
+    AppTypography type, {
+    bool scrollable = false,
+  }) {
     const steps = [
       ('1. Purchase Order', 'procurement_mode = CASH_AND_CARRY • RECEIVED'),
       ('2. Goods Receipt (GRN)', 'is_cash_and_carry = TRUE'),
@@ -453,71 +746,136 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
       ('5. Supplier Invoice', 'payment_method = CASH_AND_CARRY • PAID'),
     ];
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const StatusBadge(
-                label: '5-PART ACID TRANSACTION',
-                tone: StatusTone.available,
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            const StatusBadge(
+              label: '5-PART ACID TRANSACTION',
+              tone: StatusTone.available,
+            ),
+            const Spacer(),
+            Text(
+              '\$${grandTotal.toStringAsFixed(2)}',
+              style: type.mono16BoldTight.copyWith(
+                fontSize: 22,
+                color: AppPalette.primary,
               ),
-              const Spacer(),
-              Text(
-                '\$${grandTotal.toStringAsFixed(2)}',
-                style: type.mono16BoldTight.copyWith(
-                  color: AppPalette.primary,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        for (int i = 0; i < steps.length; i++) ...[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppPalette.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppPalette.glassStroke),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppPalette.a(AppPalette.primaryContainer, 0.14),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppPalette.a(AppPalette.primaryContainer, 0.5),
+                    ),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: type.mono10Bold.copyWith(
+                      color: AppPalette.primaryContainer,
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        steps[i].$1,
+                        style: type.mono12Bold.copyWith(
+                          color: AppPalette.onSurface,
+                        ),
+                      ),
+                      Text(
+                        steps[i].$2,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppPalette.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppPalette.glassStroke),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'SUBTOTAL',
+                    style: type.mono10.copyWith(color: AppPalette.outline),
+                  ),
+                  Text(
+                    '\$${subtotal.toStringAsFixed(2)}',
+                    style: type.mono12.copyWith(color: AppPalette.onSurface),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'TAX (${taxPct.toStringAsFixed(1)}%)',
+                    style: type.mono10.copyWith(color: AppPalette.outline),
+                  ),
+                  Text(
+                    '\$${(grandTotal - subtotal).toStringAsFixed(2)}',
+                    style: type.mono12.copyWith(color: AppPalette.onSurface),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Expanded(
-            child: ListView.separated(
-              itemCount: steps.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, i) => Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppPalette.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppPalette.glassStroke),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      steps[i].$1,
-                      style: type.mono12.copyWith(
-                        color: AppPalette.primaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      steps[i].$2,
-                      style: type.mono10.copyWith(
-                        color: AppPalette.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          NeonButton(
-            label: _submitting
-                ? 'Executing...'
-                : 'Execute Atomic Tender (\$${grandTotal.toStringAsFixed(2)})',
-            icon: Icons.flash_on,
-            variant: NeonButtonVariant.primary,
-            onPressed: _submitting ? null : () => _execute(cubit),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        NeonButton(
+          label: _submitting
+              ? 'Executing...'
+              : 'Execute Atomic Tender (\$${grandTotal.toStringAsFixed(2)})',
+          icon: Icons.bolt,
+          variant: NeonButtonVariant.primary,
+          expanded: true,
+          onPressed: _submitting ? null : () => _execute(cubit, state),
+        ),
+      ],
+    );
+
+    return GlassPanel(
+      padding: const EdgeInsets.all(20),
+      child: scrollable ? list : SingleChildScrollView(child: list),
     );
   }
 }

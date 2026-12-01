@@ -161,7 +161,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
     }
   }
 
-  Future<void> createUser(CreateUserRequest request) async {
+  Future<String?> createUser(CreateUserRequest request) async {
     try {
       final resp = await _client.adminRbac.createUser(request);
       emit(
@@ -171,9 +171,10 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
         ),
       );
       await load();
+      return null;
     } catch (err) {
-      final (sev, msg, _) = ApiErrorMapper.map(err);
-      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      final (_, msg, _) = ApiErrorMapper.map(err);
+      return msg;
     }
   }
 
@@ -247,7 +248,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
     }
   }
 
-  Future<void> updateRolePermissions(
+  Future<String?> updateRolePermissions(
     String role,
     UpdateRolePermissionsRequest request,
   ) async {
@@ -260,9 +261,10 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
         ),
       );
       await load();
+      return null;
     } catch (err) {
-      final (sev, msg, _) = ApiErrorMapper.map(err);
-      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      final (_, msg, _) = ApiErrorMapper.map(err);
+      return msg;
     }
   }
 

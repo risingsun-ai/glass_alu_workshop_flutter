@@ -5,6 +5,7 @@ import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/inventory_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -12,7 +13,6 @@ import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
@@ -111,27 +111,34 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                ObsidianKpiStrip(
-                  cards: [
-                    MetricCard(
+                VitreousKpiGrid(
+                  items: [
+                    VitreousKpiItem(
                       label: 'Stockout Alerts',
                       value: '${state.alerts.length}',
                       icon: Icons.warning_amber_rounded,
-                      tone: state.alerts.isNotEmpty
-                          ? StatusTone.occupied
-                          : StatusTone.available,
+                      accentColor: state.alerts.isNotEmpty
+                          ? AppPalette.statusOccupied
+                          : AppPalette.statusAvailable,
+                      footerLeft: 'Virgin stock <= reorder point',
+                      footerRight: state.alerts.isNotEmpty ? 'ACTION REQ' : 'NOMINAL',
                     ),
-                    MetricCard(
+                    VitreousKpiItem(
                       label: 'Recommended Replenish',
-                      value: '$totalRecommended units',
+                      value: '$totalRecommended',
                       icon: Icons.add_shopping_cart,
-                      tone: StatusTone.warning,
+                      accentColor: AppPalette.statusWarning,
+                      footerLeft: 'Total units to reach Par',
+                      footerRight: '1-CLICK PO',
                     ),
-                    MetricCard(
+                    VitreousKpiItem(
                       label: 'Active Par Rules',
                       value: '${state.levels.length}',
                       icon: Icons.rule_outlined,
-                      tone: StatusTone.cyan,
+                      accentColor: AppPalette.primaryContainer,
+                      footerLeft: 'Branch × Material thresholds',
+                      footerRight: 'ENFORCED',
+                      footerRightColor: AppPalette.statusAvailable,
                     ),
                   ],
                 ),
@@ -199,8 +206,10 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                         color: AppPalette.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 8),
                   StatusBadge(
                     label: '+${a.recommendedOrderQty} TO PAR',
                     tone: critical ? StatusTone.occupied : StatusTone.warning,
@@ -407,6 +416,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
             children: [
               if (state.branches.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: branchId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Branch'),
@@ -414,7 +424,10 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                       .map(
                         (b) => DropdownMenuItem(
                           value: b.id,
-                          child: Text('${b.code} — ${b.name}'),
+                          child: Text(
+                            '${b.code} — ${b.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -423,6 +436,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
               const SizedBox(height: 10),
               if (state.materials.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: materialId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Material'),
@@ -430,7 +444,10 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                       .map(
                         (m) => DropdownMenuItem(
                           value: m.id,
-                          child: Text('${m.code} — ${m.name}'),
+                          child: Text(
+                            '${m.code} — ${m.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -439,6 +456,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
               const SizedBox(height: 10),
               if (state.suppliers.isNotEmpty)
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: supplierId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(
@@ -452,7 +470,10 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                     ...state.suppliers.map(
                       (s) => DropdownMenuItem<String?>(
                         value: s.id,
-                        child: Text('${s.code} — ${s.name}'),
+                        child: Text(
+                          '${s.code} — ${s.name}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],

@@ -9,6 +9,8 @@ import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/inventory_cubit
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/sheet_footprint_preview.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/stock_transfer_modal.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_selectable_card.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -17,11 +19,9 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Next-Gen Stock Inventory, QR Remnants & Inter-Branch Transfer Cockpit (`/inventory/stock`).
 class StockInventoryPage extends StatelessWidget {
@@ -164,31 +164,43 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                 ),
               ],
             ),
-            kpiStrip: ObsidianKpiStrip(
-              cards: [
-                MetricCard(
-                  label: 'On-Hand Units',
+            kpiStrip: VitreousKpiGrid(
+              items: [
+                VitreousKpiItem(
+                  label: 'Total On-Hand Units',
                   value: '$totalOnHand',
-                  icon: Icons.inventory_2_outlined,
-                  tone: StatusTone.cyan,
+                  icon: Icons.layers_outlined,
+                  accentColor: AppPalette.onSurface,
+                  footerLeft: '${items.length} active rack lots',
+                  footerRight: 'SYNCED',
+                  footerRightColor: AppPalette.statusAvailable,
                 ),
-                MetricCard(
-                  label: 'Reserved Units',
+                VitreousKpiItem(
+                  label: 'Reserved Allocation',
                   value: '$totalReserved',
-                  icon: Icons.lock_outline,
-                  tone: StatusTone.warning,
+                  icon: Icons.lock_clock_outlined,
+                  accentColor: AppPalette.statusWarning,
+                  footerLeft: 'Allocated to active SOs',
+                  footerRight: totalOnHand > 0
+                      ? '${((totalReserved / totalOnHand) * 100).toStringAsFixed(1)}% Commit'
+                      : '0.0% Commit',
                 ),
-                MetricCard(
-                  label: 'QR Remnants',
+                VitreousKpiItem(
+                  label: 'QR Remnants Managed',
                   value: '$remnantsCount',
-                  icon: Icons.qr_code_2,
-                  tone: StatusTone.available,
+                  icon: Icons.crop_free,
+                  accentColor: AppPalette.secondary,
+                  footerLeft: 'Reusable CNC offcuts',
+                  footerRight: '0.75x WAC',
                 ),
-                MetricCard(
-                  label: 'Live WAC Value',
+                VitreousKpiItem(
+                  label: 'Global WAC Valuation',
                   value: '\$${totalValuation.toStringAsFixed(0)}',
-                  icon: Icons.account_balance_wallet_outlined,
-                  tone: StatusTone.available,
+                  icon: Icons.account_balance_outlined,
+                  accentColor: AppPalette.primaryContainer,
+                  footerLeft: 'Moving weighted avg',
+                  footerRight: 'ΔV = \$0.00 INV',
+                  footerRightColor: AppPalette.statusAvailable,
                 ),
               ],
             ),
@@ -256,27 +268,33 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                                         .firstOrNull ??
                                     item.branchId;
 
-                                return ObsidianSelectableCard(
+                                final ratio = item.quantityOnHand > 0
+                                    ? (item.availableQty / item.quantityOnHand)
+                                        .clamp(0.0, 1.0)
+                                    : 0.0;
+
+                                return VitreousSelectableCard(
                                   selected: selected,
                                   accentColor: _statusAccent(item.status),
                                   onTap: () => setState(() => _selected = item),
-                                  title: item.skuOrQr,
-                                  subtitle:
-                                      '$branchCode • Rack: ${item.rackLocation ?? 'UNASSIGNED'}',
-                                  badge: StatusBadge(
-                                    label: item.isRemnant ? 'QR REMNANT' : 'VIRGIN',
+                                  primaryCode: item.skuOrQr,
+                                  branchPill: branchCode,
+                                  title:
+                                      'Rack: ${item.rackLocation ?? 'UNASSIGNED'}${item.widthMm > 0 ? ' • ${item.widthMm.toStringAsFixed(0)}×${item.heightMm.toStringAsFixed(0)} mm' : ''}',
+                                  trailingValue:
+                                      '\$${item.weightedAvgCost.toStringAsFixed(2)}',
+                                  statusBadge: StatusBadge(
+                                    label: item.isRemnant
+                                        ? 'QR REMNANT'
+                                        : item.status,
                                     tone: item.isRemnant
                                         ? StatusTone.available
-                                        : StatusTone.cyan,
+                                        : _statusTone(item.status),
                                   ),
-                                  trailingPrimary:
-                                      '\$${item.weightedAvgCost.toStringAsFixed(2)}',
-                                  trailingSecondary: item.status,
-                                  footerLeft:
-                                      'Avail ${item.availableQty} / On-Hand ${item.quantityOnHand}',
-                                  footerRight: item.widthMm > 0
-                                      ? '${item.widthMm.toStringAsFixed(0)}×${item.heightMm.toStringAsFixed(0)}'
-                                      : null,
+                                  progressRatio: ratio,
+                                  progressLeft: 'AVAILABILITY',
+                                  progressRight:
+                                      '${item.availableQty} / ${item.quantityOnHand} UNITS',
                                 );
                               },
                             ),
@@ -522,6 +540,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
             children: [
               if (branches.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: branchId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Branch'),
@@ -529,7 +548,10 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                       .map(
                         (b) => DropdownMenuItem(
                           value: b.id,
-                          child: Text('${b.code} — ${b.name}'),
+                          child: Text(
+                            '${b.code} — ${b.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -538,6 +560,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
               const SizedBox(height: 10),
               if (materials.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: materialId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Material'),
@@ -545,7 +568,10 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                       .map(
                         (m) => DropdownMenuItem(
                           value: m.id,
-                          child: Text('${m.code} — ${m.name} (${m.stockUnitType})'),
+                          child: Text(
+                            '${m.code} — ${m.name} (${m.stockUnitType})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -693,11 +719,15 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: status,
                 dropdownColor: AppPalette.surfaceContainer,
                 decoration: const InputDecoration(labelText: 'Status'),
                 items: const ['AVAILABLE', 'RESERVED', 'CONSUMED', 'SCRAPPED']
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s, overflow: TextOverflow.ellipsis),
+                        ))
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => status = v);

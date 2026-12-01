@@ -4,6 +4,8 @@ import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_selectable_card.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -14,11 +16,9 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Next-Gen Supplier Invoices & Accounts Payable 3-Way Match (`/procurement/invoices`).
 class SupplierInvoicesPage extends StatelessWidget {
@@ -148,25 +148,33 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 ),
               ],
             ),
-            kpiStrip: ObsidianKpiStrip(
-              cards: [
-                MetricCard(
+            kpiStrip: VitreousKpiGrid(
+              items: [
+                VitreousKpiItem(
                   label: 'Total AP Billed',
                   value: '\$${totalAp.toStringAsFixed(0)}',
                   icon: Icons.receipt_outlined,
-                  tone: StatusTone.cyan,
+                  accentColor: AppPalette.primaryContainer,
+                  footerLeft: '${state.supplierInvoices.length} total bills',
+                  footerRight: '3-WAY MATCH',
                 ),
-                MetricCard(
+                VitreousKpiItem(
                   label: 'Settled / Paid',
                   value: '\$${totalPaid.toStringAsFixed(0)}',
                   icon: Icons.check_circle_outline,
-                  tone: StatusTone.available,
+                  accentColor: AppPalette.statusAvailable,
+                  footerLeft: 'Completed disbursements',
+                  footerRight: 'VERIFIED',
                 ),
-                MetricCard(
+                VitreousKpiItem(
                   label: 'Outstanding Balance',
                   value: '\$${outstanding.toStringAsFixed(0)}',
                   icon: Icons.pending_actions,
-                  tone: outstanding > 0 ? StatusTone.warning : StatusTone.available,
+                  accentColor: outstanding > 0
+                      ? AppPalette.statusWarning
+                      : AppPalette.statusAvailable,
+                  footerLeft: 'Pending ADMIN settlement',
+                  footerRight: outstanding > 0 ? 'DUE' : 'CLEAR',
                 ),
               ],
             ),
@@ -211,22 +219,22 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                                     .firstOrNull ??
                                 inv.supplierId;
 
-                            return ObsidianSelectableCard(
+                            return VitreousSelectableCard(
                               selected: _selected?.id == inv.id,
                               accentColor: _statusAccent(inv.status),
                               onTap: () => setState(() => _selected = inv),
-                              title: inv.invoiceNumber,
-                              subtitle: supName,
-                              badge: StatusBadge(
+                              primaryCode: inv.invoiceNumber,
+                              branchPill: inv.paymentMethod,
+                              title: supName,
+                              trailingValue:
+                                  '\$${inv.totalAmount.toStringAsFixed(2)}',
+                              statusBadge: StatusBadge(
                                 label: inv.status,
                                 tone: _statusTone(inv.status),
                               ),
-                              trailingPrimary:
-                                  '\$${inv.totalAmount.toStringAsFixed(2)}',
-                              trailingSecondary: inv.paymentMethod,
-                              footerLeft:
+                              progressLeft:
                                   'Paid \$${inv.paidAmount.toStringAsFixed(2)}',
-                              footerRight: inv.createdAt,
+                              progressRight: inv.createdAt,
                             );
                           },
                         ),
@@ -454,24 +462,34 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               const SizedBox(height: 10),
               if (state.branches.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: branchId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Branch'),
                   items: state.branches
                       .map((b) => DropdownMenuItem(
-                          value: b.id, child: Text('${b.code} — ${b.name}')))
+                          value: b.id,
+                          child: Text(
+                            '${b.code} — ${b.name}',
+                            overflow: TextOverflow.ellipsis,
+                          )))
                       .toList(),
                   onChanged: (v) => setState(() => branchId = v),
                 ),
               const SizedBox(height: 10),
               if (state.suppliers.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: supplierId,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(labelText: 'Supplier'),
                   items: state.suppliers
                       .map((s) => DropdownMenuItem(
-                          value: s.id, child: Text('${s.code} — ${s.name}')))
+                          value: s.id,
+                          child: Text(
+                            '${s.code} — ${s.name}',
+                            overflow: TextOverflow.ellipsis,
+                          )))
                       .toList(),
                   onChanged: (v) => setState(() => supplierId = v),
                 ),

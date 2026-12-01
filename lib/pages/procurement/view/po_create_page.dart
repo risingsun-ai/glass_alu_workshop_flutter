@@ -248,6 +248,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
                               SizedBox(
                                 width: 260,
                                 child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
                                   initialValue: _branchId,
                                   dropdownColor: AppPalette.surfaceContainer,
                                   decoration: const InputDecoration(
@@ -257,7 +258,10 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                       .map(
                                         (b) => DropdownMenuItem(
                                           value: b.id,
-                                          child: Text('${b.code} — ${b.name}'),
+                                          child: Text(
+                                            '${b.code} — ${b.name}',
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                       )
                                       .toList(),
@@ -268,6 +272,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
                               SizedBox(
                                 width: 280,
                                 child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
                                   initialValue: _supplierId,
                                   dropdownColor: AppPalette.surfaceContainer,
                                   decoration: const InputDecoration(
@@ -277,7 +282,10 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                       .map(
                                         (s) => DropdownMenuItem(
                                           value: s.id,
-                                          child: Text('${s.code} — ${s.name}'),
+                                          child: Text(
+                                            '${s.code} — ${s.name}',
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                       )
                                       .toList(),
@@ -383,6 +391,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
           SizedBox(
             width: 260,
             child: DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: line.materialId,
               dropdownColor: AppPalette.surfaceContainer,
               decoration: const InputDecoration(
@@ -393,7 +402,10 @@ class _PoCreatePageState extends State<PoCreatePage> {
                   .map(
                     (m) => DropdownMenuItem(
                       value: m.id,
-                      child: Text('${m.code} — ${m.name}'),
+                      child: Text(
+                        '${m.code} — ${m.name}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -11,7 +12,6 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
@@ -83,19 +83,23 @@ class _SuppliersDirectoryView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              ObsidianKpiStrip(
-                cards: [
-                  MetricCard(
+              VitreousKpiGrid(
+                items: [
+                  VitreousKpiItem(
                     label: 'Total Suppliers',
                     value: '${state.suppliers.length}',
                     icon: Icons.storefront_outlined,
-                    tone: StatusTone.cyan,
+                    accentColor: AppPalette.primaryContainer,
+                    footerLeft: 'Registered glass & alu mills',
+                    footerRight: 'VERIFIED',
                   ),
-                  MetricCard(
+                  VitreousKpiItem(
                     label: 'Cash & Carry Vendors',
                     value: '$cashVendors',
                     icon: Icons.flash_on_outlined,
-                    tone: StatusTone.warning,
+                    accentColor: AppPalette.statusWarning,
+                    footerLeft: 'Counter pickup enabled',
+                    footerRight: 'INSTANT',
                   ),
                 ],
               ),

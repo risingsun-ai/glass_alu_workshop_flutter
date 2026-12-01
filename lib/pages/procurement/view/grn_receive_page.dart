@@ -278,6 +278,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                 SizedBox(
                   width: 280,
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _selectedPoId,
                     dropdownColor: AppPalette.surfaceContainer,
                     decoration: const InputDecoration(
@@ -287,7 +288,10 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                         .map(
                           (p) => DropdownMenuItem(
                             value: p.id,
-                            child: Text('${p.poNumber} (${p.status})'),
+                            child: Text(
+                              '${p.poNumber} (${p.status})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),
@@ -321,9 +325,13 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                SizedBox(
+                  width: 300,
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Auto-Generate Matched AP Invoice'),
@@ -342,7 +350,6 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
                   SizedBox(
                     width: 110,
                     child: TextFormField(

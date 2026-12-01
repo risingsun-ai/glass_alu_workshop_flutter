@@ -69,53 +69,73 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppPalette.glassStroke),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SOURCE BRANCH',
-                            style: type.mono10.copyWith(color: AppPalette.outline),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            sourceBranch,
-                            style: type.mono12.copyWith(
-                              color: AppPalette.primaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.arrow_forward,
-                      color: AppPalette.secondary,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: toBranchId,
-                        dropdownColor: AppPalette.surfaceContainer,
-                        decoration: const InputDecoration(
-                          labelText: 'Destination Branch',
-                          isDense: true,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final srcCol = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SOURCE BRANCH',
+                          style: type.mono10.copyWith(color: AppPalette.outline),
                         ),
-                        items: destinations
-                            .map(
-                              (b) => DropdownMenuItem(
-                                value: b.id,
-                                child: Text('${b.code} — ${b.name}'),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) => setState(() => toBranchId = v),
+                        const SizedBox(height: 2),
+                        Text(
+                          sourceBranch,
+                          style: type.mono12.copyWith(
+                            color: AppPalette.primaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    );
+                    final destField = DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: toBranchId,
+                      dropdownColor: AppPalette.surfaceContainer,
+                      decoration: const InputDecoration(
+                        labelText: 'Destination Branch',
+                        isDense: true,
                       ),
-                    ),
-                  ],
+                      items: destinations
+                          .map(
+                            (b) => DropdownMenuItem(
+                              value: b.id,
+                              child: Text(
+                                '${b.code} — ${b.name}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => toBranchId = v),
+                    );
+
+                    if (box.maxWidth < 460) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          srcCol,
+                          const SizedBox(height: 10),
+                          destField,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: srcCol),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Icon(
+                            Icons.arrow_forward,
+                            color: AppPalette.secondary,
+                            size: 18,
+                          ),
+                        ),
+                        Expanded(child: destField),
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 12),
@@ -142,23 +162,30 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'LEDGER VALUATION INVARIANCE (ΔV_global = \$0.00)',
-                          style: type.mono10.copyWith(
-                            color: AppPalette.statusAvailable,
-                            fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'LEDGER VALUATION INVARIANCE (ΔV_global = \$0.00)',
+                            style: type.mono10.copyWith(
+                              color: AppPalette.statusAvailable,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'TRANSFER_OUT (-$qty) ↔ TRANSFER_IN (+$qty) @ \$${item.weightedAvgCost.toStringAsFixed(2)} WAC',
-                          style: type.mono11.copyWith(color: AppPalette.onSurface),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'TRANSFER_OUT (-$qty) ↔ TRANSFER_IN (+$qty) @ \$${item.weightedAvgCost.toStringAsFixed(2)} WAC',
+                            style: type.mono11.copyWith(
+                              color: AppPalette.onSurface,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
                       '\$${transferValue.toStringAsFixed(2)}',
                       style: type.mono16BoldTight.copyWith(

@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/material_catalog_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_selectable_card.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -11,11 +13,9 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
 /// Multi-Type Material Catalog (`/inventory/materials`).
 /// Covers SHEET_2D, PROFILE_1D, PIECE_UNIT, LINEAR_M, and ROLL_M2.
@@ -122,31 +122,39 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
               ),
             ],
           ),
-          kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
+          kpiStrip: VitreousKpiGrid(
+            items: [
+              VitreousKpiItem(
                 label: 'Total SKUs',
                 value: '${state.materials.length}',
                 icon: Icons.layers_outlined,
-                tone: StatusTone.cyan,
+                accentColor: AppPalette.primaryContainer,
+                footerLeft: 'Multi-type material catalog',
+                footerRight: 'WAC',
               ),
-              MetricCard(
+              VitreousKpiItem(
                 label: '2D Sheets',
                 value: '$sheetsCount',
                 icon: Icons.crop_square,
-                tone: StatusTone.cyan,
+                accentColor: AppPalette.primary,
+                footerLeft: 'Jumbo float & ACP',
+                footerRight: 'SHEET_2D',
               ),
-              MetricCard(
+              VitreousKpiItem(
                 label: '1D Profiles',
                 value: '$profilesCount',
                 icon: Icons.straighten,
-                tone: StatusTone.available,
+                accentColor: AppPalette.statusAvailable,
+                footerLeft: '6000mm extrusions',
+                footerRight: 'PROFILE_1D',
               ),
-              MetricCard(
+              VitreousKpiItem(
                 label: 'Hardware / Pieces',
                 value: '$hardwareCount',
                 icon: Icons.hardware_outlined,
-                tone: StatusTone.warning,
+                accentColor: AppPalette.statusWarning,
+                footerLeft: 'Sealants & fittings',
+                footerRight: 'PIECE_UNIT',
               ),
             ],
           ),
@@ -192,22 +200,21 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                                 const SizedBox(height: 8),
                             itemBuilder: (_, idx) {
                               final m = items[idx];
-                              return ObsidianSelectableCard(
+                              return VitreousSelectableCard(
                                 selected: _selected?.id == m.id,
                                 accentColor: AppPalette.primaryContainer,
                                 onTap: () => setState(() => _selected = m),
-                                title: m.code,
-                                subtitle: m.name,
-                                badge: StatusBadge(
+                                primaryCode: m.code,
+                                branchPill: m.category,
+                                title: m.name,
+                                trailingValue:
+                                    '\$${m.unitCostPerM2.toStringAsFixed(2)}',
+                                statusBadge: StatusBadge(
                                   label: m.stockUnitType,
                                   tone: _unitTone(m.stockUnitType),
                                 ),
-                                trailingPrimary:
-                                    '\$${m.unitCostPerM2.toStringAsFixed(2)}',
-                                trailingSecondary: m.category,
-                                footerLeft:
-                                    'Thickness: ${m.thicknessMm} mm',
-                                footerRight: m.valuationMethod,
+                                progressLeft: 'Thickness: ${m.thicknessMm} mm',
+                                progressRight: m.valuationMethod,
                               );
                             },
                           ),
@@ -344,10 +351,12 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
     final catCtrl = TextEditingController(text: 'GLASS');
     final thickCtrl = TextEditingController(text: '6.0');
     final lenCtrl = TextEditingController(text: '3210');
+    final profileHeightCtrl = TextEditingController();
     final costCtrl = TextEditingController(text: '24.50');
     final kerfCtrl = TextEditingController(text: '0.0');
     final bMinCtrl = TextEditingController(text: '15.0');
     String unitType = 'SHEET_2D';
+    String valuationMethod = 'WEIGHTED_AVG';
     bool isDirectional = false;
 
     await showObsidianModal<void>(
@@ -368,11 +377,20 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                 category: catCtrl.text.trim(),
                 stockUnitType: unitType,
                 thicknessMm: double.tryParse(thickCtrl.text) ?? 0,
-                defaultLengthMm: double.tryParse(lenCtrl.text),
+                defaultLengthMm: lenCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(lenCtrl.text),
+                profileHeightMm: profileHeightCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(profileHeightCtrl.text),
                 unitCostPerM2: double.tryParse(costCtrl.text) ?? 0,
-                valuationMethod: 'WEIGHTED_AVG',
-                defaultKerfMm: double.tryParse(kerfCtrl.text),
-                defaultBMinMm: double.tryParse(bMinCtrl.text),
+                valuationMethod: valuationMethod,
+                defaultKerfMm: kerfCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(kerfCtrl.text),
+                defaultBMinMm: bMinCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(bMinCtrl.text),
                 isDirectional: isDirectional,
               ),
             );
@@ -392,12 +410,16 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: unitType,
                       dropdownColor: AppPalette.surfaceContainer,
                       decoration:
                           const InputDecoration(labelText: 'Stock Unit Type'),
                       items: _unitTypes
-                          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                          .map((u) => DropdownMenuItem(
+                                value: u,
+                                child: Text(u, overflow: TextOverflow.ellipsis),
+                              ))
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setState(() => unitType = v);
@@ -425,7 +447,27 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                     child: TextFormField(
                       controller: costCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Unit Cost'),
+                      decoration:
+                          const InputDecoration(labelText: 'Unit Cost / m²'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: valuationMethod,
+                      dropdownColor: AppPalette.surfaceContainer,
+                      decoration:
+                          const InputDecoration(labelText: 'Valuation Method'),
+                      items: const ['WEIGHTED_AVG', 'FIFO', 'STANDARD']
+                          .map((m) => DropdownMenuItem(
+                                value: m,
+                                child: Text(m, overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => valuationMethod = v);
+                      },
                     ),
                   ),
                 ],
@@ -444,9 +486,32 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextFormField(
+                      controller: lenCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Default Length (mm)'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: profileHeightCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Profile Height (mm)'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
                       controller: kerfCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Kerf (mm)'),
+                      decoration:
+                          const InputDecoration(labelText: 'Default Kerf (mm)'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -454,8 +519,8 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                     child: TextFormField(
                       controller: bMinCtrl,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'b_min (mm)'),
+                      decoration: const InputDecoration(
+                          labelText: 'Default b_min (mm)'),
                     ),
                   ),
                 ],
@@ -482,39 +547,87 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
     final nameCtrl = TextEditingController(text: m.name);
     final costCtrl =
         TextEditingController(text: m.unitCostPerM2.toStringAsFixed(2));
+    final kerfCtrl = TextEditingController();
+    final bMinCtrl = TextEditingController();
+    bool isDirectional = false;
+
     await showObsidianModal<void>(
       context: context,
-      builder: (ctx) => ObsidianModal(
-        title: 'Edit Material',
-        subtitle: m.code,
-        icon: Icons.edit_outlined,
-        endpointTag: 'PUT /api/materials/${m.id}',
-        roleTag: 'SUPERVISOR+',
-        primaryLabel: 'Save Changes',
-        onPrimary: () async {
-          final ok = await cubit.updateMaterial(
-            m.id,
-            UpdateMaterialReq(
-              name: nameCtrl.text.trim(),
-              unitCostPerM2: double.tryParse(costCtrl.text),
-            ),
-          );
-          if (ok && ctx.mounted) Navigator.of(ctx).pop();
-        },
-        body: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Material Name'),
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: costCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Unit Cost / m²'),
-            ),
-          ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Edit Material',
+          subtitle: m.code,
+          icon: Icons.edit_outlined,
+          endpointTag: 'PUT /api/materials/${m.id}',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Save Changes',
+          onPrimary: () async {
+            final ok = await cubit.updateMaterial(
+              m.id,
+              UpdateMaterialReq(
+                name: nameCtrl.text.trim().isEmpty
+                    ? null
+                    : nameCtrl.text.trim(),
+                unitCostPerM2: double.tryParse(costCtrl.text),
+                defaultKerfMm: kerfCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(kerfCtrl.text),
+                defaultBMinMm: bMinCtrl.text.trim().isEmpty
+                    ? null
+                    : double.tryParse(bMinCtrl.text),
+                isDirectional: isDirectional,
+              ),
+            );
+            if (ok && ctx.mounted) Navigator.of(ctx).pop();
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Material Name'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: costCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Unit Cost / m²'),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: kerfCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Default Kerf (mm)',
+                        hintText: 'Leave blank to keep',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: bMinCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Default b_min (mm)',
+                        hintText: 'Leave blank to keep',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Directional Coating (Lock 90° Rotation)'),
+                value: isDirectional,
+                onChanged: (v) => setState(() => isDirectional = v),
+              ),
+            ],
+          ),
         ),
       ),
     );

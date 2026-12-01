@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_selectable_card.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
@@ -13,10 +15,8 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 import 'package:go_router/go_router.dart';
 
 /// Next-Gen Procurement Command Hub (`/procurement`).
@@ -187,31 +187,42 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                 ),
               ],
             ),
-            kpiStrip: ObsidianKpiStrip(
-              cards: [
-                MetricCard(
+            kpiStrip: VitreousKpiGrid(
+              items: [
+                VitreousKpiItem(
                   label: 'Open POs',
                   value: '$openCount',
-                  icon: Icons.receipt_long_outlined,
-                  tone: StatusTone.cyan,
+                  icon: Icons.inventory_2_outlined,
+                  accentColor: AppPalette.primary,
+                  footerLeft: '${state.purchaseOrders.length} total POs',
+                  footerRight: 'ACTIVE PIPELINE',
+                  footerRightColor: AppPalette.primaryContainer,
                 ),
-                MetricCard(
+                VitreousKpiItem(
                   label: 'GRN Receipts',
                   value: '${state.grns.length}',
                   icon: Icons.local_shipping_outlined,
-                  tone: StatusTone.available,
+                  accentColor: AppPalette.statusWarning,
+                  footerLeft: 'Dock unloading logs',
+                  footerRight: 'BAY SYNCED',
                 ),
-                MetricCard(
+                VitreousKpiItem(
                   label: 'Total PO Volume',
                   value: '\$${totalValue.toStringAsFixed(0)}',
-                  icon: Icons.attach_money,
-                  tone: StatusTone.cyan,
+                  icon: Icons.fact_check_outlined,
+                  accentColor: AppPalette.secondary,
+                  footerLeft: 'Cumulative committed',
+                  footerRight: '3-WAY MATCH',
                 ),
-                MetricCard(
+                VitreousKpiItem(
                   label: 'Open AP Balance',
                   value: '\$${pendingAp.toStringAsFixed(0)}',
-                  icon: Icons.payments_outlined,
-                  tone: pendingAp > 0 ? StatusTone.warning : StatusTone.available,
+                  icon: Icons.verified_outlined,
+                  accentColor: pendingAp > 0
+                      ? AppPalette.statusWarning
+                      : AppPalette.statusAvailable,
+                  footerLeft: '${state.supplierInvoices.length} supplier bills',
+                  footerRight: pendingAp > 0 ? 'DUE' : 'SETTLED',
                 ),
               ],
             ),
@@ -271,21 +282,21 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                                         .firstOrNull ??
                                     po.branchId;
 
-                                return ObsidianSelectableCard(
+                                return VitreousSelectableCard(
                                   selected: _selectedPo?.id == po.id,
                                   accentColor: _statusAccent(po.status),
                                   onTap: () => _selectPo(cubit, po),
-                                  title: po.poNumber,
-                                  subtitle: supName,
-                                  badge: StatusBadge(
+                                  primaryCode: po.poNumber,
+                                  branchPill: branchCode,
+                                  title: supName,
+                                  trailingValue:
+                                      '\$${po.totalAmount.toStringAsFixed(2)}',
+                                  statusBadge: StatusBadge(
                                     label: po.status,
                                     tone: _statusTone(po.status),
                                   ),
-                                  trailingPrimary:
-                                      '\$${po.totalAmount.toStringAsFixed(2)}',
-                                  trailingSecondary: po.procurementMode,
-                                  footerLeft: branchCode,
-                                  footerRight: po.createdAt,
+                                  progressLeft: po.procurementMode,
+                                  progressRight: po.createdAt,
                                 );
                               },
                             ),
