@@ -59,6 +59,10 @@ sealed class AuthState extends Equatable {
   List<Object?> get props => [];
 }
 
+class AuthChecking extends AuthState {
+  const AuthChecking();
+}
+
 class AuthUnauthenticated extends AuthState {
   const AuthUnauthenticated({this.errorMessage});
   final String? errorMessage;
@@ -121,7 +125,7 @@ class AuthAuthenticated extends AuthState {
 /// Manages OAuth 2.0 Password Bearer and Authorization Code + PKCE (`S256`)
 /// via [GlassAluApiClient.authSession].
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc(this._client) : super(const AuthUnauthenticated()) {
+  AuthBloc(this._client) : super(const AuthChecking()) {
     on<AuthSessionChecked>(_onSessionChecked);
     on<AuthPasswordSignInRequested>(_onPasswordSignIn);
     on<AuthPkceStartRequested>(_onPkceStart);
@@ -136,9 +140,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSessionChecked e,
     Emitter<AuthState> emit,
   ) async {
+    emit(const AuthChecking());
+    final sw = Stopwatch()..start();
     final user = _client.authSession.currentUser;
     final access = await _client.tokenStorage.getAccessToken();
     final refresh = await _client.tokenStorage.getRefreshToken();
+    const minDisplay = Duration(milliseconds: 850);
+    if (sw.elapsed < minDisplay) {
+      await Future<void>.delayed(minDisplay - sw.elapsed);
+    }
     if (user != null &&
         ((access != null && access.isNotEmpty) ||
             (refresh != null && refresh.isNotEmpty))) {

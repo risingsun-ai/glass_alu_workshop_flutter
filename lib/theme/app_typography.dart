@@ -145,7 +145,7 @@ class ObsidianNeonColors {
 class ObsidianNeonTextStyles {
   ObsidianNeonTextStyles._();
 
-  // Primary UI Font: Geist
+  // Primary ERP UI Font: Plus Jakarta Sans (keeps AppTypography Geist/Mono for CAD)
   static TextStyle _baseGeist({
     required double fontSize,
     required double height,
@@ -153,7 +153,7 @@ class ObsidianNeonTextStyles {
     double letterSpacing = 0.0,
     Color color = ObsidianNeonColors.textPrimary,
   }) {
-    return GoogleFonts.geist(
+    return GoogleFonts.plusJakartaSans(
       fontSize: fontSize,
       height: height,
       fontWeight: fontWeight,

@@ -23,6 +23,7 @@ import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_orders_pag
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_quotes_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/sales_settings_page.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_scaffold.dart';
+import 'package:glass_alu_workshop_flutter/widgets/workbench_loading_view.dart';
 import 'package:go_router/go_router.dart';
 
 class _BlocRefreshNotifier extends ChangeNotifier {
@@ -51,6 +52,15 @@ GoRouter createAppRouter({
       final auth = authBloc.state;
       final loc = state.matchedLocation;
       final isLogin = loc == '/login';
+      final isAuthLoading = loc == '/auth-loading';
+
+      // Show CAD loading state while checking / refreshing authorization
+      if (auth is AuthChecking || auth is AuthSubmitting) {
+        if (!isAuthLoading && !isLogin && loc != '/cutting/jobs/demo/optimize') {
+          return '/auth-loading';
+        }
+        return null;
+      }
 
       // Allow direct access to the standalone CAD workbench demo when unauthenticated
       // if explicitly targeted; otherwise gate all ERP routes behind /login.
@@ -61,7 +71,7 @@ GoRouter createAppRouter({
         return null;
       }
 
-      if (isLogin) {
+      if (isLogin || isAuthLoading) {
         return auth.defaultLandingRoute;
       }
       if (loc.startsWith('/admin') && !auth.hasRole(WorkshopRole.admin)) {
@@ -74,6 +84,20 @@ GoRouter createAppRouter({
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/auth-loading',
+        builder: (_, __) => const Scaffold(
+          body: WorkbenchLoadingView(
+            title: 'VERIFYING AUTHORIZATION',
+            subtitle: 'REFRESHING SESSION TOKEN',
+            stages: [
+              'CHECKING TOKEN STORAGE',
+              'VALIDATING SESSION',
+              'LOADING WORKSPACE',
+            ],
+          ),
+        ),
+      ),
       GoRoute(
         path: '/login',
         builder: (_, __) => const LoginPage(),

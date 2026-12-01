@@ -46,8 +46,7 @@ class _GlassAluWorkshopAppState extends State<GlassAluWorkshopApp> {
     _router = createAppRouter(
       client: widget.client,
       authBloc: _authBloc,
-      initialLocation:
-          widget.client.authSession.isAuthenticated ? '/reports/sales' : '/login',
+      initialLocation: '/auth-loading',
     );
   }
 
