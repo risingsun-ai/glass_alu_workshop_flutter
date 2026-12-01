@@ -2114,7 +2114,7 @@ class _OrthogonalCutLinesPainter extends CustomPainter {
       final p1 = _toPx(cut.x1Mm, cut.y1Mm);
       final p2 = _toPx(cut.x2Mm, cut.y2Mm);
       final isLatest = i == count - 1;
-      final isAnimated = isLatest || stageFilter != null;
+      const isAnimated = true;
       final baseStroke = _stageStrokeWidth(cut.stage);
 
       // Blinking outer neon glow on active / stage cuts

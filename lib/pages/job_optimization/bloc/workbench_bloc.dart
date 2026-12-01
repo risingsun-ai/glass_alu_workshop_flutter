@@ -457,12 +457,20 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     _stopCutPlayback();
     _stopGcodePlayback();
     emit(state.copyWith(isApiBusy: true));
+    final sw = Stopwatch()..start();
     try {
       final resp = await api.getCuttingJobById(e.jobId);
+      const minDisplay = Duration(milliseconds: 850);
+      if (sw.elapsed < minDisplay) {
+        await Future<void>.delayed(minDisplay - sw.elapsed);
+      }
       final data = resp.data;
       final parsedLayouts = data.layouts
           .map((l) => SheetPlanModel.fromJson(l.toJson()))
           .toList();
+      final firstCutCount = parsedLayouts.isNotEmpty
+          ? parsedLayouts.first.orderedCutLines.length
+          : 0;
       emit(state.copyWith(
         isApiBusy: false,
         jobDetail: {
@@ -487,7 +495,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
         jobStatus: data.status,
         layouts: parsedLayouts,
         activeSheetIndex: 0,
-        visibleCutCount: 0,
+        visibleCutCount: firstCutCount,
         isCutPlaying: false,
         gcodeLineIndex: 0,
         isGcodePlaying: false,
@@ -526,12 +534,15 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
       final parsedLayouts = resp.data.layouts
           .map((l) => SheetPlanModel.fromJson(l.toJson()))
           .toList();
+      final firstCutCount = parsedLayouts.isNotEmpty
+          ? parsedLayouts.first.orderedCutLines.length
+          : 0;
       emit(state.copyWith(
         isApiBusy: false,
         optimizeResult: resp.data,
         layouts: parsedLayouts,
         activeSheetIndex: 0,
-        visibleCutCount: 0,
+        visibleCutCount: firstCutCount,
         isCutPlaying: false,
         gcodeLineIndex: 0,
         isGcodePlaying: false,
@@ -690,9 +701,10 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     if (e.index < 0 || e.index >= state.layouts.length) return;
     _stopCutPlayback();
     _stopGcodePlayback();
+    final sheet = state.layouts[e.index];
     emit(state.copyWith(
       activeSheetIndex: e.index,
-      visibleCutCount: 0,
+      visibleCutCount: sheet.orderedCutLines.length,
       isCutPlaying: false,
       gcodeLineIndex: 0,
       isGcodePlaying: false,
@@ -750,7 +762,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     final total = sheet.orderedCutLines.length;
     if (state.visibleCutCount >= total) {
       _stopCutPlayback();
-      emit(state.copyWith(isCutPlaying: false, visibleCutCount: 0));
+      emit(state.copyWith(isCutPlaying: false));
     } else {
       emit(state.copyWith(visibleCutCount: state.visibleCutCount + 1));
     }

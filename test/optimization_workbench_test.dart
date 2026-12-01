@@ -338,7 +338,9 @@ void main() {
           cuttingApi: api,
         ),
       );
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('SYNCHRONIZING 2D WORKBENCH'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 900));
 
       expect(find.text('COMPLETED'), findsOneWidget);
       expect(find.text('CJ-100'), findsOneWidget);
@@ -441,7 +443,7 @@ void main() {
           cuttingApi: api,
         ),
       );
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 900));
 
       await tester.tap(find.text('Run Optimization'));
       await tester.pump(const Duration(milliseconds: 900));
