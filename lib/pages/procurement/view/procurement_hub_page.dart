@@ -1,45 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/cubit/procurement_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/widgets/procurement_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 import 'package:go_router/go_router.dart';
 
-/// Screen 5.3: Procurement Hub — Purchase Orders, GRN Dock & Cash & Carry (`/procurement`).
+/// Next-Gen Procurement Command Hub (`/procurement`).
 class ProcurementHubPage extends StatelessWidget {
   const ProcurementHubPage({super.key, required this.client});
   final GlassAluApiClient client;
 
   @override
   Widget build(BuildContext context) {
+    final branchId = context.read<BranchContextCubit>().state.activeBranchId;
     return BlocProvider(
-      create: (_) => ProcurementCubit(client)..load(),
-      child: _ProcurementHubView(client: client),
+      create: (_) => ProcurementCubit(client)..load(branchId: branchId),
+      child: const _ProcurementHubView(),
     );
   }
 }
 
 class _ProcurementHubView extends StatefulWidget {
-  const _ProcurementHubView({required this.client});
-  final GlassAluApiClient client;
+  const _ProcurementHubView();
 
   @override
   State<_ProcurementHubView> createState() => _ProcurementHubViewState();
 }
 
 class _ProcurementHubViewState extends State<_ProcurementHubView> {
-  Map<String, dynamic>? _selectedPo;
+  PurchaseOrderSummaryDto? _selectedPo;
   String _statusFilter = 'ALL';
+  String _search = '';
 
   StatusTone _statusTone(String status) {
     switch (status.toUpperCase()) {
@@ -49,6 +54,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
       case 'CANCELLED':
         return StatusTone.occupied;
       case 'PARTIAL':
+      case 'PARTIALLY_RECEIVED':
         return StatusTone.warning;
       default:
         return StatusTone.cyan;
@@ -63,10 +69,16 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
       case 'CANCELLED':
         return AppPalette.statusOccupied;
       case 'PARTIAL':
+      case 'PARTIALLY_RECEIVED':
         return AppPalette.statusWarning;
       default:
         return AppPalette.primaryContainer;
     }
+  }
+
+  void _selectPo(ProcurementCubit cubit, PurchaseOrderSummaryDto po) {
+    setState(() => _selectedPo = po);
+    cubit.loadPurchaseOrderDetail(po.id);
   }
 
   @override
@@ -75,383 +87,458 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
     final type = context.type;
     final cubit = context.read<ProcurementCubit>();
 
-    return BlocConsumer<ProcurementCubit, ProcurementState>(
-      listener: (context, state) {
-        if (state.feedbackMessage != null) {
-          AppSnack.show(
-            context,
-            state.feedbackMessage!,
-            state.feedbackSeverity ?? AppSnackSeverity.info,
-          );
-          cubit.clearFeedback();
-        }
-      },
-      builder: (context, state) {
-        final pos = state.purchaseOrders.where((p) {
-          if (_statusFilter == 'ALL') return true;
-          return p['status']?.toString().toUpperCase() == _statusFilter;
-        }).toList();
+    return BlocListener<BranchContextCubit, BranchContextState>(
+      listenWhen: (p, c) => p.activeBranchId != c.activeBranchId,
+      listener: (_, bState) => cubit.load(branchId: bState.activeBranchId),
+      child: BlocConsumer<ProcurementCubit, ProcurementState>(
+        listener: (context, state) {
+          if (state.feedbackMessage != null) {
+            AppSnack.show(
+              context,
+              state.feedbackMessage!,
+              state.feedbackSeverity ?? AppSnackSeverity.info,
+            );
+            cubit.clearFeedback();
+          }
+        },
+        builder: (context, state) {
+          final q = _search.trim().toLowerCase();
+          final pos = state.purchaseOrders.where((p) {
+            if (_statusFilter != 'ALL' &&
+                p.status.toUpperCase() != _statusFilter) {
+              return false;
+            }
+            if (q.isEmpty) return true;
+            final supName = state.suppliers
+                    .where((s) => s.id == p.supplierId)
+                    .map((s) => s.name)
+                    .firstOrNull ??
+                '';
+            return p.poNumber.toLowerCase().contains(q) ||
+                supName.toLowerCase().contains(q);
+          }).toList();
 
-        if (_selectedPo == null && pos.isNotEmpty) {
-          _selectedPo = pos.first;
-        }
+          if (_selectedPo != null) {
+            _selectedPo =
+                pos.where((p) => p.id == _selectedPo!.id).firstOrNull;
+          }
+          if (_selectedPo == null && pos.isNotEmpty) {
+            _selectedPo = pos.first;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted &&
+                  state.selectedPoDetail?.id != _selectedPo!.id &&
+                  !state.isDetailLoading) {
+                cubit.loadPurchaseOrderDetail(_selectedPo!.id);
+              }
+            });
+          }
 
-        final totalValue = state.purchaseOrders.fold<double>(
-          0,
-          (s, p) => s + ((p['total_amount'] as num?)?.toDouble() ?? 0),
-        );
-        final openCount = state.purchaseOrders
-            .where((p) =>
-                p['status'] == 'DRAFT' ||
-                p['status'] == 'APPROVED' ||
-                p['status'] == 'PARTIAL')
-            .length;
+          final totalValue = state.purchaseOrders
+              .fold<double>(0, (s, p) => s + p.totalAmount);
+          final openCount = state.purchaseOrders
+              .where((p) =>
+                  p.status == 'DRAFT' ||
+                  p.status == 'APPROVED' ||
+                  p.status == 'PARTIALLY_RECEIVED' ||
+                  p.status == 'PARTIAL')
+              .length;
+          final pendingAp = state.supplierInvoices
+              .where((i) => i.status != 'PAID' && i.status != 'VOID')
+              .fold<double>(0, (s, i) => s + (i.totalAmount - i.paidAmount));
 
-        return ObsidianMasterDetail(
-          hasSelection: _selectedPo != null,
-          onBackToMaster: () => setState(() => _selectedPo = null),
-          header: ObsidianPageHeader(
-            breadcrumb: 'PROCUREMENT & INVENTORY / PURCHASE ORDERS & GRN',
-            title: l10n.navProcurement,
-            rbacPills: const [
-              ObsidianRbacPill(
-                label: 'ROLE::PROCUREMENT_LEAD',
-                color: AppPalette.secondary,
-              ),
-              ObsidianRbacPill(
-                label: 'PO.Write | GRN.Commit [GRANTED]',
-                color: AppPalette.statusAvailable,
-              ),
-            ],
-            actions: [
-              NeonButton(
-                label: 'Cash & Carry',
-                icon: Icons.point_of_sale,
-                dense: true,
-                onPressed: () => _showCashAndCarryDialog(context, cubit),
-              ),
-              NeonButton(
-                label: 'New Purchase Order',
-                icon: Icons.add,
-                variant: NeonButtonVariant.primary,
-                dense: true,
-                onPressed: () => context.go('/procurement/orders/new'),
-              ),
-            ],
-          ),
-          kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'Purchase Orders',
-                value: '${state.purchaseOrders.length}',
-                icon: Icons.shopping_bag_outlined,
-                tone: StatusTone.cyan,
-              ),
-              MetricCard(
-                label: 'Open / Receiving',
-                value: '$openCount',
-                icon: Icons.local_shipping_outlined,
-                tone: StatusTone.warning,
-              ),
-              MetricCard(
-                label: 'Total PO Spend',
-                value: '\$${totalValue.toStringAsFixed(0)}',
-                icon: Icons.attach_money,
-                tone: StatusTone.available,
-              ),
-            ],
-          ),
-          master: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+          return ObsidianMasterDetail(
+            hasSelection: _selectedPo != null,
+            onBackToMaster: () => setState(() => _selectedPo = null),
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const ProcurementSubnavBar(currentRoute: '/procurement'),
+                const SizedBox(height: 10),
+                ObsidianPageHeader(
+                  breadcrumb: 'PROCUREMENT & AP / PURCHASE ORDER COMMAND HUB',
+                  title: l10n.navProcurement,
+                  rbacPills: const [
+                    ObsidianRbacPill(
+                      label: 'ROLE::SUPERVISOR+',
+                      color: AppPalette.secondary,
+                    ),
+                    ObsidianRbacPill(
+                      label: 'ACID PO → GRN → AP',
+                      color: AppPalette.statusAvailable,
+                    ),
+                  ],
+                  actions: [
+                    NeonButton(
+                      label: 'Cash & Carry',
+                      icon: Icons.flash_on_outlined,
+                      variant: NeonButtonVariant.ghost,
+                      dense: true,
+                      onPressed: () =>
+                          context.go('/procurement/cash-and-carry'),
+                    ),
+                    NeonButton(
+                      label: 'New Purchase Order',
+                      icon: Icons.add,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () => context.go('/procurement/orders/new'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            kpiStrip: ObsidianKpiStrip(
+              cards: [
+                MetricCard(
+                  label: 'Open POs',
+                  value: '$openCount',
+                  icon: Icons.receipt_long_outlined,
+                  tone: StatusTone.cyan,
+                ),
+                MetricCard(
+                  label: 'GRN Receipts',
+                  value: '${state.grns.length}',
+                  icon: Icons.local_shipping_outlined,
+                  tone: StatusTone.available,
+                ),
+                MetricCard(
+                  label: 'Total PO Volume',
+                  value: '\$${totalValue.toStringAsFixed(0)}',
+                  icon: Icons.attach_money,
+                  tone: StatusTone.cyan,
+                ),
+                MetricCard(
+                  label: 'Open AP Balance',
+                  value: '\$${pendingAp.toStringAsFixed(0)}',
+                  icon: Icons.payments_outlined,
+                  tone: pendingAp > 0 ? StatusTone.warning : StatusTone.available,
+                ),
+              ],
+            ),
+            master: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianFilterBar(
+                  searchHint: 'Search PO number or supplier...',
+                  onSearchChanged: (v) => setState(() => _search = v),
+                  onRefresh: () => cubit.load(branchId: state.activeBranchId),
+                  filterChips: [
                     for (final st in const [
                       'ALL',
                       'DRAFT',
                       'APPROVED',
-                      'PARTIAL',
+                      'PARTIALLY_RECEIVED',
                       'RECEIVED',
                       'CANCELLED',
-                    ]) ...[
+                    ])
                       ChipBadge(
-                        label: st,
-                        tone: st == 'ALL' ? StatusTone.cyan : _statusTone(st),
+                        label: st == 'PARTIALLY_RECEIVED' ? 'PARTIAL' : st,
+                        tone: st == 'ALL'
+                            ? StatusTone.cyan
+                            : _statusTone(st),
                         selected: _statusFilter == st,
                         onTap: () => setState(() => _statusFilter = st),
                       ),
-                      const SizedBox(width: 6),
-                    ],
                   ],
                 ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: state.isLoading && state.purchaseOrders.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView.separated(
-                        itemCount: pos.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) {
-                          final po = pos[i];
-                          final st = po['status']?.toString() ?? 'DRAFT';
-                          final total =
-                              ((po['total_amount'] ?? 0) as num).toDouble();
-                          return ObsidianSelectableCard(
-                            title: po['po_number']?.toString() ?? 'PO',
-                            subtitle: po['supplier_name']?.toString() ??
-                                po['supplier_id']?.toString() ??
-                                '',
-                            badge: StatusBadge(
-                              label: st,
-                              tone: _statusTone(st),
-                            ),
-                            trailingPrimary: '\$${total.toStringAsFixed(2)}',
-                            trailingSecondary:
-                                po['branch_name']?.toString() ?? '',
-                            footerLeft:
-                                'Lines: ${(po['lines'] as List?)?.length ?? 0}',
-                            footerRight: po['expected_date']?.toString() ?? '',
-                            accentColor: _statusAccent(st),
-                            selected: _selectedPo?['id'] == po['id'],
-                            onTap: () async {
-                              setState(() => _selectedPo = po);
-                              final detail = await cubit.getPurchaseOrderDetail(
-                                po['id']?.toString() ?? '',
-                              );
-                              if (detail != null && mounted) {
-                                setState(() => _selectedPo = detail);
-                              }
-                            },
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-          detail: _selectedPo == null
-              ? const GlassPanel(
-                  child: Center(child: Text('Select a purchase order')),
-                )
-              : GlassPanel(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selectedPo!['po_number']?.toString() ?? 'PO',
-                                style: type.mono16BoldTight.copyWith(
-                                  color: AppPalette.primaryContainer,
-                                ),
-                              ),
-                              Text(
-                                _selectedPo!['supplier_name']?.toString() ??
-                                    _selectedPo!['supplier_id']?.toString() ??
-                                    '',
+                const SizedBox(height: 10),
+                Expanded(
+                  child: state.isLoading && pos.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : pos.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No purchase orders match the active filter.',
                                 style: type.sans13.copyWith(
                                   color: AppPalette.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              if (_selectedPo!['status'] == 'DRAFT')
-                                NeonButton(
-                                  label: 'Approve PO',
-                                  icon: Icons.verified_outlined,
-                                  variant: NeonButtonVariant.primary,
-                                  dense: true,
-                                  onPressed: () => cubit.approvePo(
-                                    _selectedPo!['id']?.toString() ?? '',
-                                  ),
-                                ),
-                              if (_selectedPo!['status'] == 'APPROVED' ||
-                                  _selectedPo!['status'] == 'PARTIAL')
-                                NeonButton(
-                                  label: 'Receive Goods (GRN)',
-                                  icon: Icons.local_shipping_outlined,
-                                  variant: NeonButtonVariant.primary,
-                                  dense: true,
-                                  onPressed: () => context.go(
-                                    '/procurement/grn/receive?po_id=${_selectedPo!['id']}',
-                                  ),
-                                ),
-                              if (_selectedPo!['status'] != 'CANCELLED' &&
-                                  _selectedPo!['status'] != 'RECEIVED')
-                                NeonButton(
-                                  label: 'Cancel PO',
-                                  icon: Icons.cancel_outlined,
-                                  variant: NeonButtonVariant.danger,
-                                  dense: true,
-                                  onPressed: () => cubit.cancelPo(
-                                    _selectedPo!['id']?.toString() ?? '',
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'PO LINE ITEMS',
-                        style: type.mono10.copyWith(
-                          color: AppPalette.onSurfaceVariant,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: ListView.separated(
-                          itemCount:
-                              ((_selectedPo!['lines'] as List?) ?? const [])
-                                  .length,
-                          separatorBuilder: (_, __) => const Divider(
-                            height: 1,
-                            color: AppPalette.glassStroke,
-                          ),
-                          itemBuilder: (_, i) {
-                            final l = (_selectedPo!['lines'] as List)[i]
-                                as Map<String, dynamic>;
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                l['material_name']?.toString() ??
-                                    l['material_id']?.toString() ??
-                                    'Material',
-                                style: type.sans12.copyWith(
-                                  color: AppPalette.onSurface,
-                                ),
-                              ),
-                              subtitle: Text(
-                                'Ordered: ${l['ordered_qty']} • Received: ${l['received_qty'] ?? 0}',
-                                style: type.mono10.copyWith(
-                                  color: AppPalette.onSurfaceVariant,
-                                ),
-                              ),
-                              trailing: Text(
-                                '\$${((l['unit_cost'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
-                                style: type.mono12.copyWith(
-                                  color: AppPalette.primaryContainer,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        );
-      },
-    );
-  }
+                            )
+                          : ListView.separated(
+                              itemCount: pos.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (_, idx) {
+                                final po = pos[idx];
+                                final supName = state.suppliers
+                                        .where((s) => s.id == po.supplierId)
+                                        .map((s) => s.name)
+                                        .firstOrNull ??
+                                    po.supplierId;
+                                final branchCode = state.branches
+                                        .where((b) => b.id == po.branchId)
+                                        .map((b) => b.code)
+                                        .firstOrNull ??
+                                    po.branchId;
 
-  Future<void> _showCashAndCarryDialog(
-    BuildContext context,
-    ProcurementCubit cubit,
-  ) async {
-    final branches =
-        (await widget.client.inventoryProcurement.listBranches()).data;
-    final materials =
-        (await widget.client.inventoryProcurement.listMaterials()).data;
-    if (!context.mounted) return;
-    var branchId = branches.isNotEmpty ? branches.first.id : null;
-    var materialId = materials.isNotEmpty ? materials.first.id : null;
-    final qtyCtrl = TextEditingController(text: '2');
-    final costCtrl = TextEditingController(text: '90');
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: const Text('Cash & Carry Walk-In Receipt'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (branches.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: branchId,
-                    decoration: const InputDecoration(labelText: 'Branch'),
-                    items: branches
-                        .map(
-                          (b) => DropdownMenuItem(
-                            value: b.id,
-                            child: Text(b.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => branchId = v),
-                  ),
-                const SizedBox(height: 8),
-                if (materials.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: materialId,
-                    decoration: const InputDecoration(labelText: 'Material'),
-                    items: materials
-                        .map(
-                          (m) => DropdownMenuItem(
-                            value: m.id,
-                            child: Text(m.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => materialId = v),
-                  ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: qtyCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: costCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Unit Cost'),
+                                return ObsidianSelectableCard(
+                                  selected: _selectedPo?.id == po.id,
+                                  accentColor: _statusAccent(po.status),
+                                  onTap: () => _selectPo(cubit, po),
+                                  title: po.poNumber,
+                                  subtitle: supName,
+                                  badge: StatusBadge(
+                                    label: po.status,
+                                    tone: _statusTone(po.status),
+                                  ),
+                                  trailingPrimary:
+                                      '\$${po.totalAmount.toStringAsFixed(2)}',
+                                  trailingSecondary: po.procurementMode,
+                                  footerLeft: branchCode,
+                                  footerRight: po.createdAt,
+                                );
+                              },
+                            ),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Process Cash Tender'),
-            ),
-          ],
-        ),
+            detail: _selectedPo == null
+                ? const SizedBox.shrink()
+                : _buildPoInspector(context, cubit, state, _selectedPo!),
+          );
+        },
       ),
     );
-    if (ok == true && branchId != null && materialId != null) {
-      await cubit.processCashAndCarry({
-        'branch_id': branchId,
-        'material_id': materialId,
-        'quantity': int.tryParse(qtyCtrl.text) ?? 1,
-        'unit_cost': double.tryParse(costCtrl.text) ?? 0,
-        'payment_method': 'CASH',
-        'operator_id': 'supervisor',
-      });
-    }
+  }
+
+  Widget _buildPoInspector(
+    BuildContext context,
+    ProcurementCubit cubit,
+    ProcurementState state,
+    PurchaseOrderSummaryDto po,
+  ) {
+    final type = context.type;
+    final detail =
+        state.selectedPoDetail?.id == po.id ? state.selectedPoDetail : null;
+    final supName = state.suppliers
+            .where((s) => s.id == po.supplierId)
+            .map((s) => s.name)
+            .firstOrNull ??
+        po.supplierId;
+    final canApprove = po.status == 'DRAFT';
+    final canReceive = po.status == 'APPROVED' ||
+        po.status == 'PARTIAL' ||
+        po.status == 'PARTIALLY_RECEIVED';
+    final canCancel = po.status == 'DRAFT' || po.status == 'APPROVED';
+
+    return GlassPanel(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      po.poNumber,
+                      style: type.sans18.copyWith(
+                        color: AppPalette.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$supName • Mode: ${po.procurementMode}',
+                      style: type.mono11.copyWith(
+                        color: AppPalette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              StatusBadge(label: po.status, tone: _statusTone(po.status)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Lifecycle Stepper
+          _LifecycleStepper(status: po.status),
+          const SizedBox(height: 14),
+          Text(
+            'ORDER LINES',
+            style: type.mono11.copyWith(
+              color: AppPalette.outline,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: state.isDetailLoading && detail == null
+                ? const Center(child: CircularProgressIndicator())
+                : detail == null || detail.lines.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No line items loaded.',
+                          style: type.sans12.copyWith(
+                            color: AppPalette.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: detail.lines.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, idx) {
+                          final line = detail.lines[idx];
+                          final matName = state.materials
+                                  .where((m) => m.id == line.materialId)
+                                  .map((m) => '${m.code} — ${m.name}')
+                                  .firstOrNull ??
+                              line.skuOrQr;
+                          final pct = line.orderedQty > 0
+                              ? (line.receivedQty / line.orderedQty)
+                                  .clamp(0.0, 1.0)
+                              : 0.0;
+
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppPalette.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppPalette.glassStroke),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        matName,
+                                        style: type.sans13.copyWith(
+                                          color: AppPalette.onSurface,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '\$${line.unitCost.toStringAsFixed(2)} / unit',
+                                      style: type.mono11.copyWith(
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(3),
+                                  child: LinearProgressIndicator(
+                                    value: pct,
+                                    minHeight: 5,
+                                    backgroundColor:
+                                        AppPalette.surfaceContainerHighest,
+                                    valueColor: const AlwaysStoppedAnimation(
+                                      AppPalette.statusAvailable,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Received ${line.receivedQty} / Ordered ${line.orderedQty}',
+                                  style: type.mono10.copyWith(
+                                    color: AppPalette.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (canApprove)
+                NeonButton(
+                  label: 'Approve PO',
+                  icon: Icons.verified_outlined,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: () => cubit.approvePo(po.id),
+                ),
+              if (canReceive)
+                NeonButton(
+                  label: 'Receive at GRN Dock',
+                  icon: Icons.local_shipping_outlined,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: () =>
+                      context.go('/procurement/grn/receive?po_id=${po.id}'),
+                ),
+              if (canCancel)
+                NeonButton(
+                  label: 'Cancel PO',
+                  icon: Icons.cancel_outlined,
+                  variant: NeonButtonVariant.danger,
+                  onPressed: () async {
+                    final ok = await ObsidianConfirmModal.show(
+                      context,
+                      title: 'Cancel Purchase Order?',
+                      message: 'Cancel ${po.poNumber}?',
+                      confirmLabel: 'Cancel PO',
+                      isDanger: true,
+                    );
+                    if (ok) await cubit.cancelPo(po.id);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LifecycleStepper extends StatelessWidget {
+  const _LifecycleStepper({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    final stages = ['DRAFT', 'APPROVED', 'PARTIAL', 'RECEIVED'];
+    final norm = status.toUpperCase() == 'PARTIALLY_RECEIVED'
+        ? 'PARTIAL'
+        : status.toUpperCase();
+    final activeIdx = stages.indexOf(norm);
+
+    return Row(
+      children: List.generate(stages.length, (i) {
+        final done = activeIdx >= i;
+        final color = norm == 'CANCELLED'
+            ? AppPalette.statusOccupied
+            : done
+                ? AppPalette.statusAvailable
+                : AppPalette.outlineVariant;
+        return Expanded(
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppPalette.a(color, 0.14),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppPalette.a(color, 0.5)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    stages[i],
+                    style: type.mono10.copyWith(
+                      color: done ? AppPalette.onSurface : AppPalette.outline,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              if (i < stages.length - 1) const SizedBox(width: 4),
+            ],
+          ),
+        );
+      }),
+    );
   }
 }

@@ -1,29 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/inventory_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/sheet_footprint_preview.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/stock_transfer_modal.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
-/// Screen 5.1: Stock Inventory, QR Remnants & Inter-Branch Transfer (`/inventory/stock`).
+/// Next-Gen Stock Inventory, QR Remnants & Inter-Branch Transfer Cockpit (`/inventory/stock`).
 class StockInventoryPage extends StatelessWidget {
   const StockInventoryPage({super.key, required this.client});
   final GlassAluApiClient client;
 
   @override
   Widget build(BuildContext context) {
+    final activeBranchId = context.read<BranchContextCubit>().state.activeBranchId;
     return BlocProvider(
-      create: (_) => StockInventoryCubit(client)..load(),
+      create: (_) =>
+          StockInventoryCubit(client, branchId: activeBranchId)..load(),
       child: _StockInventoryView(client: client),
     );
   }
@@ -39,7 +49,9 @@ class _StockInventoryView extends StatefulWidget {
 
 class _StockInventoryViewState extends State<_StockInventoryView> {
   StockItemDto? _selected;
-  String _typeFilter = 'ALL'; // ALL, FULL, REMNANT
+  String _typeFilter = 'ALL';
+  String _statusFilter = 'ALL';
+  String _search = '';
 
   StatusTone _statusTone(String status) {
     switch (status.toUpperCase()) {
@@ -48,10 +60,26 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
       case 'RESERVED':
         return StatusTone.warning;
       case 'CONSUMED':
+      case 'DEPLETED':
       case 'SCRAPPED':
         return StatusTone.occupied;
       default:
         return StatusTone.cyan;
+    }
+  }
+
+  Color _statusAccent(String status) {
+    switch (status.toUpperCase()) {
+      case 'AVAILABLE':
+        return AppPalette.statusAvailable;
+      case 'RESERVED':
+        return AppPalette.statusWarning;
+      case 'CONSUMED':
+      case 'DEPLETED':
+      case 'SCRAPPED':
+        return AppPalette.statusOccupied;
+      default:
+        return AppPalette.primaryContainer;
     }
   }
 
@@ -60,95 +88,123 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
     final l10n = AppLocalizations.of(context);
     final type = context.type;
     final cubit = context.read<StockInventoryCubit>();
+    final branchState = context.watch<BranchContextCubit>().state;
+    final branches = branchState.branches;
 
-    return BlocConsumer<StockInventoryCubit, PaginatedState<StockItemDto>>(
-      listener: (context, state) {
-        if (state.errorMessage != null) {
-          AppSnack.show(
-            context,
-            state.errorMessage!,
-            state.errorSeverity ?? AppSnackSeverity.error,
+    return BlocListener<BranchContextCubit, BranchContextState>(
+      listenWhen: (p, c) => p.activeBranchId != c.activeBranchId,
+      listener: (_, bState) => cubit.syncBranch(bState.activeBranchId),
+      child: BlocConsumer<StockInventoryCubit, PaginatedState<StockItemDto>>(
+        listener: (context, state) {
+          if (state.errorMessage != null) {
+            AppSnack.show(
+              context,
+              state.errorMessage!,
+              state.errorSeverity ?? AppSnackSeverity.error,
+            );
+            cubit.clearError();
+          }
+        },
+        builder: (context, state) {
+          final q = _search.trim().toLowerCase();
+          final items = state.items.where((i) {
+            if (q.isEmpty) return true;
+            return i.skuOrQr.toLowerCase().contains(q) ||
+                (i.rackLocation?.toLowerCase().contains(q) ?? false) ||
+                i.materialId.toLowerCase().contains(q);
+          }).toList();
+
+          if (_selected != null) {
+            _selected = items.where((i) => i.id == _selected!.id).firstOrNull;
+          }
+          _selected ??= items.firstOrNull;
+
+          final totalOnHand =
+              items.fold<int>(0, (s, i) => s + i.quantityOnHand);
+          final totalReserved =
+              items.fold<int>(0, (s, i) => s + i.quantityReserved);
+          final remnantsCount = items.where((i) => i.isRemnant).length;
+          final totalValuation = items.fold<double>(
+            0,
+            (s, i) => s + (i.quantityOnHand * i.weightedAvgCost),
           );
-          cubit.clearError();
-        }
-      },
-      builder: (context, state) {
-        final items = state.items;
-        if (_selected == null && items.isNotEmpty) {
-          _selected = items.first;
-        }
-        final totalOnHand =
-            items.fold<int>(0, (s, i) => s + i.quantityOnHand);
-        final totalReserved =
-            items.fold<int>(0, (s, i) => s + i.quantityReserved);
-        final remnantsCount = items.where((i) => i.isRemnant).length;
-        final totalValuation = items.fold<double>(
-          0,
-          (s, i) => s + (i.quantityOnHand * i.weightedAvgCost),
-        );
 
-        return ObsidianMasterDetail(
-          hasSelection: _selected != null,
-          onBackToMaster: () => setState(() => _selected = null),
-          header: ObsidianPageHeader(
-            breadcrumb: 'PROCUREMENT & STOCK / A-FRAME INVENTORY & OFFCUTS',
-            title: l10n.navInventoryStock,
-            rbacPills: const [
-              ObsidianRbacPill(
-                label: 'RACK TELEMETRY SYNCED',
-                color: AppPalette.statusAvailable,
-              ),
-            ],
-            actions: [
-              NeonButton(
-                label: 'Add Stock Item',
-                icon: Icons.add_box_outlined,
-                variant: NeonButtonVariant.primary,
-                dense: true,
-                onPressed: () => _showStockModal(context, cubit),
-              ),
-            ],
-          ),
-          kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'On-Hand Units',
-                value: '$totalOnHand',
-                icon: Icons.inventory_2_outlined,
-                tone: StatusTone.cyan,
-              ),
-              MetricCard(
-                label: 'Reserved Units',
-                value: '$totalReserved',
-                icon: Icons.lock_outline,
-                tone: StatusTone.warning,
-              ),
-              MetricCard(
-                label: 'QR Remnants',
-                value: '$remnantsCount',
-                icon: Icons.qr_code_2,
-                tone: StatusTone.available,
-              ),
-              MetricCard(
-                label: 'WAC Valuation',
-                value: '\$${totalValuation.toStringAsFixed(0)}',
-                icon: Icons.attach_money,
-                tone: StatusTone.available,
-              ),
-            ],
-          ),
-          master: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+          return ObsidianMasterDetail(
+            hasSelection: _selected != null,
+            onBackToMaster: () => setState(() => _selected = null),
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const InventorySubnavBar(currentRoute: '/inventory/stock'),
+                const SizedBox(height: 10),
+                ObsidianPageHeader(
+                  breadcrumb: 'INVENTORY & CATALOG / A-FRAME RACKS & OFFCUTS',
+                  title: l10n.navInventoryStock,
+                  rbacPills: [
+                    ObsidianRbacPill(
+                      label: branchState.activeBranchId == null
+                          ? 'SCOPE::ALL_BRANCHES'
+                          : 'BRANCH::${branches.where((b) => b.id == branchState.activeBranchId).map((b) => b.code).firstOrNull ?? 'SCOPED'}',
+                      color: AppPalette.primaryContainer,
+                    ),
+                    const ObsidianRbacPill(
+                      label: 'WAC LEDGER SYNCED',
+                      color: AppPalette.statusAvailable,
+                    ),
+                  ],
+                  actions: [
+                    NeonButton(
+                      label: 'Add Stock Item',
+                      icon: Icons.add_box_outlined,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () => _showAddStockModal(context, cubit),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            kpiStrip: ObsidianKpiStrip(
+              cards: [
+                MetricCard(
+                  label: 'On-Hand Units',
+                  value: '$totalOnHand',
+                  icon: Icons.inventory_2_outlined,
+                  tone: StatusTone.cyan,
+                ),
+                MetricCard(
+                  label: 'Reserved Units',
+                  value: '$totalReserved',
+                  icon: Icons.lock_outline,
+                  tone: StatusTone.warning,
+                ),
+                MetricCard(
+                  label: 'QR Remnants',
+                  value: '$remnantsCount',
+                  icon: Icons.qr_code_2,
+                  tone: StatusTone.available,
+                ),
+                MetricCard(
+                  label: 'Live WAC Value',
+                  value: '\$${totalValuation.toStringAsFixed(0)}',
+                  icon: Icons.account_balance_wallet_outlined,
+                  tone: StatusTone.available,
+                ),
+              ],
+            ),
+            master: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianFilterBar(
+                  searchHint: 'Search SKU, QR code, rack bay (BAY-A2)...',
+                  onSearchChanged: (v) => setState(() => _search = v),
+                  onRefresh: () => cubit.load(),
+                  filterChips: [
                     for (final opt in const [
                       ('ALL', 'All Stock', null),
-                      ('FULL', 'Full Sheets/Bars', false),
+                      ('FULL', 'Virgin Stock', false),
                       ('REMNANT', 'QR Remnants', true),
-                    ]) ...[
+                    ])
                       ChipBadge(
                         label: opt.$2,
                         tone: StatusTone.cyan,
@@ -158,360 +214,499 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                           cubit.setFilter('is_remnant', opt.$3);
                         },
                       ),
-                      const SizedBox(width: 6),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: state.isLoading && items.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView.separated(
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) {
-                          final item = items[i];
-                          return ObsidianSelectableCard(
-                            title: item.skuOrQr,
-                            subtitle:
-                                '${item.widthMm.toInt()} × ${item.heightMm.toInt()} mm',
-                            badge: StatusBadge(
-                              label: item.isRemnant ? 'REMNANT' : item.status,
-                              tone: item.isRemnant
-                                  ? StatusTone.cyan
-                                  : _statusTone(item.status),
-                            ),
-                            trailingPrimary: '${item.quantityOnHand} pcs',
-                            trailingSecondary:
-                                'WAC \$${item.weightedAvgCost.toStringAsFixed(2)}',
-                            footerLeft:
-                                'Rack: ${item.rackLocation ?? 'Unassigned'}',
-                            footerRight: 'Resv: ${item.quantityReserved}',
-                            accentColor: item.isRemnant
-                                ? AppPalette.primaryContainer
-                                : AppPalette.statusAvailable,
-                            selected: _selected?.id == item.id,
-                            onTap: () => setState(() => _selected = item),
-                          );
+                    for (final st in const ['ALL', 'AVAILABLE', 'RESERVED'])
+                      ChipBadge(
+                        label: st == 'ALL' ? 'Any Status' : st,
+                        tone: st == 'AVAILABLE'
+                            ? StatusTone.available
+                            : st == 'RESERVED'
+                                ? StatusTone.warning
+                                : StatusTone.cyan,
+                        selected: _statusFilter == st,
+                        onTap: () {
+                          setState(() => _statusFilter = st);
+                          cubit.setFilter('status', st == 'ALL' ? null : st);
                         },
                       ),
-              ),
-            ],
-          ),
-          detail: _selected == null
-              ? const GlassPanel(
-                  child: Center(child: Text('Select a stock item')),
-                )
-              : GlassPanel(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selected!.skuOrQr,
-                                style: type.mono16BoldTight.copyWith(
-                                  color: AppPalette.primaryContainer,
-                                ),
-                              ),
-                              Text(
-                                '${_selected!.widthMm.toInt()} × ${_selected!.heightMm.toInt()} mm • Rack ${_selected!.rackLocation ?? '-'}',
-                                style: type.mono11.copyWith(
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: state.isLoading && items.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No stock items match the active branch & filters.',
+                                style: type.sans13.copyWith(
                                   color: AppPalette.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              NeonButton(
-                                label: 'Transfer Branch',
-                                icon: Icons.swap_horiz,
-                                dense: true,
-                                onPressed: () => _showTransferDialog(
-                                  context,
-                                  cubit,
-                                  _selected!,
-                                ),
-                              ),
-                              NeonButton(
-                                label: 'Edit',
-                                icon: Icons.edit_outlined,
-                                variant: NeonButtonVariant.primary,
-                                dense: true,
-                                onPressed: () => _showStockModal(
-                                  context,
-                                  cubit,
-                                  existing: _selected,
-                                ),
-                              ),
-                              NeonButton(
-                                label: 'Scrap / Delete',
-                                icon: Icons.delete_outline,
-                                variant: NeonButtonVariant.danger,
-                                dense: true,
-                                onPressed: () async {
-                                  final ok = await cubit
-                                      .deleteStockItem(_selected!.id);
-                                  if (ok && mounted) {
-                                    setState(() => _selected = null);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
+                            )
+                          : ListView.separated(
+                              itemCount: items.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (_, idx) {
+                                final item = items[idx];
+                                final selected = _selected?.id == item.id;
+                                final branchCode = branches
+                                        .where((b) => b.id == item.branchId)
+                                        .map((b) => b.code)
+                                        .firstOrNull ??
+                                    item.branchId;
+
+                                return ObsidianSelectableCard(
+                                  selected: selected,
+                                  accentColor: _statusAccent(item.status),
+                                  onTap: () => setState(() => _selected = item),
+                                  title: item.skuOrQr,
+                                  subtitle:
+                                      '$branchCode • Rack: ${item.rackLocation ?? 'UNASSIGNED'}',
+                                  badge: StatusBadge(
+                                    label: item.isRemnant ? 'QR REMNANT' : 'VIRGIN',
+                                    tone: item.isRemnant
+                                        ? StatusTone.available
+                                        : StatusTone.cyan,
+                                  ),
+                                  trailingPrimary:
+                                      '\$${item.weightedAvgCost.toStringAsFixed(2)}',
+                                  trailingSecondary: item.status,
+                                  footerLeft:
+                                      'Avail ${item.availableQty} / On-Hand ${item.quantityOnHand}',
+                                  footerRight: item.widthMm > 0
+                                      ? '${item.widthMm.toStringAsFixed(0)}×${item.heightMm.toStringAsFixed(0)}'
+                                      : null,
+                                );
+                              },
+                            ),
+                ),
+              ],
+            ),
+            detail: _selected == null
+                ? const SizedBox.shrink()
+                : _buildInspector(context, _selected!, cubit, branches),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildInspector(
+    BuildContext context,
+    StockItemDto item,
+    StockInventoryCubit cubit,
+    List<BranchDto> branches,
+  ) {
+    final type = context.type;
+    final auth = context.read<AuthBloc>().state;
+    final operatorId =
+        auth is AuthAuthenticated ? auth.user.id : 'supervisor';
+    final branchName = branches
+            .where((b) => b.id == item.branchId)
+            .map((b) => '${b.code} — ${b.name}')
+            .firstOrNull ??
+        item.branchId;
+
+    return GlassPanel(
+      padding: const EdgeInsets.all(18),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.skuOrQr,
+                        style: type.sans18.copyWith(
+                          color: AppPalette.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          MetricCard(
-                            label: 'On Hand',
-                            value: '${_selected!.quantityOnHand}',
-                            tone: StatusTone.cyan,
-                          ),
-                          MetricCard(
-                            label: 'Reserved',
-                            value: '${_selected!.quantityReserved}',
-                            tone: StatusTone.warning,
-                          ),
-                          MetricCard(
-                            label: 'Sheet Cost',
-                            value:
-                                '\$${_selected!.costPerSheet.toStringAsFixed(2)}',
-                            tone: StatusTone.neutral,
-                          ),
-                          MetricCard(
-                            label: 'Weighted Avg Cost',
-                            value:
-                                '\$${_selected!.weightedAvgCost.toStringAsFixed(2)}',
-                            tone: StatusTone.available,
-                          ),
-                        ],
+                      const SizedBox(height: 2),
+                      Text(
+                        '$branchName • Rack: ${item.rackLocation ?? 'UNASSIGNED'}',
+                        style: type.mono11.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
-        );
-      },
-    );
-  }
-
-  Future<void> _showStockModal(
-    BuildContext context,
-    StockInventoryCubit cubit, {
-    StockItemDto? existing,
-  }) async {
-    final skuCtrl = TextEditingController(
-      text: existing?.skuOrQr ??
-          'SKU-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}',
-    );
-    final wCtrl = TextEditingController(
-      text: '${(existing?.widthMm ?? 2440).toInt()}',
-    );
-    final hCtrl = TextEditingController(
-      text: '${(existing?.heightMm ?? 1220).toInt()}',
-    );
-    final qtyCtrl = TextEditingController(
-      text: '${existing?.quantityOnHand ?? 10}',
-    );
-    final costCtrl = TextEditingController(
-      text: (existing?.costPerSheet ?? 120).toStringAsFixed(2),
-    );
-    final rackCtrl = TextEditingController(
-      text: existing?.rackLocation ?? 'A-01',
-    );
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.chromePanel,
-        title: Text(existing == null ? 'Add Stock Item' : 'Edit Stock Item'),
-        content: SizedBox(
-          width: 400,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: skuCtrl,
-                  decoration: const InputDecoration(labelText: 'SKU / QR Code'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: wCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            const InputDecoration(labelText: 'Width (mm)'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: hCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            const InputDecoration(labelText: 'Height (mm)'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: qtyCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            const InputDecoration(labelText: 'Qty On Hand'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: costCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            const InputDecoration(labelText: 'Cost / Sheet'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: rackCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Rack Location'),
+                StatusBadge(
+                  label: item.status,
+                  tone: _statusTone(item.status),
                 ),
               ],
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      final payload = {
-        'sku_or_qr': skuCtrl.text.trim(),
-        'width_mm': double.tryParse(wCtrl.text) ?? 2440,
-        'height_mm': double.tryParse(hCtrl.text) ?? 1220,
-        'quantity_on_hand': int.tryParse(qtyCtrl.text) ?? 1,
-        'cost_per_sheet': double.tryParse(costCtrl.text) ?? 0,
-        'rack_location': rackCtrl.text.trim(),
-      };
-      if (existing == null) {
-        final branches =
-            (await widget.client.inventoryProcurement.listBranches()).data;
-        final materials =
-            (await widget.client.inventoryProcurement.listMaterials()).data;
-        if (branches.isNotEmpty) payload['branch_id'] = branches.first.id;
-        if (materials.isNotEmpty) payload['material_id'] = materials.first.id;
-        await cubit.createStockItem(payload);
-      } else {
-        final updated = await cubit.updateStockItem(existing.id, payload);
-        if (updated != null && mounted) setState(() => _selected = updated);
-      }
-    }
-  }
-
-  Future<void> _showTransferDialog(
-    BuildContext context,
-    StockInventoryCubit cubit,
-    StockItemDto item,
-  ) async {
-    final branches =
-        (await widget.client.inventoryProcurement.listBranches()).data;
-    if (!context.mounted) return;
-    String? toBranchId = branches
-        .where((b) => b.id != item.branchId)
-        .firstOrNull
-        ?.id;
-    final qtyCtrl = TextEditingController(text: '1');
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: Text('Transfer ${item.skuOrQr}'),
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 14),
+            SheetFootprintPreview(item: item),
+            const SizedBox(height: 16),
+            _specGrid(context, [
+              ('On-Hand Qty', '${item.quantityOnHand}'),
+              ('Reserved Qty', '${item.quantityReserved}'),
+              ('Unreserved Available', '${item.availableQty}'),
+              (
+                'Moving WAC / Unit',
+                '\$${item.weightedAvgCost.toStringAsFixed(2)}'
+              ),
+              (
+                'Total Line Value',
+                '\$${(item.quantityOnHand * item.weightedAvgCost).toStringAsFixed(2)}'
+              ),
+              ('Material ID', item.materialId),
+            ]),
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                DropdownButtonFormField<String>(
-                  value: toBranchId,
-                  decoration:
-                      const InputDecoration(labelText: 'Destination Branch'),
-                  items: branches
-                      .where((b) => b.id != item.branchId)
-                      .map(
-                        (b) => DropdownMenuItem(
-                          value: b.id,
-                          child: Text(b.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setState(() => toBranchId = v),
+                NeonButton(
+                  label: 'Inter-Branch Transfer',
+                  icon: Icons.compare_arrows_rounded,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: item.availableQty <= 0 || branches.length < 2
+                      ? null
+                      : () async {
+                          final res = await showStockTransferModal(
+                            context: context,
+                            item: item,
+                            branches: branches,
+                          );
+                          if (res == null || !context.mounted) return;
+                          final receipt = await cubit.transferStock(
+                            fromBranchId: item.branchId,
+                            toBranchId: res.toBranchId,
+                            stockItemId: item.id,
+                            quantity: res.quantity,
+                            operatorId: operatorId,
+                          );
+                          if (receipt != null && context.mounted) {
+                            AppSnack.show(
+                              context,
+                              'Transferred ${receipt.transferredQty} units @ \$${receipt.unitValuationCost.toStringAsFixed(2)} WAC (ΔV = \$0.00).',
+                              AppSnackSeverity.success,
+                            );
+                          }
+                        },
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: qtyCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Quantity'),
+                NeonButton(
+                  label: 'Adjust Qty / Rack',
+                  icon: Icons.edit_outlined,
+                  variant: NeonButtonVariant.ghost,
+                  onPressed: () => _showEditStockModal(context, cubit, item),
+                ),
+                NeonButton(
+                  label: 'Scrap / Delete',
+                  icon: Icons.delete_outline,
+                  variant: NeonButtonVariant.danger,
+                  onPressed: () async {
+                    final ok = await ObsidianConfirmModal.show(
+                      context,
+                      title: 'Delete Stock Item?',
+                      message:
+                          'Remove ${item.skuOrQr} from active branch stock?',
+                      confirmLabel: 'Delete',
+                      isDanger: true,
+                    );
+                    if (ok) {
+                      await cubit.deleteStockItem(item.id);
+                    }
+                  },
                 ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Transfer'),
             ),
           ],
         ),
       ),
     );
-    if (ok == true && toBranchId != null) {
-      final msg = await cubit.transferStock(
-        fromBranchId: item.branchId,
-        toBranchId: toBranchId!,
-        stockItemId: item.id,
-        quantity: int.tryParse(qtyCtrl.text) ?? 1,
-        operatorId: 'supervisor',
-      );
-      if (msg != null && context.mounted) {
-        AppSnack.show(context, msg, AppSnackSeverity.success);
-      }
-    }
+  }
+
+  Widget _specGrid(BuildContext context, List<(String, String)> rows) {
+    final type = context.type;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: rows
+          .map(
+            (r) => Container(
+              width: 175,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppPalette.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: AppPalette.glassStroke),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r.$1.toUpperCase(),
+                    style: type.mono10.copyWith(color: AppPalette.outline),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    r.$2,
+                    style: type.mono12.copyWith(
+                      color: AppPalette.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Future<void> _showAddStockModal(
+    BuildContext context,
+    StockInventoryCubit cubit,
+  ) async {
+    final branches = context.read<BranchContextCubit>().state.branches;
+    final activeBranch = context.read<BranchContextCubit>().state.activeBranchId;
+    final matResp = await widget.client.inventoryProcurement.listMaterials(
+      page: const PageFilterQuery(limit: 100),
+    );
+    if (!context.mounted) return;
+    final materials = matResp.data;
+
+    String? branchId =
+        activeBranch ?? (branches.isNotEmpty ? branches.first.id : null);
+    String? materialId = materials.isNotEmpty ? materials.first.id : null;
+    final skuCtrl = TextEditingController(
+      text: 'STK-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+    );
+    final widthCtrl = TextEditingController(text: '3210');
+    final heightCtrl = TextEditingController(text: '2250');
+    final qtyCtrl = TextEditingController(text: '10');
+    final costCtrl = TextEditingController(text: '112.00');
+    final rackCtrl = TextEditingController(text: 'BAY-A1');
+    bool isRemnant = false;
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Register Stock Item',
+          subtitle: 'Add virgin crate, aluminum bundle, or QR remnant',
+          icon: Icons.add_box_outlined,
+          endpointTag: 'POST /api/stock',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Save Stock Item',
+          onPrimary: () async {
+            if (materialId == null) return;
+            final created = await cubit.createStockItem(
+              CreateStockItemRequest(
+                branchId: branchId,
+                materialId: materialId!,
+                skuOrQr: skuCtrl.text.trim(),
+                isRemnant: isRemnant,
+                widthMm: double.tryParse(widthCtrl.text) ?? 0,
+                heightMm: double.tryParse(heightCtrl.text) ?? 0,
+                costPerSheet: double.tryParse(costCtrl.text) ?? 0,
+                quantityOnHand: int.tryParse(qtyCtrl.text) ?? 1,
+                rackLocation: rackCtrl.text.trim(),
+              ),
+            );
+            if (created != null && ctx.mounted) Navigator.of(ctx).pop();
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (branches.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: branchId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Branch'),
+                  items: branches
+                      .map(
+                        (b) => DropdownMenuItem(
+                          value: b.id,
+                          child: Text('${b.code} — ${b.name}'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => branchId = v),
+                ),
+              const SizedBox(height: 10),
+              if (materials.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: materialId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Material'),
+                  items: materials
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m.id,
+                          child: Text('${m.code} — ${m.name} (${m.stockUnitType})'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => materialId = v),
+                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: skuCtrl,
+                      decoration: const InputDecoration(labelText: 'SKU / QR'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: rackCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Rack Bay'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: widthCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Width (mm)'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: heightCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Height (mm)'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: qtyCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Qty On-Hand'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: costCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Unit Cost (\$)'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Mark as QR Remnant Offcut'),
+                value: isRemnant,
+                onChanged: (v) => setState(() => isRemnant = v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditStockModal(
+    BuildContext context,
+    StockInventoryCubit cubit,
+    StockItemDto item,
+  ) async {
+    final qtyCtrl = TextEditingController(text: '${item.quantityOnHand}');
+    final costCtrl = TextEditingController(
+      text: item.weightedAvgCost.toStringAsFixed(2),
+    );
+    final rackCtrl = TextEditingController(text: item.rackLocation ?? '');
+    String status = item.status;
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Adjust Stock Item',
+          subtitle: item.skuOrQr,
+          icon: Icons.edit_outlined,
+          endpointTag: 'PUT /api/stock/${item.id}',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Save Adjustment',
+          onPrimary: () async {
+            final updated = await cubit.updateStockItem(
+              item.id,
+              UpdateStockItemRequest(
+                quantityOnHand: int.tryParse(qtyCtrl.text),
+                costPerSheet: double.tryParse(costCtrl.text),
+                rackLocation: rackCtrl.text.trim(),
+                status: status,
+              ),
+            );
+            if (updated != null && ctx.mounted) Navigator.of(ctx).pop();
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: qtyCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Quantity On-Hand'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: costCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Unit Cost (\$)'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: rackCtrl,
+                decoration: const InputDecoration(labelText: 'Rack Location'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: status,
+                dropdownColor: AppPalette.surfaceContainer,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: const ['AVAILABLE', 'RESERVED', 'CONSUMED', 'SCRAPPED']
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => status = v);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

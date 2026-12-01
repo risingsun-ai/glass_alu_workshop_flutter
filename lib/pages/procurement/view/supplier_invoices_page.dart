@@ -1,28 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/cubit/procurement_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/widgets/procurement_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
 
-/// Screen 5.4: Supplier Invoices & Accounts Payable (`/procurement/invoices`).
+/// Next-Gen Supplier Invoices & Accounts Payable 3-Way Match (`/procurement/invoices`).
 class SupplierInvoicesPage extends StatelessWidget {
   const SupplierInvoicesPage({super.key, required this.client});
   final GlassAluApiClient client;
 
   @override
   Widget build(BuildContext context) {
+    final branchId = context.read<BranchContextCubit>().state.activeBranchId;
     return BlocProvider(
-      create: (_) => ProcurementCubit(client)..load(),
+      create: (_) => ProcurementCubit(client)..load(branchId: branchId),
       child: const _SupplierInvoicesView(),
     );
   }
@@ -36,8 +43,9 @@ class _SupplierInvoicesView extends StatefulWidget {
 }
 
 class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
-  Map<String, dynamic>? _selected;
+  InvoiceDto? _selected;
   String _statusFilter = 'ALL';
+  String _search = '';
 
   StatusTone _statusTone(String status) {
     switch (status.toUpperCase()) {
@@ -68,279 +76,430 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = context.type;
     final cubit = context.read<ProcurementCubit>();
 
-    return BlocConsumer<ProcurementCubit, ProcurementState>(
-      listener: (context, state) {
-        if (state.feedbackMessage != null) {
-          AppSnack.show(
-            context,
-            state.feedbackMessage!,
-            state.feedbackSeverity ?? AppSnackSeverity.info,
-          );
-          cubit.clearFeedback();
-        }
-      },
-      builder: (context, state) {
-        final invs = state.supplierInvoices.where((inv) {
-          if (_statusFilter == 'ALL') return true;
-          return inv['status']?.toString().toUpperCase() == _statusFilter;
-        }).toList();
+    return BlocListener<BranchContextCubit, BranchContextState>(
+      listenWhen: (p, c) => p.activeBranchId != c.activeBranchId,
+      listener: (_, bState) => cubit.load(branchId: bState.activeBranchId),
+      child: BlocConsumer<ProcurementCubit, ProcurementState>(
+        listener: (context, state) {
+          if (state.feedbackMessage != null) {
+            AppSnack.show(
+              context,
+              state.feedbackMessage!,
+              state.feedbackSeverity ?? AppSnackSeverity.info,
+            );
+            cubit.clearFeedback();
+          }
+        },
+        builder: (context, state) {
+          final q = _search.trim().toLowerCase();
+          final invs = state.supplierInvoices.where((inv) {
+            if (_statusFilter != 'ALL' &&
+                inv.status.toUpperCase() != _statusFilter) {
+              return false;
+            }
+            if (q.isEmpty) return true;
+            return inv.invoiceNumber.toLowerCase().contains(q) ||
+                inv.supplierId.toLowerCase().contains(q);
+          }).toList();
 
-        if (_selected == null && invs.isNotEmpty) {
-          _selected = invs.first;
-        }
+          if (_selected != null) {
+            _selected =
+                invs.where((i) => i.id == _selected!.id).firstOrNull;
+          }
+          _selected ??= invs.firstOrNull;
 
-        final totalAp = state.supplierInvoices.fold<double>(
-          0,
-          (s, i) => s + ((i['total_amount'] as num?)?.toDouble() ?? 0),
-        );
-        final totalPaid = state.supplierInvoices.fold<double>(
-          0,
-          (s, i) => s + ((i['paid_amount'] as num?)?.toDouble() ?? 0),
-        );
+          final totalAp = state.supplierInvoices
+              .fold<double>(0, (s, i) => s + i.totalAmount);
+          final totalPaid = state.supplierInvoices
+              .fold<double>(0, (s, i) => s + i.paidAmount);
+          final outstanding = (totalAp - totalPaid).clamp(0.0, double.infinity);
 
-        return ObsidianMasterDetail(
-          hasSelection: _selected != null,
-          onBackToMaster: () => setState(() => _selected = null),
-          header: ObsidianPageHeader(
-            breadcrumb: 'PROCUREMENT & INVENTORY / SUPPLIER INVOICES',
-            title: l10n.navProcurementInvoices,
-            rbacPills: const [
-              ObsidianRbacPill(
-                label: 'ROLE::SUPERVISOR+',
-                color: AppPalette.secondary,
-              ),
-              ObsidianRbacPill(
-                label: '3-WAY MATCH [ACTIVE]',
-                color: AppPalette.statusAvailable,
-              ),
-            ],
-            actions: [
-              NeonButton(
-                label: 'Refresh',
-                icon: Icons.refresh,
-                dense: true,
-                onPressed: () => cubit.load(),
-              ),
-            ],
-          ),
-          kpiStrip: ObsidianKpiStrip(
-            cards: [
-              MetricCard(
-                label: 'Supplier Bills',
-                value: '${state.supplierInvoices.length}',
-                icon: Icons.receipt_outlined,
-                tone: StatusTone.cyan,
-              ),
-              MetricCard(
-                label: 'Total Billed',
-                value: '\$${totalAp.toStringAsFixed(0)}',
-                icon: Icons.attach_money,
-                tone: StatusTone.warning,
-              ),
-              MetricCard(
-                label: 'Paid to Suppliers',
-                value: '\$${totalPaid.toStringAsFixed(0)}',
-                icon: Icons.verified_outlined,
-                tone: StatusTone.available,
-              ),
-            ],
-          ),
-          master: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+          return ObsidianMasterDetail(
+            hasSelection: _selected != null,
+            onBackToMaster: () => setState(() => _selected = null),
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const ProcurementSubnavBar(
+                  currentRoute: '/procurement/invoices',
+                ),
+                const SizedBox(height: 10),
+                ObsidianPageHeader(
+                  breadcrumb: 'PROCUREMENT & AP / 3-WAY MATCH & SETTLEMENT',
+                  title: l10n.navProcurementInvoices,
+                  rbacPills: const [
+                    ObsidianRbacPill(
+                      label: 'APPROVE: SUPERVISOR+ // PAY: ADMIN',
+                      color: AppPalette.secondary,
+                    ),
+                  ],
+                  actions: [
+                    NeonButton(
+                      label: 'Log Manual Invoice',
+                      icon: Icons.post_add,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () =>
+                          _showCreateInvoiceModal(context, cubit, state),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            kpiStrip: ObsidianKpiStrip(
+              cards: [
+                MetricCard(
+                  label: 'Total AP Billed',
+                  value: '\$${totalAp.toStringAsFixed(0)}',
+                  icon: Icons.receipt_outlined,
+                  tone: StatusTone.cyan,
+                ),
+                MetricCard(
+                  label: 'Settled / Paid',
+                  value: '\$${totalPaid.toStringAsFixed(0)}',
+                  icon: Icons.check_circle_outline,
+                  tone: StatusTone.available,
+                ),
+                MetricCard(
+                  label: 'Outstanding Balance',
+                  value: '\$${outstanding.toStringAsFixed(0)}',
+                  icon: Icons.pending_actions,
+                  tone: outstanding > 0 ? StatusTone.warning : StatusTone.available,
+                ),
+              ],
+            ),
+            master: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianFilterBar(
+                  searchHint: 'Search supplier invoice number...',
+                  onSearchChanged: (v) => setState(() => _search = v),
+                  onRefresh: () => cubit.load(branchId: state.activeBranchId),
+                  filterChips: [
                     for (final st in const [
                       'ALL',
-                      'PENDING',
+                      'PENDING_MATCH',
                       'APPROVED',
                       'PAID',
                       'VOID',
-                    ]) ...[
+                    ])
                       ChipBadge(
                         label: st,
-                        tone: st == 'ALL' ? StatusTone.cyan : _statusTone(st),
+                        tone: st == 'ALL'
+                            ? StatusTone.cyan
+                            : _statusTone(st),
                         selected: _statusFilter == st,
                         onTap: () => setState(() => _statusFilter = st),
                       ),
-                      const SizedBox(width: 6),
-                    ],
                   ],
                 ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: state.isLoading && state.supplierInvoices.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView.separated(
-                        itemCount: invs.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) {
-                          final inv = invs[i];
-                          final st = inv['status']?.toString() ?? 'PENDING';
-                          final total =
-                              ((inv['total_amount'] ?? 0) as num).toDouble();
-                          final paid =
-                              ((inv['paid_amount'] ?? 0) as num).toDouble();
-                          return ObsidianSelectableCard(
-                            title: inv['invoice_number']?.toString() ?? 'INV',
-                            subtitle: inv['supplier_name']?.toString() ??
-                                inv['supplier_id']?.toString() ??
-                                '',
-                            badge: StatusBadge(
-                              label: st,
-                              tone: _statusTone(st),
-                            ),
-                            trailingPrimary: '\$${total.toStringAsFixed(2)}',
-                            trailingSecondary:
-                                'Due \$${(total - paid).toStringAsFixed(2)}',
-                            footerLeft: 'Paid \$${paid.toStringAsFixed(2)}',
-                            footerRight: inv['due_date']?.toString() ?? '',
-                            accentColor: _statusAccent(st),
-                            selected: _selected?['id'] == inv['id'],
-                            onTap: () => setState(() => _selected = inv),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-          detail: _selected == null
-              ? const GlassPanel(
-                  child: Center(child: Text('Select a supplier invoice')),
-                )
-              : GlassPanel(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selected!['invoice_number']?.toString() ??
-                                    'SINV',
-                                style: type.mono16BoldTight.copyWith(
-                                  color: AppPalette.primaryContainer,
-                                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: state.isLoading && invs.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView.separated(
+                          itemCount: invs.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (_, idx) {
+                            final inv = invs[idx];
+                            final supName = state.suppliers
+                                    .where((s) => s.id == inv.supplierId)
+                                    .map((s) => s.name)
+                                    .firstOrNull ??
+                                inv.supplierId;
+
+                            return ObsidianSelectableCard(
+                              selected: _selected?.id == inv.id,
+                              accentColor: _statusAccent(inv.status),
+                              onTap: () => setState(() => _selected = inv),
+                              title: inv.invoiceNumber,
+                              subtitle: supName,
+                              badge: StatusBadge(
+                                label: inv.status,
+                                tone: _statusTone(inv.status),
                               ),
-                              Text(
-                                _selected!['supplier_name']?.toString() ??
-                                    _selected!['supplier_id']?.toString() ??
-                                    '',
-                                style: type.sans13.copyWith(
-                                  color: AppPalette.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              if (_selected!['status'] == 'PENDING')
-                                NeonButton(
-                                  label: 'Approve',
-                                  icon: Icons.verified_outlined,
-                                  variant: NeonButtonVariant.primary,
-                                  dense: true,
-                                  onPressed: () =>
-                                      cubit.approveSupplierInvoice(
-                                    _selected!['id']?.toString() ?? '',
-                                  ),
-                                ),
-                              if (_selected!['status'] == 'APPROVED' ||
-                                  _selected!['status'] == 'PARTIAL')
-                                NeonButton(
-                                  label: 'Pay Supplier',
-                                  icon: Icons.payments_outlined,
-                                  variant: NeonButtonVariant.primary,
-                                  dense: true,
-                                  onPressed: () => _showPayDialog(
-                                    context,
-                                    cubit,
-                                    _selected!,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          MetricCard(
-                            label: 'Total Amount',
-                            value:
-                                '\$${((_selected!['total_amount'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
-                            tone: StatusTone.cyan,
-                          ),
-                          MetricCard(
-                            label: 'Paid Amount',
-                            value:
-                                '\$${((_selected!['paid_amount'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
-                            tone: StatusTone.available,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                              trailingPrimary:
+                                  '\$${inv.totalAmount.toStringAsFixed(2)}',
+                              trailingSecondary: inv.paymentMethod,
+                              footerLeft:
+                                  'Paid \$${inv.paidAmount.toStringAsFixed(2)}',
+                              footerRight: inv.createdAt,
+                            );
+                          },
+                        ),
                 ),
-        );
-      },
+              ],
+            ),
+            detail: _selected == null
+                ? const SizedBox.shrink()
+                : _buildInspector(context, cubit, state, _selected!),
+          );
+        },
+      ),
     );
   }
 
-  Future<void> _showPayDialog(
+  Widget _buildInspector(
     BuildContext context,
     ProcurementCubit cubit,
-    Map<String, dynamic> inv,
-  ) async {
-    final total = ((inv['total_amount'] ?? 0) as num).toDouble();
-    final paid = ((inv['paid_amount'] ?? 0) as num).toDouble();
-    final amountCtrl =
-        TextEditingController(text: (total - paid).toStringAsFixed(2));
+    ProcurementState state,
+    InvoiceDto inv,
+  ) {
+    final type = context.type;
+    final auth = context.watch<AuthBloc>().state;
+    final isAdmin =
+        auth is AuthAuthenticated && auth.hasRole(WorkshopRole.admin);
+    final operatorId =
+        auth is AuthAuthenticated ? auth.user.id : 'admin';
+    final balance = (inv.totalAmount - inv.paidAmount).clamp(0.0, double.infinity);
 
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.chromePanel,
-        title: Text('Pay ${inv['invoice_number']}'),
-        content: TextField(
-          controller: amountCtrl,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Payment Amount'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+    return GlassPanel(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      inv.invoiceNumber,
+                      style: type.sans18.copyWith(
+                        color: AppPalette.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Method: ${inv.paymentMethod} • ${inv.createdAt}',
+                      style: type.mono11.copyWith(
+                        color: AppPalette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              StatusBadge(label: inv.status, tone: _statusTone(inv.status)),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm Payment'),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _metricTile(context, 'Total Amount',
+                  '\$${inv.totalAmount.toStringAsFixed(2)}'),
+              _metricTile(
+                  context, 'Paid Amount', '\$${inv.paidAmount.toStringAsFixed(2)}'),
+              _metricTile(context, 'Balance Due',
+                  '\$${balance.toStringAsFixed(2)}'),
+            ],
+          ),
+          const Spacer(),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (inv.status == 'PENDING_MATCH')
+                NeonButton(
+                  label: 'Approve Invoice (SUPERVISOR+)',
+                  icon: Icons.verified_outlined,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: () => cubit.approveSupplierInvoice(inv.id),
+                ),
+              if (inv.status == 'APPROVED' && balance > 0)
+                NeonButton(
+                  label: isAdmin
+                      ? 'Settle Payment (\$${balance.toStringAsFixed(2)})'
+                      : 'Settle Payment (ADMIN ONLY)',
+                  icon: isAdmin ? Icons.payments_outlined : Icons.lock_outline,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: isAdmin
+                      ? () => _showPayModal(
+                          context, cubit, inv, operatorId, balance)
+                      : null,
+                ),
+              if (inv.status != 'PAID' && inv.status != 'VOID')
+                NeonButton(
+                  label: 'Void Invoice',
+                  icon: Icons.delete_outline,
+                  variant: NeonButtonVariant.danger,
+                  onPressed: () async {
+                    final ok = await ObsidianConfirmModal.show(
+                      context,
+                      title: 'Void Supplier Invoice?',
+                      message: 'Void ${inv.invoiceNumber}?',
+                      confirmLabel: 'Void',
+                      isDanger: true,
+                    );
+                    if (ok) await cubit.voidSupplierInvoice(inv.id);
+                  },
+                ),
+            ],
           ),
         ],
       ),
     );
-    if (ok == true) {
-      await cubit.paySupplierInvoice(
-        inv['id']?.toString() ?? '',
-        operatorId: 'supervisor',
-        amount: double.tryParse(amountCtrl.text) ?? (total - paid),
-      );
-    }
+  }
+
+  Widget _metricTile(BuildContext context, String label, String val) {
+    final type = context.type;
+    return Container(
+      width: 170,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppPalette.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(),
+              style: type.mono10.copyWith(color: AppPalette.outline)),
+          const SizedBox(height: 4),
+          Text(val,
+              style: type.mono16BoldTight.copyWith(color: AppPalette.primary)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showPayModal(
+    BuildContext context,
+    ProcurementCubit cubit,
+    InvoiceDto inv,
+    String operatorId,
+    double balance,
+  ) async {
+    final amtCtrl = TextEditingController(text: balance.toStringAsFixed(2));
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => ObsidianModal(
+        title: 'Settle Supplier Invoice',
+        subtitle: inv.invoiceNumber,
+        icon: Icons.payments_outlined,
+        endpointTag: 'POST /api/invoices/${inv.id}/pay',
+        roleTag: 'ADMIN',
+        primaryLabel: 'Confirm Settlement',
+        onPrimary: () async {
+          final amt = double.tryParse(amtCtrl.text) ?? 0;
+          if (amt <= 0) return;
+          await cubit.paySupplierInvoice(
+            inv.id,
+            operatorId: operatorId,
+            amount: amt,
+          );
+          if (ctx.mounted) Navigator.of(ctx).pop();
+        },
+        body: TextFormField(
+          controller: amtCtrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Settlement Amount (\$)'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCreateInvoiceModal(
+    BuildContext context,
+    ProcurementCubit cubit,
+    ProcurementState state,
+  ) async {
+    String? branchId = state.activeBranchId ??
+        (state.branches.isNotEmpty ? state.branches.first.id : null);
+    String? supplierId =
+        state.suppliers.isNotEmpty ? state.suppliers.first.id : null;
+    final numCtrl = TextEditingController(
+      text: 'SINV-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+    );
+    final subCtrl = TextEditingController(text: '500.00');
+    final taxCtrl = TextEditingController(text: '0.00');
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Log Supplier Invoice',
+          subtitle: 'Create manual AP bill (CREDIT_AP)',
+          icon: Icons.post_add,
+          endpointTag: 'POST /api/invoices',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Create Invoice',
+          onPrimary: () async {
+            if (branchId == null || supplierId == null) return;
+            final created = await cubit.createSupplierInvoice(
+              CreateInvoiceReq(
+                invoiceNumber: numCtrl.text.trim(),
+                branchId: branchId!,
+                supplierId: supplierId!,
+                subtotalAmount: double.tryParse(subCtrl.text) ?? 0,
+                taxAmount: double.tryParse(taxCtrl.text),
+                paymentMethod: 'CREDIT_AP',
+              ),
+            );
+            if (created != null && ctx.mounted) Navigator.of(ctx).pop();
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: numCtrl,
+                decoration: const InputDecoration(labelText: 'Invoice Number'),
+              ),
+              const SizedBox(height: 10),
+              if (state.branches.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: branchId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Branch'),
+                  items: state.branches
+                      .map((b) => DropdownMenuItem(
+                          value: b.id, child: Text('${b.code} — ${b.name}')))
+                      .toList(),
+                  onChanged: (v) => setState(() => branchId = v),
+                ),
+              const SizedBox(height: 10),
+              if (state.suppliers.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: supplierId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Supplier'),
+                  items: state.suppliers
+                      .map((s) => DropdownMenuItem(
+                          value: s.id, child: Text('${s.code} — ${s.name}')))
+                      .toList(),
+                  onChanged: (v) => setState(() => supplierId = v),
+                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: subCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Subtotal (\$)'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: taxCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Tax (\$)'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

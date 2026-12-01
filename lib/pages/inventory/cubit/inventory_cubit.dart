@@ -5,40 +5,36 @@ import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
-/// Screen 5.1 paginated stock & QR remnants controller.
+/// Paginated Stock, QR Remnants & Inter-Branch Transfer Controller.
 class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
   StockInventoryCubit(this._client, {String? branchId})
-      : super(
+      : _activeBranchId = branchId,
+        super(
           fetcher: (query, filters) => _client.cuttingFloor.listStockItems(
             page: query,
-            branchId: (filters['branch_id'] as String?) ?? branchId,
+            branchId: filters['branch_id'] as String?,
             isRemnant: filters['is_remnant'] as bool?,
             status: filters['status'] as String?,
           ),
-        );
+        ) {
+    if (branchId != null) {
+      setFilter('branch_id', branchId);
+    }
+  }
 
   final GlassAluApiClient _client;
+  String? _activeBranchId;
 
-  Future<StockItemDto?> createStockItem(Map<String, dynamic> body) async {
+  /// Syncs with global [BranchContextCubit] changes.
+  void syncBranch(String? branchId) {
+    if (_activeBranchId == branchId) return;
+    _activeBranchId = branchId;
+    setFilter('branch_id', branchId);
+  }
+
+  Future<StockItemDto?> createStockItem(CreateStockItemRequest req) async {
     try {
-      final resp = await _client.cuttingFloor.createStockItem(
-        CreateStockItemRequest(
-          branchId: body['branch_id'] as String?,
-          materialId: (body['material_id'] ?? '') as String,
-          skuOrQr: (body['sku_or_qr'] ?? '') as String,
-          isRemnant: body['is_remnant'] as bool?,
-          widthMm: (body['width_mm'] as num?)?.toDouble() ?? 0.0,
-          heightMm: (body['height_mm'] as num?)?.toDouble() ?? 0.0,
-          lengthMm: (body['length_mm'] as num?)?.toDouble(),
-          costPerSheet: (body['cost_per_sheet'] as num?)?.toDouble() ?? 0.0,
-          quantityOnHand: (body['quantity_on_hand'] as num?)?.toInt() ?? 0,
-          rackLocation: body['rack_location'] as String?,
-          trimLeftMm: (body['trim_left_mm'] as num?)?.toDouble(),
-          trimRightMm: (body['trim_right_mm'] as num?)?.toDouble(),
-          trimTopMm: (body['trim_top_mm'] as num?)?.toDouble(),
-          trimBottomMm: (body['trim_bottom_mm'] as num?)?.toDouble(),
-        ),
-      );
+      final resp = await _client.cuttingFloor.createStockItem(req);
       await load();
       return resp.data;
     } catch (err) {
@@ -50,18 +46,10 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
 
   Future<StockItemDto?> updateStockItem(
     String id,
-    Map<String, dynamic> body,
+    UpdateStockItemRequest req,
   ) async {
     try {
-      final resp = await _client.cuttingFloor.updateStockItem(
-        id,
-        UpdateStockItemRequest(
-          quantityOnHand: (body['quantity_on_hand'] as num?)?.toInt(),
-          costPerSheet: (body['cost_per_sheet'] as num?)?.toDouble(),
-          rackLocation: body['rack_location'] as String?,
-          status: body['status'] as String?,
-        ),
-      );
+      final resp = await _client.cuttingFloor.updateStockItem(id, req);
       await load();
       return resp.data;
     } catch (err) {
@@ -83,7 +71,7 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     }
   }
 
-  Future<String?> transferStock({
+  Future<TransferStockReceipt?> transferStock({
     required String fromBranchId,
     required String toBranchId,
     required String stockItemId,
@@ -101,7 +89,7 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
         ),
       );
       await load();
-      return resp.message;
+      return resp.data;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
@@ -114,20 +102,33 @@ class ReorderState extends Equatable {
   const ReorderState({
     this.alerts = const [],
     this.levels = const [],
+    this.branches = const [],
+    this.materials = const [],
+    this.suppliers = const [],
+    this.activeBranchId,
     this.isLoading = false,
     this.feedbackMessage,
     this.feedbackSeverity,
   });
 
   final List<ReorderAlertDto> alerts;
-  final List<Map<String, dynamic>> levels;
+  final List<ReorderLevelDto> levels;
+  final List<BranchDto> branches;
+  final List<MaterialDto> materials;
+  final List<SupplierDto> suppliers;
+  final String? activeBranchId;
   final bool isLoading;
   final String? feedbackMessage;
   final AppSnackSeverity? feedbackSeverity;
 
   ReorderState copyWith({
     List<ReorderAlertDto>? alerts,
-    List<Map<String, dynamic>>? levels,
+    List<ReorderLevelDto>? levels,
+    List<BranchDto>? branches,
+    List<MaterialDto>? materials,
+    List<SupplierDto>? suppliers,
+    String? activeBranchId,
+    bool clearBranchId = false,
     bool? isLoading,
     String? feedbackMessage,
     AppSnackSeverity? feedbackSeverity,
@@ -136,6 +137,11 @@ class ReorderState extends Equatable {
     return ReorderState(
       alerts: alerts ?? this.alerts,
       levels: levels ?? this.levels,
+      branches: branches ?? this.branches,
+      materials: materials ?? this.materials,
+      suppliers: suppliers ?? this.suppliers,
+      activeBranchId:
+          clearBranchId ? null : (activeBranchId ?? this.activeBranchId),
       isLoading: isLoading ?? this.isLoading,
       feedbackMessage:
           clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
@@ -145,30 +151,69 @@ class ReorderState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [alerts, levels, isLoading, feedbackMessage, feedbackSeverity];
+  List<Object?> get props => [
+        alerts,
+        levels,
+        branches,
+        materials,
+        suppliers,
+        activeBranchId,
+        isLoading,
+        feedbackMessage,
+        feedbackSeverity,
+      ];
 }
 
-/// Screen 5.2 Par/Reorder Governance & Replenishment Alerts Cubit.
+/// Par/Reorder Governance & Replenishment Alerts Cubit.
 class ReorderGovernanceCubit extends Cubit<ReorderState> {
   ReorderGovernanceCubit(this._client) : super(const ReorderState());
 
   final GlassAluApiClient _client;
 
   Future<void> load({String? branchId}) async {
-    emit(state.copyWith(isLoading: true, clearFeedback: true));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        activeBranchId: branchId,
+        clearBranchId: branchId == null,
+        clearFeedback: true,
+      ),
+    );
     try {
       final results = await Future.wait([
-        _client.inventoryProcurement.getReorderAlerts(),
-        _client.inventoryProcurement.listReorderLevels(branchId: branchId),
+        _client.inventoryProcurement.getReorderAlerts(
+          const PageFilterQuery(limit: 100),
+        ),
+        _client.inventoryProcurement.listReorderLevels(
+          page: const PageFilterQuery(limit: 100),
+          branchId: branchId,
+        ),
+        _client.inventoryProcurement.listBranches(
+          const PageFilterQuery(limit: 100),
+        ),
+        _client.inventoryProcurement.listMaterials(
+          page: const PageFilterQuery(limit: 100),
+        ),
+        _client.inventoryProcurement.listSuppliers(
+          const PageFilterQuery(limit: 100),
+        ),
       ]);
-      final alertsResp = results[0] as ApiEnvelope<List<ReorderAlertDto>>;
-      final levelsResp =
-          results[1] as ApiEnvelope<List<Map<String, dynamic>>>;
+      final allAlerts = (results[0] as ApiEnvelope<List<ReorderAlertDto>>).data;
+      final filteredAlerts = branchId == null
+          ? allAlerts
+          : allAlerts.where((a) => a.branchId == branchId).toList();
+      final levels = (results[1] as ApiEnvelope<List<ReorderLevelDto>>).data;
+      final branches = (results[2] as ApiEnvelope<List<BranchDto>>).data;
+      final materials = (results[3] as ApiEnvelope<List<MaterialDto>>).data;
+      final suppliers = (results[4] as ApiEnvelope<List<SupplierDto>>).data;
+
       emit(
         state.copyWith(
-          alerts: alertsResp.data,
-          levels: levelsResp.data,
+          alerts: filteredAlerts,
+          levels: levels,
+          branches: branches,
+          materials: materials,
+          suppliers: suppliers,
           isLoading: false,
         ),
       );
@@ -184,28 +229,21 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
     }
   }
 
-  Future<void> upsertReorderLevel(Map<String, dynamic> body) async {
+  Future<bool> upsertReorderLevel(UpsertReorderLevelReq req) async {
     try {
-      await _client.inventoryProcurement.upsertReorderLevel(
-        UpsertReorderLevelReq(
-          branchId: (body['branch_id'] ?? '') as String,
-          materialId: (body['material_id'] ?? '') as String,
-          reorderPointQty: (body['reorder_point_qty'] as num?)?.toInt() ?? 0,
-          safetyStockQty: (body['safety_stock_qty'] as num?)?.toInt(),
-          parLevelQty: (body['par_level_qty'] as num?)?.toInt() ?? 0,
-          preferredSupplierId: body['preferred_supplier_id'] as String?,
-        ),
-      );
+      await _client.inventoryProcurement.upsertReorderLevel(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Reorder par level saved.',
+          feedbackMessage: 'Par & reorder threshold saved.',
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
+      return true;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return false;
     }
   }
 
@@ -218,7 +256,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));

@@ -1,36 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/inventory_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 import 'package:go_router/go_router.dart';
 
-/// Screen 5.2: Reorder Governance & Par/Low-Stock Alerts (`/inventory/reorder`).
+/// Next-Gen Par & Reorder Point Governance (`/inventory/reorder`).
 class ReorderGovernancePage extends StatelessWidget {
   const ReorderGovernancePage({super.key, required this.client});
   final GlassAluApiClient client;
 
   @override
   Widget build(BuildContext context) {
+    final branchId = context.read<BranchContextCubit>().state.activeBranchId;
     return BlocProvider(
-      create: (_) => ReorderGovernanceCubit(client)..load(),
-      child: _ReorderGovernanceView(client: client),
+      create: (_) => ReorderGovernanceCubit(client)..load(branchId: branchId),
+      child: const _ReorderGovernanceView(),
     );
   }
 }
 
 class _ReorderGovernanceView extends StatefulWidget {
-  const _ReorderGovernanceView({required this.client});
-  final GlassAluApiClient client;
+  const _ReorderGovernanceView();
 
   @override
   State<_ReorderGovernanceView> createState() => _ReorderGovernanceViewState();
@@ -46,198 +50,221 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
     final cubit = context.read<ReorderGovernanceCubit>();
     final isPhone = context.isPhone;
 
-    return BlocConsumer<ReorderGovernanceCubit, ReorderState>(
-      listener: (context, state) {
-        if (state.feedbackMessage != null) {
-          AppSnack.show(
-            context,
-            state.feedbackMessage!,
-            state.feedbackSeverity ?? AppSnackSeverity.info,
+    return BlocListener<BranchContextCubit, BranchContextState>(
+      listenWhen: (p, c) => p.activeBranchId != c.activeBranchId,
+      listener: (_, bState) => cubit.load(branchId: bState.activeBranchId),
+      child: BlocConsumer<ReorderGovernanceCubit, ReorderState>(
+        listener: (context, state) {
+          if (state.feedbackMessage != null) {
+            AppSnack.show(
+              context,
+              state.feedbackMessage!,
+              state.feedbackSeverity ?? AppSnackSeverity.info,
+            );
+            cubit.clearFeedback();
+          }
+        },
+        builder: (context, state) {
+          final totalRecommended = state.alerts.fold<int>(
+            0,
+            (s, a) => s + a.recommendedOrderQty,
           );
-          cubit.clearFeedback();
-        }
-      },
-      builder: (context, state) {
-        return Padding(
-          padding: EdgeInsets.all(isPhone ? 12 : 16),
+
+          return Padding(
+            padding: EdgeInsets.all(isPhone ? 12 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const InventorySubnavBar(currentRoute: '/inventory/reorder'),
+                const SizedBox(height: 10),
+                ObsidianPageHeader(
+                  breadcrumb: 'INVENTORY & CATALOG / PAR & REORDER GOVERNANCE',
+                  title: l10n.navInventoryReorder,
+                  rbacPills: const [
+                    ObsidianRbacPill(
+                      label: 'VIRGIN-ONLY STOCKOUT GUARD',
+                      color: AppPalette.statusAvailable,
+                    ),
+                  ],
+                  tabs: [
+                    ObsidianTabItem(
+                      label: 'Low-Stock Alerts',
+                      count: state.alerts.length,
+                      icon: Icons.warning_amber_rounded,
+                    ),
+                    ObsidianTabItem(
+                      label: 'Configured Par Rules',
+                      count: state.levels.length,
+                      icon: Icons.rule_outlined,
+                    ),
+                  ],
+                  selectedTabIndex: _tab,
+                  onTabChanged: (v) => setState(() => _tab = v),
+                  actions: [
+                    NeonButton(
+                      label: 'Upsert Par Rule',
+                      icon: Icons.add,
+                      variant: NeonButtonVariant.primary,
+                      dense: true,
+                      onPressed: () => _showUpsertParModal(context, cubit, state),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ObsidianKpiStrip(
+                  cards: [
+                    MetricCard(
+                      label: 'Stockout Alerts',
+                      value: '${state.alerts.length}',
+                      icon: Icons.warning_amber_rounded,
+                      tone: state.alerts.isNotEmpty
+                          ? StatusTone.occupied
+                          : StatusTone.available,
+                    ),
+                    MetricCard(
+                      label: 'Recommended Replenish',
+                      value: '$totalRecommended units',
+                      icon: Icons.add_shopping_cart,
+                      tone: StatusTone.warning,
+                    ),
+                    MetricCard(
+                      label: 'Active Par Rules',
+                      value: '${state.levels.length}',
+                      icon: Icons.rule_outlined,
+                      tone: StatusTone.cyan,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: state.isLoading &&
+                          state.alerts.isEmpty &&
+                          state.levels.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : _tab == 0
+                          ? _buildAlertsList(context, state, type)
+                          : _buildRulesList(context, cubit, state, type),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAlertsList(
+    BuildContext context,
+    ReorderState state,
+    AppTypography type,
+  ) {
+    if (state.alerts.isEmpty) {
+      return Center(
+        child: Text(
+          'All virgin stock levels are healthy above reorder points.',
+          style: type.sans13.copyWith(color: AppPalette.statusAvailable),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: state.alerts.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, i) {
+        final a = state.alerts[i];
+        final par = a.parLevelQty <= 0 ? 1 : a.parLevelQty;
+        final fillRatio = (a.availableQty / par).clamp(0.0, 1.0);
+        final reorderRatio = (a.reorderPointQty / par).clamp(0.0, 1.0);
+        final critical = a.availableQty <= 0;
+
+        return GlassPanel(
+          padding: const EdgeInsets.all(14),
+          border: Border.all(
+            color: AppPalette.a(
+              critical ? AppPalette.statusOccupied : AppPalette.statusWarning,
+              0.45,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ObsidianPageHeader(
-                breadcrumb: 'PROCUREMENT & STOCK / PAR GOVERNANCE',
-                title: l10n.navInventoryReorder,
-                rbacPills: const [
-                  ObsidianRbacPill(
-                    label: 'AUTO-REPLENISH MONITOR',
-                    color: AppPalette.statusAvailable,
+              Row(
+                children: [
+                  StatusBadge(label: a.branchCode, tone: StatusTone.cyan),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${a.materialCode} — ${a.materialName}',
+                      style: type.sans14.copyWith(
+                        color: AppPalette.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ],
-                tabs: [
-                  ObsidianTabItem(
-                    label: 'Low-Stock Alerts',
-                    count: state.alerts.length,
-                    icon: Icons.warning_amber_rounded,
+                  StatusBadge(
+                    label: '+${a.recommendedOrderQty} TO PAR',
+                    tone: critical ? StatusTone.occupied : StatusTone.warning,
                   ),
-                  ObsidianTabItem(
-                    label: 'Par Rules',
-                    count: state.levels.length,
-                    icon: Icons.rule_outlined,
-                  ),
-                ],
-                selectedTabIndex: _tab,
-                onTabChanged: (v) => setState(() => _tab = v),
-                actions: [
+                  const SizedBox(width: 10),
                   NeonButton(
-                    label: 'Upsert Par Rule',
-                    icon: Icons.add,
+                    label: 'Draft PO',
+                    icon: Icons.shopping_cart_checkout,
                     variant: NeonButtonVariant.primary,
                     dense: true,
-                    onPressed: () => _showUpsertParDialog(context, cubit),
+                    onPressed: () => context.go(
+                      '/procurement/orders/new?branch_id=${a.branchId}&material_id=${a.materialId}&qty=${a.recommendedOrderQty}',
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              ObsidianKpiStrip(
-                cards: [
-                  MetricCard(
-                    label: 'Critical Alerts',
-                    value: '${state.alerts.length}',
-                    icon: Icons.warning_amber_rounded,
-                    tone: state.alerts.isNotEmpty
-                        ? StatusTone.occupied
-                        : StatusTone.available,
+              const SizedBox(height: 10),
+              // Visual Par-Level Fill Gauge
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: fillRatio,
+                      minHeight: 8,
+                      backgroundColor: AppPalette.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation(
+                        critical
+                            ? AppPalette.statusOccupied
+                            : AppPalette.statusWarning,
+                      ),
+                    ),
                   ),
-                  MetricCard(
-                    label: 'Configured Par Rules',
-                    value: '${state.levels.length}',
-                    icon: Icons.rule_outlined,
-                    tone: StatusTone.cyan,
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: reorderRatio,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          width: 2,
+                          color: AppPalette.primaryContainer,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: state.isLoading &&
-                        state.alerts.isEmpty &&
-                        state.levels.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : _tab == 0
-                        ? state.alerts.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'All stock levels are healthy above reorder points.',
-                                  style: type.sans13.copyWith(
-                                    color: AppPalette.statusAvailable,
-                                  ),
-                                ),
-                              )
-                            : ListView.separated(
-                                itemCount: state.alerts.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 8),
-                                itemBuilder: (_, i) {
-                                  final a = state.alerts[i];
-                                  return GlassPanel(
-                                    padding: const EdgeInsets.all(14),
-                                    child: Wrap(
-                                      spacing: 12,
-                                      runSpacing: 8,
-                                      alignment: WrapAlignment.spaceBetween,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                StatusBadge(
-                                                  label: a.branchCode,
-                                                  tone: StatusTone.cyan,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  '${a.materialCode} — ${a.materialName}',
-                                                  style: type.sans14.copyWith(
-                                                    color: AppPalette.onSurface,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Available: ${a.availableQty} • Reorder Pt: ${a.reorderPointQty} • Par: ${a.parLevelQty} • Supplier: ${a.preferredSupplierName ?? '-'}',
-                                              style: type.mono11.copyWith(
-                                                color:
-                                                    AppPalette.onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        NeonButton(
-                                          label:
-                                              'Create PO (${a.recommendedOrderQty})',
-                                          icon: Icons.shopping_cart_outlined,
-                                          variant: NeonButtonVariant.primary,
-                                          dense: true,
-                                          onPressed: () => context.go(
-                                            '/procurement/orders/new?material_id=${a.materialId}&qty=${a.recommendedOrderQty}&branch_id=${a.branchId}',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              )
-                        : ListView.separated(
-                            itemCount: state.levels.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (_, i) {
-                              final lvl = state.levels[i];
-                              return GlassPanel(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${lvl['material_name'] ?? lvl['material_id']} (${lvl['branch_code'] ?? lvl['branch_id']})',
-                                            style: type.sans13.copyWith(
-                                              color: AppPalette.onSurface,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Reorder Point: ${lvl['reorder_point_qty']} • Par Level: ${lvl['par_level_qty']}',
-                                            style: type.mono11.copyWith(
-                                              color:
-                                                  AppPalette.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        color: AppPalette.statusOccupied,
-                                      ),
-                                      onPressed: () => cubit.deleteReorderLevel(
-                                        lvl['id']?.toString() ?? '',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Available (Virgin): ${a.availableQty} • Reorder Trigger: ${a.reorderPointQty} • Par Target: ${a.parLevelQty}',
+                    style: type.mono11.copyWith(
+                      color: AppPalette.onSurfaceVariant,
+                    ),
+                  ),
+                  if (a.preferredSupplierName != null)
+                    Text(
+                      'Preferred: ${a.preferredSupplierName}',
+                      style: type.mono11.copyWith(color: AppPalette.secondary),
+                    ),
+                ],
               ),
             ],
           ),
@@ -246,98 +273,229 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
     );
   }
 
-  Future<void> _showUpsertParDialog(
+  Widget _buildRulesList(
     BuildContext context,
     ReorderGovernanceCubit cubit,
+    ReorderState state,
+    AppTypography type,
+  ) {
+    if (state.levels.isEmpty) {
+      return Center(
+        child: Text(
+          'No par rules configured yet.',
+          style: type.sans13.copyWith(color: AppPalette.onSurfaceVariant),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: state.levels.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        final r = state.levels[i];
+        final branchCode = state.branches
+                .where((b) => b.id == r.branchId)
+                .map((b) => b.code)
+                .firstOrNull ??
+            r.branchId;
+        final matLabel = state.materials
+                .where((m) => m.id == r.materialId)
+                .map((m) => '${m.code} — ${m.name}')
+                .firstOrNull ??
+            r.materialId;
+
+        return GlassPanel(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              StatusBadge(label: branchCode, tone: StatusTone.cyan),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      matLabel,
+                      style: type.sans14.copyWith(
+                        color: AppPalette.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Reorder Point: ${r.reorderPointQty} • Safety Stock: ${r.safetyStockQty} • Par Level: ${r.parLevelQty}',
+                      style: type.mono11.copyWith(
+                        color: AppPalette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: AppPalette.statusOccupied,
+                  size: 18,
+                ),
+                onPressed: () async {
+                  final ok = await ObsidianConfirmModal.show(
+                    context,
+                    title: 'Delete Par Rule?',
+                    message: 'Remove reorder threshold for $matLabel?',
+                    confirmLabel: 'Delete',
+                    isDanger: true,
+                  );
+                  if (ok) await cubit.deleteReorderLevel(r.id);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showUpsertParModal(
+    BuildContext context,
+    ReorderGovernanceCubit cubit,
+    ReorderState state,
   ) async {
-    final branches =
-        (await widget.client.inventoryProcurement.listBranches()).data;
-    final materials =
-        (await widget.client.inventoryProcurement.listMaterials()).data;
-    if (!context.mounted) return;
-
-    var branchId = branches.isNotEmpty ? branches.first.id : null;
-    var materialId = materials.isNotEmpty ? materials.first.id : null;
+    String? branchId = state.activeBranchId ??
+        (state.branches.isNotEmpty ? state.branches.first.id : null);
+    String? materialId =
+        state.materials.isNotEmpty ? state.materials.first.id : null;
+    String? supplierId;
     final reorderCtrl = TextEditingController(text: '10');
+    final safetyCtrl = TextEditingController(text: '5');
     final parCtrl = TextEditingController(text: '40');
+    String? errorText;
 
-    final ok = await showDialog<bool>(
+    await showObsidianModal<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          backgroundColor: AppPalette.chromePanel,
-          title: const Text('Upsert Par / Reorder Rule'),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (branches.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: branchId,
-                    decoration: const InputDecoration(labelText: 'Branch'),
-                    items: branches
-                        .map(
-                          (b) => DropdownMenuItem(
-                            value: b.id,
-                            child: Text(b.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => branchId = v),
-                  ),
-                const SizedBox(height: 8),
-                if (materials.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    value: materialId,
-                    decoration: const InputDecoration(labelText: 'Material'),
-                    items: materials
-                        .map(
-                          (m) => DropdownMenuItem(
-                            value: m.id,
-                            child: Text(m.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => materialId = v),
-                  ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: reorderCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Reorder Point Qty'),
+        builder: (ctx, setState) => ObsidianModal(
+          title: 'Upsert Branch Par & Reorder Rule',
+          subtitle: 'Enforces par_level_qty >= reorder_point_qty',
+          icon: Icons.rule_outlined,
+          endpointTag: 'POST /api/inventory/reorder-levels',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Save Par Rule',
+          onPrimary: () async {
+            if (branchId == null || materialId == null) return;
+            final reorder = int.tryParse(reorderCtrl.text) ?? 0;
+            final par = int.tryParse(parCtrl.text) ?? 0;
+            if (par < reorder) {
+              setState(
+                () => errorText = 'Par level must be >= Reorder point.',
+              );
+              return;
+            }
+            final ok = await cubit.upsertReorderLevel(
+              UpsertReorderLevelReq(
+                branchId: branchId!,
+                materialId: materialId!,
+                reorderPointQty: reorder,
+                safetyStockQty: int.tryParse(safetyCtrl.text),
+                parLevelQty: par,
+                preferredSupplierId: supplierId,
+              ),
+            );
+            if (ok && ctx.mounted) Navigator.of(ctx).pop();
+          },
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (state.branches.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: branchId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Branch'),
+                  items: state.branches
+                      .map(
+                        (b) => DropdownMenuItem(
+                          value: b.id,
+                          child: Text('${b.code} — ${b.name}'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => branchId = v),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: parCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Par Level Qty'),
+              const SizedBox(height: 10),
+              if (state.materials.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: materialId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(labelText: 'Material'),
+                  items: state.materials
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m.id,
+                          child: Text('${m.code} — ${m.name}'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => materialId = v),
                 ),
-              ],
-            ),
+              const SizedBox(height: 10),
+              if (state.suppliers.isNotEmpty)
+                DropdownButtonFormField<String?>(
+                  initialValue: supplierId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(
+                    labelText: 'Preferred Supplier (Optional)',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None'),
+                    ),
+                    ...state.suppliers.map(
+                      (s) => DropdownMenuItem<String?>(
+                        value: s.id,
+                        child: Text('${s.code} — ${s.name}'),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => supplierId = v),
+                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: safetyCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Safety Stock'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: reorderCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Reorder Point'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: parCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Par Level',
+                        errorText: errorText,
+                      ),
+                      onChanged: (_) => setState(() => errorText = null),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save Rule'),
-            ),
-          ],
         ),
       ),
     );
-
-    if (ok == true && branchId != null && materialId != null) {
-      await cubit.upsertReorderLevel({
-        'branch_id': branchId,
-        'material_id': materialId,
-        'reorder_point_qty': int.tryParse(reorderCtrl.text) ?? 10,
-        'par_level_qty': int.tryParse(parCtrl.text) ?? 40,
-      });
-    }
   }
 }

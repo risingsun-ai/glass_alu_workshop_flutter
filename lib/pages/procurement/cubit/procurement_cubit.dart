@@ -7,30 +7,70 @@ import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 class ProcurementState extends Equatable {
   const ProcurementState({
     this.purchaseOrders = const [],
+    this.selectedPoDetail,
+    this.grns = const [],
+    this.selectedGrnDetail,
     this.supplierInvoices = const [],
+    this.suppliers = const [],
+    this.branches = const [],
+    this.materials = const [],
+    this.activeBranchId,
     this.isLoading = false,
+    this.isDetailLoading = false,
     this.feedbackMessage,
     this.feedbackSeverity,
   });
 
-  final List<Map<String, dynamic>> purchaseOrders;
-  final List<Map<String, dynamic>> supplierInvoices;
+  final List<PurchaseOrderSummaryDto> purchaseOrders;
+  final PurchaseOrderDetailDto? selectedPoDetail;
+  final List<GrnSummaryDto> grns;
+  final GrnDetailDto? selectedGrnDetail;
+  final List<InvoiceDto> supplierInvoices;
+  final List<SupplierDto> suppliers;
+  final List<BranchDto> branches;
+  final List<MaterialDto> materials;
+  final String? activeBranchId;
   final bool isLoading;
+  final bool isDetailLoading;
   final String? feedbackMessage;
   final AppSnackSeverity? feedbackSeverity;
 
   ProcurementState copyWith({
-    List<Map<String, dynamic>>? purchaseOrders,
-    List<Map<String, dynamic>>? supplierInvoices,
+    List<PurchaseOrderSummaryDto>? purchaseOrders,
+    PurchaseOrderDetailDto? selectedPoDetail,
+    bool clearSelectedPoDetail = false,
+    List<GrnSummaryDto>? grns,
+    GrnDetailDto? selectedGrnDetail,
+    bool clearSelectedGrnDetail = false,
+    List<InvoiceDto>? supplierInvoices,
+    List<SupplierDto>? suppliers,
+    List<BranchDto>? branches,
+    List<MaterialDto>? materials,
+    String? activeBranchId,
+    bool clearBranchId = false,
     bool? isLoading,
+    bool? isDetailLoading,
     String? feedbackMessage,
     AppSnackSeverity? feedbackSeverity,
     bool clearFeedback = false,
   }) {
     return ProcurementState(
       purchaseOrders: purchaseOrders ?? this.purchaseOrders,
+      selectedPoDetail: clearSelectedPoDetail
+          ? null
+          : (selectedPoDetail ?? this.selectedPoDetail),
+      grns: grns ?? this.grns,
+      selectedGrnDetail: clearSelectedGrnDetail
+          ? null
+          : (selectedGrnDetail ?? this.selectedGrnDetail),
       supplierInvoices: supplierInvoices ?? this.supplierInvoices,
+      suppliers: suppliers ?? this.suppliers,
+      branches: branches ?? this.branches,
+      materials: materials ?? this.materials,
+      activeBranchId:
+          clearBranchId ? null : (activeBranchId ?? this.activeBranchId),
       isLoading: isLoading ?? this.isLoading,
+      isDetailLoading: isDetailLoading ?? this.isDetailLoading,
       feedbackMessage:
           clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
       feedbackSeverity:
@@ -41,32 +81,76 @@ class ProcurementState extends Equatable {
   @override
   List<Object?> get props => [
         purchaseOrders,
+        selectedPoDetail,
+        grns,
+        selectedGrnDetail,
         supplierInvoices,
+        suppliers,
+        branches,
+        materials,
+        activeBranchId,
         isLoading,
+        isDetailLoading,
         feedbackMessage,
         feedbackSeverity,
       ];
 }
 
-/// Screens 5.3 & 5.4 Cubit wrapping [GlassAluApiClient.inventoryProcurement].
+/// Strongly-typed Procurement Cubit covering POs, GRNs, Cash & Carry, and AP Invoices.
 class ProcurementCubit extends Cubit<ProcurementState> {
   ProcurementCubit(this._client) : super(const ProcurementState());
 
   final GlassAluApiClient _client;
 
   Future<void> load({String? branchId}) async {
-    emit(state.copyWith(isLoading: true, clearFeedback: true));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        activeBranchId: branchId,
+        clearBranchId: branchId == null,
+        clearFeedback: true,
+      ),
+    );
     try {
       final results = await Future.wait([
-        _client.inventoryProcurement.listPurchaseOrders(branchId: branchId),
-        _client.inventoryProcurement.listSupplierInvoices(branchId: branchId),
+        _client.inventoryProcurement.listPurchaseOrders(
+          page: const PageFilterQuery(limit: 100),
+          branchId: branchId,
+        ),
+        _client.inventoryProcurement.listGrns(
+          page: const PageFilterQuery(limit: 100),
+          branchId: branchId,
+        ),
+        _client.inventoryProcurement.listSupplierInvoices(
+          page: const PageFilterQuery(limit: 100),
+          branchId: branchId,
+        ),
+        _client.inventoryProcurement.listSuppliers(
+          const PageFilterQuery(limit: 100),
+        ),
+        _client.inventoryProcurement.listBranches(
+          const PageFilterQuery(limit: 100),
+        ),
+        _client.inventoryProcurement.listMaterials(
+          page: const PageFilterQuery(limit: 100),
+        ),
       ]);
-      final pos = results[0] as ApiEnvelope<List<PurchaseOrderSummaryDto>>;
-      final invs = results[1] as ApiEnvelope<List<InvoiceDto>>;
+      final pos =
+          (results[0] as ApiEnvelope<List<PurchaseOrderSummaryDto>>).data;
+      final grns = (results[1] as ApiEnvelope<List<GrnSummaryDto>>).data;
+      final invs = (results[2] as ApiEnvelope<List<InvoiceDto>>).data;
+      final suppliers = (results[3] as ApiEnvelope<List<SupplierDto>>).data;
+      final branches = (results[4] as ApiEnvelope<List<BranchDto>>).data;
+      final materials = (results[5] as ApiEnvelope<List<MaterialDto>>).data;
+
       emit(
         state.copyWith(
-          purchaseOrders: pos.data.map((e) => e.toJson()).toList(),
-          supplierInvoices: invs.data.map((e) => e.toJson()).toList(),
+          purchaseOrders: pos,
+          grns: grns,
+          supplierInvoices: invs,
+          suppliers: suppliers,
+          branches: branches,
+          materials: materials,
           isLoading: false,
         ),
       );
@@ -82,42 +166,59 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<Map<String, dynamic>?> getPurchaseOrderDetail(String poId) async {
+  Future<PurchaseOrderDetailDto?> loadPurchaseOrderDetail(String poId) async {
+    emit(state.copyWith(isDetailLoading: true));
     try {
-      final resp = await _client.inventoryProcurement.getPurchaseOrderById(poId);
-      return resp.data.toJson();
+      final resp =
+          await _client.inventoryProcurement.getPurchaseOrderById(poId);
+      emit(
+        state.copyWith(
+          selectedPoDetail: resp.data,
+          isDetailLoading: false,
+        ),
+      );
+      return resp.data;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
-      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      emit(
+        state.copyWith(
+          isDetailLoading: false,
+          feedbackMessage: msg,
+          feedbackSeverity: sev,
+        ),
+      );
       return null;
     }
   }
 
-  Future<bool> createPurchaseOrder(Map<String, dynamic> body) async {
+  Future<GrnDetailDto?> loadGrnDetail(String grnId) async {
+    emit(state.copyWith(isDetailLoading: true));
     try {
-      final rawLines = (body['lines'] as List<dynamic>?) ?? const [];
-      final req = CreatePurchaseOrderReq(
-        poNumber: (body['po_number'] ?? '') as String,
-        branchId: (body['branch_id'] ?? '') as String,
-        supplierId: (body['supplier_id'] ?? '') as String,
-        createdBy: (body['created_by'] ?? 'supervisor') as String,
-        autoApprove: body['auto_approve'] as bool?,
-        notes: body['notes'] as String?,
-        lines: rawLines
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (l) => PoLineInput(
-                materialId: (l['material_id'] ?? '') as String,
-                skuOrQr: (l['sku_or_qr'] ?? l['material_id'] ?? '') as String,
-                widthMm: (l['width_mm'] as num?)?.toDouble(),
-                heightMm: (l['height_mm'] as num?)?.toDouble(),
-                lengthMm: (l['length_mm'] as num?)?.toDouble(),
-                orderedQty: (l['ordered_qty'] as num?)?.toInt() ?? 1,
-                unitCost: (l['unit_cost'] as num?)?.toDouble() ?? 0.0,
-              ),
-            )
-            .toList(),
+      final resp = await _client.inventoryProcurement.getGrnById(grnId);
+      emit(
+        state.copyWith(
+          selectedGrnDetail: resp.data,
+          isDetailLoading: false,
+        ),
       );
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(
+        state.copyWith(
+          isDetailLoading: false,
+          feedbackMessage: msg,
+          feedbackSeverity: sev,
+        ),
+      );
+      return null;
+    }
+  }
+
+  Future<CreatedPurchaseOrderDto?> createPurchaseOrder(
+    CreatePurchaseOrderReq req,
+  ) async {
+    try {
       final resp = await _client.inventoryProcurement.createPurchaseOrder(req);
       emit(
         state.copyWith(
@@ -125,28 +226,12 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
-      return true;
+      await load(branchId: state.activeBranchId);
+      return resp.data;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
-      return false;
-    }
-  }
-
-  Future<void> cancelPo(String poId) async {
-    try {
-      await _client.inventoryProcurement.cancelPurchaseOrder(poId);
-      emit(
-        state.copyWith(
-          feedbackMessage: 'Purchase Order cancelled.',
-          feedbackSeverity: AppSnackSeverity.warning,
-        ),
-      );
-      await load();
-    } catch (err) {
-      final (sev, msg, _) = ApiErrorMapper.map(err);
-      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return null;
     }
   }
 
@@ -162,38 +247,33 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
+      await loadPurchaseOrderDetail(poId);
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
     }
   }
 
-  Future<void> receiveGrn(Map<String, dynamic> body) async {
+  Future<void> cancelPo(String poId) async {
     try {
-      final rawLines = (body['lines'] as List<dynamic>?) ?? const [];
-      final req = ReceiveGrnReq(
-        grnNumber: (body['grn_number'] ?? '') as String,
-        poId: (body['po_id'] ?? '') as String,
-        receivedBy:
-            (body['received_by'] ?? body['operator_id'] ?? 'supervisor')
-                as String,
-        deliveryNoteRef: body['delivery_note_ref'] as String?,
-        autoGenerateInvoice: body['auto_generate_invoice'] as bool?,
-        supplierInvoiceNumber: body['supplier_invoice_number'] as String?,
-        taxRatePct: (body['tax_rate_pct'] as num?)?.toDouble(),
-        lines: rawLines
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (l) => GrnLineInput(
-                poLineId: (l['po_line_id'] ?? '') as String,
-                acceptedQty: (l['accepted_qty'] as num?)?.toInt() ?? 0,
-                rejectedQty: (l['rejected_qty'] as num?)?.toInt(),
-                rackLocation: l['rack_location'] as String?,
-              ),
-            )
-            .toList(),
+      await _client.inventoryProcurement.cancelPurchaseOrder(poId);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Purchase Order cancelled.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
       );
+      await load(branchId: state.activeBranchId);
+      await loadPurchaseOrderDetail(poId);
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<GrnReceiptDto?> receiveGrn(ReceiveGrnReq req) async {
+    try {
       final resp = await _client.inventoryProcurement.receiveGoodsGrn(req);
       emit(
         state.copyWith(
@@ -201,39 +281,19 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
+      return resp.data;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return null;
     }
   }
 
-  Future<void> processCashAndCarry(Map<String, dynamic> body) async {
+  Future<GrnReceiptDto?> processCashAndCarry(
+    CashAndCarryTenderReq req,
+  ) async {
     try {
-      final rawItems = (body['items'] as List<dynamic>?) ?? const [];
-      final req = CashAndCarryTenderReq(
-        tenderRef: (body['tender_ref'] ?? '') as String,
-        branchId: (body['branch_id'] ?? '') as String,
-        supplierId: (body['supplier_id'] ?? '') as String,
-        operatorId: (body['operator_id'] ?? 'supervisor') as String,
-        taxRatePct: (body['tax_rate_pct'] as num?)?.toDouble(),
-        notes: body['notes'] as String?,
-        items: rawItems
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (i) => CashCarryItemInput(
-                materialId: (i['material_id'] ?? '') as String,
-                skuOrQr: (i['sku_or_qr'] ?? '') as String,
-                widthMm: (i['width_mm'] as num?)?.toDouble(),
-                heightMm: (i['height_mm'] as num?)?.toDouble(),
-                lengthMm: (i['length_mm'] as num?)?.toDouble(),
-                quantity: (i['quantity'] as num?)?.toInt() ?? 1,
-                unitCashPrice: (i['unit_cash_price'] as num?)?.toDouble() ?? 0.0,
-                rackLocation: i['rack_location'] as String?,
-              ),
-            )
-            .toList(),
-      );
       final resp =
           await _client.inventoryProcurement.processCashAndCarryTender(req);
       emit(
@@ -242,7 +302,44 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<InvoiceDto?> createSupplierInvoice(CreateInvoiceReq req) async {
+    try {
+      final resp =
+          await _client.inventoryProcurement.createSupplierInvoice(req);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Supplier invoice ${req.invoiceNumber} logged.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load(branchId: state.activeBranchId);
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<void> voidSupplierInvoice(String invoiceId) async {
+    try {
+      await _client.inventoryProcurement.voidSupplierInvoice(invoiceId);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Supplier invoice voided.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load(branchId: state.activeBranchId);
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
@@ -254,11 +351,11 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       await _client.inventoryProcurement.approveSupplierInvoice(invoiceId);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice approved.',
+          feedbackMessage: 'Supplier invoice approved for payment.',
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
@@ -277,11 +374,11 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice payment recorded.',
+          feedbackMessage: 'Supplier invoice payment settled.',
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
-      await load();
+      await load(branchId: state.activeBranchId);
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));

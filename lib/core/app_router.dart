@@ -7,13 +7,17 @@ import 'package:glass_alu_workshop_flutter/pages/auth/view/login_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/cutting_jobs/view/create_cutting_job_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/cutting_jobs/view/cutting_jobs_queue_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/floor_scanner/view/floor_scanner_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/view/branch_management_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/inventory/view/material_catalog_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/reorder_governance_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/stock_inventory_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/view/optimization_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/view/cash_and_carry_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/grn_receive_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/po_create_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/procurement_hub_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/supplier_invoices_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/view/suppliers_directory_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/inventory_audit_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/sales_analytics_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/crm_customers_page.dart';
@@ -183,6 +187,14 @@ GoRouter createAppRouter({
             builder: (_, __) => StockInventoryPage(client: client),
           ),
           GoRoute(
+            path: '/inventory/materials',
+            builder: (_, __) => MaterialCatalogPage(client: client),
+          ),
+          GoRoute(
+            path: '/inventory/branches',
+            builder: (_, __) => BranchManagementPage(client: client),
+          ),
+          GoRoute(
             path: '/inventory/reorder',
             builder: (_, __) => ReorderGovernancePage(client: client),
           ),
@@ -206,6 +218,14 @@ GoRouter createAppRouter({
               client: client,
               poId: state.uri.queryParameters['po_id'],
             ),
+          ),
+          GoRoute(
+            path: '/procurement/cash-and-carry',
+            builder: (_, __) => CashAndCarryPage(client: client),
+          ),
+          GoRoute(
+            path: '/procurement/suppliers',
+            builder: (_, __) => SuppliersDirectoryPage(client: client),
           ),
           GoRoute(
             path: '/procurement/invoices',

@@ -116,6 +116,13 @@ class ObsidianScaffold extends StatelessWidget {
         section: 'PROCUREMENT & STOCK',
       ),
       _NavDest(
+        route: '/inventory/reorder',
+        icon: Icons.rule_outlined,
+        label: l10n.navInventoryReorder,
+        minRole: WorkshopRole.viewer,
+        section: 'PROCUREMENT & STOCK',
+      ),
+      _NavDest(
         route: '/procurement',
         icon: Icons.local_shipping_outlined,
         label: l10n.navProcurement,
@@ -141,9 +148,14 @@ class ObsidianScaffold extends StatelessWidget {
     final authState = context.watch<AuthBloc>().state;
     final auth = authState is AuthAuthenticated ? authState : null;
     final destinations = _destinationsFor(l10n, auth);
-    final selectedIdx = destinations.indexWhere(
-      (d) => currentLocation.startsWith(d.route),
-    );
+    final selectedIdx = destinations.indexWhere((d) {
+      if (d.route == '/inventory/stock') {
+        return currentLocation.startsWith('/inventory/stock') ||
+            currentLocation.startsWith('/inventory/materials') ||
+            currentLocation.startsWith('/inventory/branches');
+      }
+      return currentLocation.startsWith(d.route);
+    });
 
     return ResponsiveLayout(
       builder: (context, sizeClass) {
