@@ -68,8 +68,12 @@ class ViewportTopCommandBar extends StatelessWidget {
                     child: _DatumChip(
                       dotColor: AppPalette.statusAvailable,
                       label: l10n.jumboLabel,
-                      sublabel: '3210×2250',
-                      trailing: '97.2%',
+                      sublabel: state.activeSheet != null
+                          ? '${state.activeSheet!.rawWidthMm.toStringAsFixed(0)}×${state.activeSheet!.rawHeightMm.toStringAsFixed(0)}'
+                          : '3210×2250',
+                      trailing: state.activeSheet != null
+                          ? '${state.activeSheet!.utilizationPct.toStringAsFixed(1)}%'
+                          : '97.2%',
                       trailingColor: AppPalette.statusAvailable,
                     ),
                   ),

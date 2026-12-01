@@ -224,7 +224,8 @@ class TerminalBlock extends StatelessWidget {
   }
 }
 
-/// One G-code line (`text-[9px] font-mono` with command + params + comment).
+/// One G-code line (`text-[9px] font-mono` with command + params + comment),
+/// left-aligned and wrapping cleanly without horizontal overflow.
 class TerminalLine extends StatelessWidget {
   const TerminalLine({super.key, required this.data});
 
@@ -233,31 +234,59 @@ class TerminalLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
+    final activeBg = data.isActive
+        ? AppPalette.a(AppPalette.primaryContainer, 0.16)
+        : Colors.transparent;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text(
-              data.command,
-              style: type.mono9Bold.copyWith(color: data.commandColor),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: data.isActive ? 6 : 0,
+        vertical: data.isActive ? 3 : 1,
+      ),
+      decoration: BoxDecoration(
+        color: activeBg,
+        borderRadius: BorderRadius.circular(2),
+        border: data.isActive
+            ? const Border(
+                left: BorderSide(color: AppPalette.primaryContainer, width: 2),
+              )
+            : null,
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: data.command,
+              style: type.mono9Bold.copyWith(
+                color: data.isActive
+                    ? AppPalette.primaryContainer
+                    : (data.commandColor ?? AppPalette.onSurface),
+              ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              data.params,
-              style: type.mono9.copyWith(color: AppPalette.onSurfaceVariant),
-            ),
-          ),
-          if (data.comment != null)
-            Text(
-              data.comment!,
-              style: type.mono9.copyWith(color: AppPalette.outline),
-            ),
-        ],
+            if (data.params.isNotEmpty)
+              TextSpan(
+                text: ' ${data.params}',
+                style: type.mono9.copyWith(
+                  color: data.isActive
+                      ? AppPalette.onSurface
+                      : AppPalette.onSurfaceVariant,
+                ),
+              ),
+            if (data.comment != null && data.comment!.isNotEmpty)
+              TextSpan(
+                text: ' ${data.comment!}',
+                style: type.mono9.copyWith(
+                  color: data.isActive
+                      ? AppPalette.primaryContainer
+                      : AppPalette.outline,
+                ),
+              ),
+          ],
+        ),
+        textAlign: TextAlign.left,
+        softWrap: true,
       ),
     );
   }
@@ -270,12 +299,14 @@ class TerminalLineData {
     required this.params,
     this.comment,
     this.commandColor,
+    this.isActive = false,
   });
 
   final String command;
   final String params;
   final String? comment;
   final Color? commandColor;
+  final bool isActive;
 }
 
 /// Gauge-style horizontal meter with label + value + track

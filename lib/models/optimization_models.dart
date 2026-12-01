@@ -6,10 +6,10 @@ const double kFixedPointScale = 100.0;
 double unitsToMm(int units) => units / kFixedPointScale;
 
 enum CutStage {
-  stage1VerticalRip(1, 'Stage 1: Vertical Rip (X)', 0xFFDC2626),
-  stage2HorizontalCrosscut(2, 'Stage 2: Horizontal Crosscut (Y)', 0xFFEA580C),
-  stage3VerticalSubcut(3, 'Stage 3: Vertical Subcut (Z)', 0xFF7C3AED),
-  stage4HorizontalTrim(4, 'Stage 4: Horizontal Trim (W)', 0xFFDB2777);
+  stage1VerticalRip(1, 'Stage 1: Vertical Rip (X)', 0xFFFFAC1C),
+  stage2HorizontalCrosscut(2, 'Stage 2: Horizontal Crosscut (Y)', 0xFF00F0FF),
+  stage3VerticalSubcut(3, 'Stage 3: Vertical Subcut (Z)', 0xFF39FF14),
+  stage4HorizontalTrim(4, 'Stage 4: Horizontal Trim (W)', 0xFF38BDF8);
 
   final int order;
   final String label;

@@ -160,7 +160,9 @@ class _PaneCardState extends State<PaneCard> {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.all(12), // p-3
+                padding: widget.status == PaneStatus.salvage
+                    ? const EdgeInsets.all(6)
+                    : const EdgeInsets.all(12), // p-3
                 child: widget.status == PaneStatus.salvage
                     ? _buildSalvageBody(context, style)
                     : _buildStandardBody(context, style, type, spec),
@@ -175,52 +177,73 @@ class _PaneCardState extends State<PaneCard> {
 
   Widget _buildSalvageBody(BuildContext context, PaneStatusStyle style) {
     final type = context.type;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.inventory_2_outlined,
-          size: 28,
-          color: style.titleColor,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          widget.salvageTitle ?? widget.title,
-          textAlign: TextAlign.center,
-          style: type.mono12Bold.copyWith(
-            color: style.titleColor,
-            height: 1.2,
-          ),
-        ),
-        if (widget.salvageDetail != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            widget.salvageDetail!,
-            textAlign: TextAlign.center,
-            style: type.mono10.copyWith(color: style.metaColor),
-          ),
-        ],
-        if (widget.salvageBadgeText != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppPalette.a(AppPalette.statusAvailable, 0.20),
-              borderRadius: BorderRadius.circular(2),
-              border: Border.all(
-                color: AppPalette.a(AppPalette.statusAvailable, 0.40),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minDim = constraints.biggest.shortestSide;
+        final iconSize = (minDim * 0.20).clamp(14.0, 24.0);
+        final gap = (minDim * 0.04).clamp(2.0, 6.0);
+        return Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth > 0 ? constraints.maxWidth : 120,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.inventory_2_outlined,
+                    size: iconSize,
+                    color: style.titleColor,
+                  ),
+                  SizedBox(height: gap),
+                  Text(
+                    widget.salvageTitle ?? widget.title,
+                    textAlign: TextAlign.center,
+                    style: type.mono11Bold.copyWith(
+                      color: style.titleColor,
+                      height: 1.15,
+                    ),
+                  ),
+                  if (widget.salvageDetail != null) ...[
+                    SizedBox(height: gap * 0.6),
+                    Text(
+                      widget.salvageDetail!,
+                      textAlign: TextAlign.center,
+                      style: type.mono9.copyWith(color: style.metaColor),
+                    ),
+                  ],
+                  if (widget.salvageBadgeText != null) ...[
+                    SizedBox(height: gap),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.a(AppPalette.statusAvailable, 0.20),
+                        borderRadius: BorderRadius.circular(2),
+                        border: Border.all(
+                          color: AppPalette.a(AppPalette.statusAvailable, 0.40),
+                        ),
+                      ),
+                      child: Text(
+                        widget.salvageBadgeText!,
+                        style: type.mono9.copyWith(
+                          color: AppPalette.statusAvailable,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            child: Text(
-              widget.salvageBadgeText!,
-              style: type.mono9.copyWith(
-                color: AppPalette.statusAvailable,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
           ),
-        ],
-      ],
+        );
+      },
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
+import 'package:glass_alu_workshop_flutter/models/optimization_models.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_bloc.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_event.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/bloc/workbench_state.dart';
@@ -143,7 +144,9 @@ class InspectorDock extends StatelessWidget {
                   icon: Icons.refresh,
                   variant: NeonButtonVariant.primary,
                   expanded: true,
-                  onPressed: () => bloc.add(const OptimizationStarted()),
+                  onPressed: state.canOptimize
+                      ? () => bloc.add(const OptimizationStarted())
+                      : null,
                 ),
                 const SizedBox(height: 8),
                 NeonButton(
@@ -394,47 +397,78 @@ class _TelemetryTab extends StatelessWidget {
           tint: AppPalette.statusWarning,
         ),
         const SizedBox(height: 12),
-        TerminalBlock(
-          header: l10n.gcodeBufferTitle,
-          statusLabel: l10n.dncBaudLabel,
-          lines: const [
-            TerminalLineData(
-              command: 'N139',
-              params: 'G00 Z15.000 F60000',
-            ),
-            TerminalLineData(
-              command: 'N140',
-              params: 'G00 X720.00 Y1180.00',
-            ),
-            TerminalLineData(
-              command: 'N141',
-              params: 'G01 Z-0.120 F1200 M08',
-            ),
-            TerminalLineData(
-              command: 'N142',
-              params: 'G01 X742.4 Y1180.0 F42500',
-              comment: '[EXEC]',
-              commandColor: AppPalette.primaryContainer,
-            ),
-            TerminalLineData(
-              command: 'N143',
-              params: 'G01 X1180.00 Y1180.00 F42500',
-            ),
-            TerminalLineData(
-              command: 'N144',
-              params: 'G00 Z15.000',
-            ),
-            TerminalLineData(
-              command: 'N145',
-              params: 'G00 X1180.00 Y0.00',
-            ),
-            TerminalLineData(
-              command: 'N146',
-              params: 'M09',
-              comment: '(COOLANT VAC STOP)',
-            ),
-          ],
-        ),
+        if (state.activeSheet != null) ...[
+          _GcodePlaybackBar(state: state),
+          const SizedBox(height: 8),
+          TerminalBlock(
+            header: l10n.gcodeBufferTitle,
+            statusLabel:
+                '${state.activeGcodeLines.length} LINES • ${l10n.dncBaudLabel}',
+            lines: state.activeGcodeLines.isEmpty
+                ? const [
+                    TerminalLineData(
+                      command: 'IDLE',
+                      params: 'No G-code generated for this sheet',
+                    ),
+                  ]
+                : [
+                    for (var i = 0; i < state.activeGcodeLines.length; i++)
+                      TerminalLineData(
+                        command: state.activeGcodeLines[i].command,
+                        params: state.activeGcodeLines[i].params,
+                        comment: i == state.gcodeLineIndex
+                            ? '[EXEC]'
+                            : state.activeGcodeLines[i].comment,
+                        commandColor: i == state.gcodeLineIndex
+                            ? AppPalette.primaryContainer
+                            : null,
+                        isActive: i == state.gcodeLineIndex,
+                      ),
+                  ],
+          ),
+        ] else
+          TerminalBlock(
+            header: l10n.gcodeBufferTitle,
+            statusLabel: l10n.dncBaudLabel,
+            lines: const [
+              TerminalLineData(
+                command: 'N139',
+                params: 'G00 Z15.000 F60000',
+              ),
+              TerminalLineData(
+                command: 'N140',
+                params: 'G00 X720.00 Y1180.00',
+              ),
+              TerminalLineData(
+                command: 'N141',
+                params: 'G01 Z-0.120 F1200 M08',
+              ),
+              TerminalLineData(
+                command: 'N142',
+                params: 'G01 X742.4 Y1180.0 F42500',
+                comment: '[EXEC]',
+                commandColor: AppPalette.primaryContainer,
+                isActive: true,
+              ),
+              TerminalLineData(
+                command: 'N143',
+                params: 'G01 X1180.00 Y1180.00 F42500',
+              ),
+              TerminalLineData(
+                command: 'N144',
+                params: 'G00 Z15.000',
+              ),
+              TerminalLineData(
+                command: 'N145',
+                params: 'G00 X1180.00 Y0.00',
+              ),
+              TerminalLineData(
+                command: 'N146',
+                params: 'M09',
+                comment: '(COOLANT VAC STOP)',
+              ),
+            ],
+          ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.only(top: 8),
@@ -519,6 +553,82 @@ class _SmallActionBtn extends StatelessWidget {
   }
 }
 
+class _GcodePlaybackBar extends StatelessWidget {
+  const _GcodePlaybackBar({required this.state});
+  final WorkbenchState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<WorkbenchBloc>();
+    final type = context.type;
+    final radii = context.radii;
+    final lines = state.activeGcodeLines;
+    final total = lines.length;
+    final current = total == 0 ? 0 : (state.gcodeLineIndex + 1).clamp(1, total);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppPalette.chromeCard,
+        borderRadius: radii.lgBorder,
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            icon: const Icon(Icons.skip_previous, size: 16),
+            color: AppPalette.onSurface,
+            onPressed: total > 0 && state.gcodeLineIndex > 0
+                ? () => bloc.add(GcodeLineSelected(state.gcodeLineIndex - 1))
+                : null,
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            icon: Icon(
+              state.isGcodePlaying ? Icons.pause : Icons.play_arrow,
+              size: 16,
+            ),
+            color: AppPalette.primaryContainer,
+            onPressed: total > 0
+                ? () => bloc.add(const GcodePlaybackToggled())
+                : null,
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            icon: const Icon(Icons.skip_next, size: 16),
+            color: AppPalette.onSurface,
+            onPressed: total > 0 && state.gcodeLineIndex < total - 1
+                ? () => bloc.add(GcodeLineSelected(state.gcodeLineIndex + 1))
+                : null,
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            icon: const Icon(Icons.replay, size: 15),
+            color: AppPalette.outline,
+            onPressed: total > 0
+                ? () => bloc.add(const GcodePlaybackReset())
+                : null,
+          ),
+          const Spacer(),
+          Text(
+            'LINE $current / $total',
+            style: type.mono10Bold.copyWith(color: AppPalette.primaryContainer),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CutTreeTab extends StatelessWidget {
   const _CutTreeTab({required this.state});
   final WorkbenchState state;
@@ -528,6 +638,184 @@ class _CutTreeTab extends StatelessWidget {
     final bloc = context.read<WorkbenchBloc>();
     final l10n = AppLocalizations.of(context);
     final type = context.type;
+    final sheet = state.activeSheet;
+
+    if (sheet != null) {
+      final s1Cuts = sheet.orderedCutLines
+          .where((c) => c.stage == CutStage.stage1VerticalRip)
+          .toList();
+      final s2Cuts = sheet.orderedCutLines
+          .where((c) => c.stage == CutStage.stage2HorizontalCrosscut)
+          .toList();
+      final s3Cuts = sheet.orderedCutLines
+          .where((c) => c.stage == CutStage.stage3VerticalSubcut)
+          .toList();
+      final s4Cuts = sheet.orderedCutLines
+          .where((c) => c.stage == CutStage.stage4HorizontalTrim)
+          .toList();
+
+      String coordFor(List<CutLineModel> cuts, String axis) {
+        if (cuts.isEmpty) return 'None';
+        if (cuts.length == 1) {
+          final v = axis == 'X' ? cuts.first.x1Mm : cuts.first.y1Mm;
+          return '$axis = ${v.toStringAsFixed(0)} mm';
+        }
+        return '${cuts.length} cuts';
+      }
+
+      final activeCount = state.visibleCutCount;
+      final totalCuts = sheet.orderedCutLines.length;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 8),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppPalette.glassStroke)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.account_tree,
+                  size: 15,
+                  color: AppPalette.primaryContainer,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    state.isCutPlaying
+                        ? 'Playing Cut $activeCount / $totalCuts'
+                        : l10n.cutTreeActiveStage,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.mono11Bold.copyWith(color: AppPalette.onSurface),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => bloc.add(const CutPlaybackToggled()),
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.surfaceContainer,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: AppPalette.a(AppPalette.primaryContainer, 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            state.isCutPlaying ? Icons.pause : Icons.play_circle_outline,
+                            size: 12,
+                            color: AppPalette.primaryContainer,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            state.isCutPlaying ? 'Pause' : 'Play Cuts ($totalCuts)',
+                            style: type.mono10
+                                .copyWith(color: AppPalette.primaryContainer),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          _StageCard(
+            title: 'STAGE 1: Primary Rip Cut',
+            coord: coordFor(s1Cuts, 'X'),
+            description:
+                'Through-cut vertical rip across ${sheet.guillotineTree.length} strip(s) separating ${sheet.reusableOffcuts.length} offcut(s) and primary nest.',
+            meta:
+                'Kerf: ${state.activeKerfWidth.toStringAsFixed(3)}mm • ${s1Cuts.length} vertical rip(s)',
+            statusLabel: state.visibleCutCount > 0 &&
+                    state.cutStageFilter == CutStage.stage1VerticalRip
+                ? 'ACTIVE CUT'
+                : (s1Cuts.isNotEmpty ? 'READY' : 'NONE'),
+            accent: AppPalette.statusWarning,
+            isHighlighted: state.visibleCutCount > 0 &&
+                state.cutStageFilter == CutStage.stage1VerticalRip,
+            onTap: s1Cuts.isNotEmpty
+                ? () => bloc.add(
+                      const StageCutsPlayRequested(CutStage.stage1VerticalRip),
+                    )
+                : null,
+          ),
+          const SizedBox(height: 10),
+          _StageCard(
+            title: 'STAGE 2: Horizontal Crosscut',
+            coord: coordFor(s2Cuts, 'Y'),
+            description:
+                'Full horizontal score bisecting ${sheet.placedParts.length} nested pane(s) into orthogonal blocks.',
+            meta: 'Pressure: 3,850 PSI • ${s2Cuts.length} horizontal cut(s)',
+            statusLabel: state.visibleCutCount > 0 &&
+                    state.cutStageFilter == CutStage.stage2HorizontalCrosscut
+                ? 'ACTIVE CUT'
+                : (s2Cuts.isNotEmpty ? 'READY' : 'NONE'),
+            accent: AppPalette.primaryContainer,
+            isHighlighted: state.visibleCutCount > 0 &&
+                state.cutStageFilter == CutStage.stage2HorizontalCrosscut,
+            onTap: s2Cuts.isNotEmpty
+                ? () => bloc.add(
+                      const StageCutsPlayRequested(
+                        CutStage.stage2HorizontalCrosscut,
+                      ),
+                    )
+                : null,
+          ),
+          const SizedBox(height: 10),
+          _StageCard(
+            title: 'STAGE 3: Vertical Subcut',
+            coord: coordFor(s3Cuts, 'X'),
+            description:
+                'Perpendicular vertical bisect separating individual pane units in active blocks.',
+            meta: 'Sheet #${sheet.sequenceNum} • ${s3Cuts.length} vertical subcut(s)',
+            statusLabel: state.visibleCutCount > 0 &&
+                    state.cutStageFilter == CutStage.stage3VerticalSubcut
+                ? 'ACTIVE CUT'
+                : (s3Cuts.isNotEmpty ? 'READY' : 'NONE'),
+            accent: AppPalette.statusAvailable,
+            isHighlighted: state.visibleCutCount > 0 &&
+                state.cutStageFilter == CutStage.stage3VerticalSubcut,
+            onTap: s3Cuts.isNotEmpty
+                ? () => bloc.add(
+                      const StageCutsPlayRequested(CutStage.stage3VerticalSubcut),
+                    )
+                : null,
+          ),
+          const SizedBox(height: 10),
+          _StageCard(
+            title: 'STAGE 4: Perimeter Trim & Breakout',
+            coord: s4Cuts.isEmpty ? 'Border / Cullet' : coordFor(s4Cuts, 'Y'),
+            description:
+                'Residual border break trims routed to cullet salvage (${(100 - sheet.utilizationPct).toStringAsFixed(1)}% scrap).',
+            meta: 'Auto Snap Bar Discharge • ${s4Cuts.length} trim(s)',
+            statusLabel: state.visibleCutCount > 0 &&
+                    state.cutStageFilter == CutStage.stage4HorizontalTrim
+                ? 'ACTIVE CUT'
+                : (s4Cuts.isNotEmpty ? 'READY' : 'QUEUED / NEXT STAGE'),
+            accent: AppPalette.primary,
+            isHighlighted: state.visibleCutCount > 0 &&
+                state.cutStageFilter == CutStage.stage4HorizontalTrim,
+            onTap: s4Cuts.isNotEmpty
+                ? () => bloc.add(
+                      const StageCutsPlayRequested(CutStage.stage4HorizontalTrim),
+                    )
+                : null,
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -635,6 +923,7 @@ class _StageCard extends StatelessWidget {
     required this.statusLabel,
     required this.accent,
     this.isHighlighted = false,
+    this.onTap,
   });
 
   final String title;
@@ -644,13 +933,18 @@ class _StageCard extends StatelessWidget {
   final String statusLabel;
   final Color accent;
   final bool isHighlighted;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = context.type;
     final radii = context.radii;
 
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      child: MouseRegion(
+        cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+        child: Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppPalette.chromeCard,
@@ -721,6 +1015,8 @@ class _StageCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
+    ),
     );
   }
 }
@@ -734,6 +1030,78 @@ class _PanesTab extends StatelessWidget {
     final bloc = context.read<WorkbenchBloc>();
     final l10n = AppLocalizations.of(context);
     final type = context.type;
+    final sheet = state.activeSheet;
+
+    if (sheet != null) {
+      final totalAreaM2 = sheet.placedParts.fold<double>(
+        0.0,
+        (sum, p) => sum + (p.widthMm * p.heightMm) / 1000000.0,
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 6),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppPalette.glassStroke)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${sheet.placedParts.length} PARTS • ${sheet.reusableOffcuts.length} OFFCUTS',
+                  style: type.sans12.copyWith(color: AppPalette.outline),
+                ),
+                Text(
+                  '${totalAreaM2.toStringAsFixed(2)} m²',
+                  style: type.mono10.copyWith(color: AppPalette.primaryContainer),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final part in sheet.placedParts) ...[
+            _PaneRowCard(
+              title:
+                  '${part.partId} (${part.widthMm.toStringAsFixed(0)}×${part.heightMm.toStringAsFixed(0)})${part.rotated ? ' [90°]' : ''}',
+              subtitle:
+                  '(${part.xMm.toStringAsFixed(0)}, ${part.yMm.toStringAsFixed(0)}) mm • S${part.stage1StripIdx + 1}→B${part.stage2BlockIdx + 1}',
+              accent: state.selectedPane == part.partId
+                  ? AppPalette.primaryContainer
+                  : AppPalette.statusAvailable,
+              selected: state.selectedPane == part.partId,
+              trailing: const Icon(
+                Icons.check_circle,
+                size: 16,
+                color: AppPalette.statusAvailable,
+              ),
+              onTap: () {
+                bloc.add(const OffcutSelected(null));
+                bloc.add(PaneSelected(part.partId));
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+          for (var i = 0; i < sheet.reusableOffcuts.length; i++) ...[
+            _PaneRowCard(
+              title:
+                  'OFFCUT #${i + 1} (${sheet.reusableOffcuts[i].widthMm.toStringAsFixed(0)}×${sheet.reusableOffcuts[i].heightMm.toStringAsFixed(0)})',
+              subtitle:
+                  '${sheet.reusableOffcuts[i].areaM2.toStringAsFixed(3)} m² • (${sheet.reusableOffcuts[i].xMm.toStringAsFixed(0)}, ${sheet.reusableOffcuts[i].yMm.toStringAsFixed(0)}) mm',
+              accent: AppPalette.statusAvailable,
+              selected: state.selectedOffcut == sheet.reusableOffcuts[i],
+              trailing: const Icon(
+                Icons.inventory_2_outlined,
+                size: 16,
+                color: AppPalette.statusAvailable,
+              ),
+              onTap: () => bloc.add(OffcutSelected(sheet.reusableOffcuts[i])),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

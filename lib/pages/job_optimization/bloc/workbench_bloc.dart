@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/models/optimization_models.dart';
 import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
@@ -93,9 +94,22 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     on<JobReserveRequested>(_onJobReserveRequested);
     on<JobReleaseRequested>(_onJobReleaseRequested);
     on<JobCancelRequested>(_onJobCancelRequested);
-    on<SheetTabSelected>(
-      (e, emit) => emit(state.copyWith(activeSheetIndex: e.index)),
-    );
+    on<SheetTabSelected>(_onSheetTabSelected);
+
+    on<CutPlaybackToggled>(_onCutPlaybackToggled);
+    on<CutPlaybackTicked>(_onCutPlaybackTicked);
+    on<CutStepChanged>(_onCutStepChanged);
+    on<CutStageFilterChanged>(_onCutStageFilterChanged);
+    on<GuillotineHierarchyHighlighted>(_onGuillotineHierarchyHighlighted);
+    on<OffcutSelected>(_onOffcutSelected);
+
+    on<GcodePlaybackToggled>(_onGcodePlaybackToggled);
+    on<GcodePlaybackTicked>(_onGcodePlaybackTicked);
+    on<GcodeLineSelected>(_onGcodeLineSelected);
+    on<GcodePlaybackReset>(_onGcodePlaybackReset);
+    on<CanvasBackgroundTapped>(_onCanvasBackgroundTapped);
+    on<StageCutsPlayRequested>(_onStageCutsPlayRequested);
+
     if (initialJobId != null && cuttingApi != null) {
       add(JobLoadRequested(initialJobId));
     }
@@ -103,6 +117,8 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
 
   final CuttingShopfloorApiService? _cuttingApi;
   Timer? _solverTimer;
+  Timer? _cutPlaybackTimer;
+  Timer? _gcodePlaybackTimer;
 
   // ── setActiveTool ─────────────────────────────────────────────────────────
   void _setActiveTool(ToolSelected e, Emitter<WorkbenchState> emit) {
@@ -288,6 +304,8 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
       state.copyWith(
         tapeP1: const TapePoint(mmX: 0, mmY: 0),
         tapeP2: const TapePoint(mmX: 0, mmY: 0),
+        measureClickCount: 0,
+        tapeVisible: false,
       ),
     );
   }
@@ -297,6 +315,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
       state.copyWith(
         tapeP1: const TapePoint(mmX: 1180.0, mmY: 1480.0),
         tapeP2: const TapePoint(mmX: 2000.0, mmY: 1800.0),
+        tapeVisible: true,
       ),
     );
   }
@@ -355,6 +374,7 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     OptimizationStarted e,
     Emitter<WorkbenchState> emit,
   ) {
+    if (state.isJobCompleted) return;
     _solverTimer?.cancel();
     emit(
       state.copyWith(
@@ -434,10 +454,15 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
   ) async {
     final api = _cuttingApi;
     if (api == null) return;
+    _stopCutPlayback();
+    _stopGcodePlayback();
     emit(state.copyWith(isApiBusy: true));
     try {
       final resp = await api.getCuttingJobById(e.jobId);
       final data = resp.data;
+      final parsedLayouts = data.layouts
+          .map((l) => SheetPlanModel.fromJson(l.toJson()))
+          .toList();
       emit(state.copyWith(
         isApiBusy: false,
         jobDetail: {
@@ -460,6 +485,16 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
           'completed_at': data.completedAt,
         },
         jobStatus: data.status,
+        layouts: parsedLayouts,
+        activeSheetIndex: 0,
+        visibleCutCount: 0,
+        isCutPlaying: false,
+        gcodeLineIndex: 0,
+        isGcodePlaying: false,
+        clearSelectedPane: parsedLayouts.isNotEmpty,
+        clearSelectedOffcut: true,
+        clearHighlightedStrip: true,
+        clearHighlightedBlock: true,
       ));
     } catch (err) {
       emit(state.copyWith(
@@ -477,18 +512,33 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     JobOptimizeRequested e,
     Emitter<WorkbenchState> emit,
   ) async {
+    if (state.isJobCompleted) return;
     final api = _cuttingApi;
     if (api == null) return;
+    _stopCutPlayback();
+    _stopGcodePlayback();
     emit(state.copyWith(isApiBusy: true));
     try {
       final resp = await api.optimizeCuttingJob(
         e.jobId,
         OptimizeJobRequest(mode: e.mode),
       );
+      final parsedLayouts = resp.data.layouts
+          .map((l) => SheetPlanModel.fromJson(l.toJson()))
+          .toList();
       emit(state.copyWith(
         isApiBusy: false,
         optimizeResult: resp.data,
+        layouts: parsedLayouts,
         activeSheetIndex: 0,
+        visibleCutCount: 0,
+        isCutPlaying: false,
+        gcodeLineIndex: 0,
+        isGcodePlaying: false,
+        clearSelectedPane: parsedLayouts.isNotEmpty,
+        clearSelectedOffcut: true,
+        clearHighlightedStrip: true,
+        clearHighlightedBlock: true,
         feedback: const WorkbenchFeedback(
           severity: AppSnackSeverity.success,
           code: 'optimization_complete',
@@ -633,9 +683,230 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
     }
   }
 
+  void _onSheetTabSelected(
+    SheetTabSelected e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    if (e.index < 0 || e.index >= state.layouts.length) return;
+    _stopCutPlayback();
+    _stopGcodePlayback();
+    emit(state.copyWith(
+      activeSheetIndex: e.index,
+      visibleCutCount: 0,
+      isCutPlaying: false,
+      gcodeLineIndex: 0,
+      isGcodePlaying: false,
+      clearSelectedPane: true,
+      clearSelectedOffcut: true,
+      clearHighlightedStrip: true,
+      clearHighlightedBlock: true,
+    ));
+  }
+
+  void _stopCutPlayback() {
+    _cutPlaybackTimer?.cancel();
+    _cutPlaybackTimer = null;
+  }
+
+  void _stopGcodePlayback() {
+    _gcodePlaybackTimer?.cancel();
+    _gcodePlaybackTimer = null;
+  }
+
+  void _onCutPlaybackToggled(
+    CutPlaybackToggled e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final sheet = state.activeSheet;
+    if (sheet == null) return;
+    final totalCuts = sheet.orderedCutLines.length;
+    if (totalCuts == 0) return;
+
+    if (state.isCutPlaying) {
+      _stopCutPlayback();
+      emit(state.copyWith(isCutPlaying: false));
+      return;
+    }
+
+    final startCount =
+        (state.visibleCutCount <= 0 || state.visibleCutCount >= totalCuts)
+            ? 1
+            : state.visibleCutCount;
+    emit(state.copyWith(isCutPlaying: true, visibleCutCount: startCount));
+    _cutPlaybackTimer = Timer.periodic(const Duration(milliseconds: 650), (_) {
+      add(const CutPlaybackTicked());
+    });
+  }
+
+  void _onCutPlaybackTicked(
+    CutPlaybackTicked e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final sheet = state.activeSheet;
+    if (sheet == null || !state.isCutPlaying) {
+      _stopCutPlayback();
+      return;
+    }
+    final total = sheet.orderedCutLines.length;
+    if (state.visibleCutCount >= total) {
+      _stopCutPlayback();
+      emit(state.copyWith(isCutPlaying: false, visibleCutCount: 0));
+    } else {
+      emit(state.copyWith(visibleCutCount: state.visibleCutCount + 1));
+    }
+  }
+
+  void _onCutStepChanged(
+    CutStepChanged e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final sheet = state.activeSheet;
+    if (sheet == null) return;
+    _stopCutPlayback();
+    final clamped = e.count.clamp(0, sheet.orderedCutLines.length);
+    emit(state.copyWith(visibleCutCount: clamped, isCutPlaying: false));
+  }
+
+  void _onCutStageFilterChanged(
+    CutStageFilterChanged e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    emit(state.copyWith(
+      cutStageFilter: e.stage,
+      clearCutStageFilter: e.stage == null,
+    ));
+  }
+
+  void _onGuillotineHierarchyHighlighted(
+    GuillotineHierarchyHighlighted e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    emit(state.copyWith(
+      highlightedStripIdx: e.stripIdx,
+      clearHighlightedStrip: e.stripIdx == null,
+      highlightedBlockIdx: e.blockIdx,
+      clearHighlightedBlock: e.blockIdx == null,
+    ));
+  }
+
+  void _onOffcutSelected(
+    OffcutSelected e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    emit(state.copyWith(
+      selectedOffcut: e.offcut,
+      clearSelectedOffcut: e.offcut == null,
+      clearSelectedPane: e.offcut != null,
+    ));
+  }
+
+  void _onGcodePlaybackToggled(
+    GcodePlaybackToggled e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final lines = state.activeGcodeLines;
+    if (lines.isEmpty) return;
+
+    if (state.isGcodePlaying) {
+      _stopGcodePlayback();
+      emit(state.copyWith(isGcodePlaying: false));
+      return;
+    }
+
+    final startIdx = state.gcodeLineIndex >= lines.length - 1 ? 0 : state.gcodeLineIndex;
+    emit(state.copyWith(isGcodePlaying: true, gcodeLineIndex: startIdx));
+    _gcodePlaybackTimer = Timer.periodic(const Duration(milliseconds: 850), (_) {
+      add(const GcodePlaybackTicked());
+    });
+  }
+
+  void _onGcodePlaybackTicked(
+    GcodePlaybackTicked e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final lines = state.activeGcodeLines;
+    if (lines.isEmpty || !state.isGcodePlaying) {
+      _stopGcodePlayback();
+      return;
+    }
+    if (state.gcodeLineIndex >= lines.length - 1) {
+      _stopGcodePlayback();
+      emit(state.copyWith(isGcodePlaying: false));
+    } else {
+      emit(state.copyWith(gcodeLineIndex: state.gcodeLineIndex + 1));
+    }
+  }
+
+  void _onGcodeLineSelected(
+    GcodeLineSelected e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final lines = state.activeGcodeLines;
+    if (lines.isEmpty) return;
+    _stopGcodePlayback();
+    final clamped = e.index.clamp(0, lines.length - 1);
+    emit(state.copyWith(gcodeLineIndex: clamped, isGcodePlaying: false));
+  }
+
+  void _onGcodePlaybackReset(
+    GcodePlaybackReset e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    _stopGcodePlayback();
+    emit(state.copyWith(gcodeLineIndex: 0, isGcodePlaying: false));
+  }
+
+  void _onCanvasBackgroundTapped(
+    CanvasBackgroundTapped e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    _stopCutPlayback();
+    emit(state.copyWith(
+      clearSelectedPane: true,
+      clearSelectedOffcut: true,
+      clearHighlightedStrip: true,
+      clearHighlightedBlock: true,
+      isCutPlaying: false,
+      visibleCutCount: 0,
+      inspectorTab: InspectorTabs.telemetry,
+    ));
+  }
+
+  void _onStageCutsPlayRequested(
+    StageCutsPlayRequested e,
+    Emitter<WorkbenchState> emit,
+  ) {
+    final sheet = state.activeSheet;
+    if (sheet == null) {
+      emit(state.copyWith(guillotineStage: e.stage.order));
+      return;
+    }
+    if (state.cutStageFilter == e.stage && state.visibleCutCount > 0) {
+      _stopCutPlayback();
+      emit(state.copyWith(
+        isCutPlaying: false,
+        visibleCutCount: 0,
+        guillotineStage: 0,
+        clearCutStageFilter: true,
+      ));
+      return;
+    }
+    _stopCutPlayback();
+    final total = sheet.orderedCutLines.length;
+    if (total == 0) return;
+    emit(state.copyWith(
+      cutStageFilter: e.stage,
+      guillotineStage: e.stage.order,
+      visibleCutCount: total,
+      isCutPlaying: true,
+    ));
+  }
+
   @override
   Future<void> close() {
     _solverTimer?.cancel();
+    _cutPlaybackTimer?.cancel();
+    _gcodePlaybackTimer?.cancel();
     return super.close();
   }
 }

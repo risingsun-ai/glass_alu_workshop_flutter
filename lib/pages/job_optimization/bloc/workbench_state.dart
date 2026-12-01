@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart'
     show OptimizeJobResponse;
+import 'package:glass_alu_workshop_flutter/models/optimization_models.dart';
+import 'package:glass_alu_workshop_flutter/pages/job_optimization/gcode_parser.dart';
 import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
@@ -71,8 +73,8 @@ class WorkbenchState extends Equatable {
     this.cadScale = 0.68,
     this.cadPanX = 10,
     this.cadPanY = -20,
-    // tools & toggles (source: flags true → badges now show ON)
-    this.activeTool = CadTool.measure,
+    // tools & toggles (default Select tool)
+    this.activeTool = CadTool.select,
     this.snapEnabled = true,
     this.orthoEnabled = true,
     this.kerfBandVisible = true,
@@ -87,7 +89,7 @@ class WorkbenchState extends Equatable {
     this.inspectorTab = InspectorTabs.telemetry,
     this.layersMenuOpen = false,
     this.cmmDialogOpen = false,
-    this.tapeVisible = true,
+    this.tapeVisible = false,
     // layers
     this.layerSuction = true,
     this.layerTraverse = true,
@@ -96,9 +98,9 @@ class WorkbenchState extends Equatable {
     this.activeSubNavTab = SubNavTab.cadViewport,
     this.constitutiveMaterial =
         '6mm Clear Float (E=70 GPa, ν=0.22, ρ=2500 kg/m³)',
-    // tape
-    this.tapeP1 = const TapePoint(mmX: 1180.0, mmY: 1480.0),
-    this.tapeP2 = const TapePoint(mmX: 2000.0, mmY: 1800.0),
+    // tape (empty until an actual measurement is started)
+    this.tapeP1 = const TapePoint(mmX: 0.0, mmY: 0.0),
+    this.tapeP2 = const TapePoint(mmX: 0.0, mmY: 0.0),
     this.measureClickCount = 0,
     // callouts
     this.callouts = const [],
@@ -125,6 +127,16 @@ class WorkbenchState extends Equatable {
     this.cancelConflictMessage,
     this.activeSheetIndex = 0,
     this.isApiBusy = false,
+    // Live layouts & playback
+    this.layouts = const [],
+    this.visibleCutCount = 0,
+    this.isCutPlaying = false,
+    this.cutStageFilter,
+    this.highlightedStripIdx,
+    this.highlightedBlockIdx,
+    this.selectedOffcut,
+    this.gcodeLineIndex = 0,
+    this.isGcodePlaying = false,
   });
 
   // ── Viewport transform ────────────────────────────────────────────────────
@@ -195,6 +207,33 @@ class WorkbenchState extends Equatable {
   final String? cancelConflictMessage;
   final int activeSheetIndex;
   final bool isApiBusy;
+
+  // ── Live Layouts & Replayable Playback ────────────────────────────────────
+  final List<SheetPlanModel> layouts;
+  final int visibleCutCount;
+  final bool isCutPlaying;
+  final CutStage? cutStageFilter;
+  final int? highlightedStripIdx;
+  final int? highlightedBlockIdx;
+  final ReusableOffcutModel? selectedOffcut;
+  final int gcodeLineIndex;
+  final bool isGcodePlaying;
+
+  /// Active sheet plan for [activeSheetIndex], or null in offline demo mode.
+  SheetPlanModel? get activeSheet =>
+      (activeSheetIndex >= 0 && activeSheetIndex < layouts.length)
+          ? layouts[activeSheetIndex]
+          : null;
+
+  /// Whether the loaded job is already completed (disables re-optimization).
+  bool get isJobCompleted => jobStatus.toUpperCase() == 'COMPLETED';
+
+  /// Whether optimization actions are permitted.
+  bool get canOptimize => !isJobCompleted && !isApiBusy;
+
+  /// Parsed G-code lines for the active sheet, if any.
+  List<ParsedGcodeLine> get activeGcodeLines =>
+      activeSheet != null ? parseCncGcode(activeSheet!.cncGcode) : const [];
 
   // ── Derived getters (mirroring JS DOM text sync) ─────────────────────────
 
@@ -307,6 +346,20 @@ class WorkbenchState extends Equatable {
     bool clearCancelConflict = false,
     int? activeSheetIndex,
     bool? isApiBusy,
+    List<SheetPlanModel>? layouts,
+    int? visibleCutCount,
+    bool? isCutPlaying,
+    CutStage? cutStageFilter,
+    bool clearCutStageFilter = false,
+    int? highlightedStripIdx,
+    bool clearHighlightedStrip = false,
+    int? highlightedBlockIdx,
+    bool clearHighlightedBlock = false,
+    ReusableOffcutModel? selectedOffcut,
+    bool clearSelectedOffcut = false,
+    bool clearSelectedPane = false,
+    int? gcodeLineIndex,
+    bool? isGcodePlaying,
   }) {
     return WorkbenchState(
       cadScale: cadScale ?? this.cadScale,
@@ -337,7 +390,7 @@ class WorkbenchState extends Equatable {
       measureClickCount: measureClickCount ?? this.measureClickCount,
       callouts: callouts ?? this.callouts,
       calloutIndex: calloutIndex ?? this.calloutIndex,
-      selectedPane: selectedPane ?? this.selectedPane,
+      selectedPane: clearSelectedPane ? '' : (selectedPane ?? this.selectedPane),
       hudMmX: hudMmX ?? this.hudMmX,
       hudMmY: hudMmY ?? this.hudMmY,
       crosshairVisible: crosshairVisible ?? this.crosshairVisible,
@@ -356,6 +409,23 @@ class WorkbenchState extends Equatable {
           : (cancelConflictMessage ?? this.cancelConflictMessage),
       activeSheetIndex: activeSheetIndex ?? this.activeSheetIndex,
       isApiBusy: isApiBusy ?? this.isApiBusy,
+      layouts: layouts ?? this.layouts,
+      visibleCutCount: visibleCutCount ?? this.visibleCutCount,
+      isCutPlaying: isCutPlaying ?? this.isCutPlaying,
+      cutStageFilter: clearCutStageFilter
+          ? null
+          : (cutStageFilter ?? this.cutStageFilter),
+      highlightedStripIdx: clearHighlightedStrip
+          ? null
+          : (highlightedStripIdx ?? this.highlightedStripIdx),
+      highlightedBlockIdx: clearHighlightedBlock
+          ? null
+          : (highlightedBlockIdx ?? this.highlightedBlockIdx),
+      selectedOffcut: clearSelectedOffcut
+          ? null
+          : (selectedOffcut ?? this.selectedOffcut),
+      gcodeLineIndex: gcodeLineIndex ?? this.gcodeLineIndex,
+      isGcodePlaying: isGcodePlaying ?? this.isGcodePlaying,
     );
   }
 
@@ -406,5 +476,14 @@ class WorkbenchState extends Equatable {
     cancelConflictMessage,
     activeSheetIndex,
     isApiBusy,
+    layouts,
+    visibleCutCount,
+    isCutPlaying,
+    cutStageFilter,
+    highlightedStripIdx,
+    highlightedBlockIdx,
+    selectedOffcut,
+    gcodeLineIndex,
+    isGcodePlaying,
   ];
 }

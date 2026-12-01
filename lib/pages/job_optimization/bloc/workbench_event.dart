@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:glass_alu_workshop_flutter/models/optimization_models.dart';
 import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart' show CadMode;
 
 /// Which tool is armed in the left palette (JS `setActiveTool`).
@@ -338,4 +339,73 @@ class SheetTabSelected extends WorkbenchEvent {
   final int index;
   @override
   List<Object?> get props => [index];
+}
+
+// ── Replayable Guillotine Cut Stages & G-Code Playback ──────────────────────
+
+class CutPlaybackToggled extends WorkbenchEvent {
+  const CutPlaybackToggled();
+}
+
+class CutPlaybackTicked extends WorkbenchEvent {
+  const CutPlaybackTicked();
+}
+
+class CutStepChanged extends WorkbenchEvent {
+  const CutStepChanged(this.count);
+  final int count;
+  @override
+  List<Object?> get props => [count];
+}
+
+class CutStageFilterChanged extends WorkbenchEvent {
+  const CutStageFilterChanged(this.stage);
+  final CutStage? stage;
+  @override
+  List<Object?> get props => [stage];
+}
+
+class GuillotineHierarchyHighlighted extends WorkbenchEvent {
+  const GuillotineHierarchyHighlighted({this.stripIdx, this.blockIdx});
+  final int? stripIdx;
+  final int? blockIdx;
+  @override
+  List<Object?> get props => [stripIdx, blockIdx];
+}
+
+class OffcutSelected extends WorkbenchEvent {
+  const OffcutSelected(this.offcut);
+  final ReusableOffcutModel? offcut;
+  @override
+  List<Object?> get props => [offcut];
+}
+
+class GcodePlaybackToggled extends WorkbenchEvent {
+  const GcodePlaybackToggled();
+}
+
+class GcodePlaybackTicked extends WorkbenchEvent {
+  const GcodePlaybackTicked();
+}
+
+class GcodeLineSelected extends WorkbenchEvent {
+  const GcodeLineSelected(this.index);
+  final int index;
+  @override
+  List<Object?> get props => [index];
+}
+
+class GcodePlaybackReset extends WorkbenchEvent {
+  const GcodePlaybackReset();
+}
+
+class CanvasBackgroundTapped extends WorkbenchEvent {
+  const CanvasBackgroundTapped();
+}
+
+class StageCutsPlayRequested extends WorkbenchEvent {
+  const StageCutsPlayRequested(this.stage);
+  final CutStage stage;
+  @override
+  List<Object?> get props => [stage];
 }

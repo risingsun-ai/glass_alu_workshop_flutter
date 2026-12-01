@@ -569,6 +569,7 @@ class _OptimizationWorkbenchViewState
                     children: [
                       const _TopAppBar(),
                       const _SecondarySubHeader(),
+                      const _SheetSelectorBar(),
                       Expanded(
                         child: _CockpitBody(
                           sizeClass: sizeClass,
@@ -611,6 +612,18 @@ class _TopAppBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (Navigator.of(context).canPop()) ...[
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              color: AppPalette.primaryContainer,
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            const SizedBox(width: 6),
+          ],
           // Brand Logo & Title
           Container(
             width: 28,
@@ -689,10 +702,17 @@ class _TopAppBar extends StatelessWidget {
                               const GuillotineStageCycled(),
                             ),
                           ),
-                          NavTabButton(
-                            label: l10n.navOptimize,
-                            active: true,
-                            onTap: () => bloc.add(const OptimizationStarted()),
+                          BlocBuilder<WorkbenchBloc, WorkbenchState>(
+                            buildWhen: (p, c) =>
+                                p.jobStatus != c.jobStatus ||
+                                p.isApiBusy != c.isApiBusy,
+                            builder: (context, s) => NavTabButton(
+                              label: l10n.navOptimize,
+                              active: true,
+                              onTap: s.canOptimize
+                                  ? () => bloc.add(const OptimizationStarted())
+                                  : () {},
+                            ),
                           ),
                           NavTabButton(
                             label: l10n.navExport,
@@ -704,6 +724,93 @@ class _TopAppBar extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (!context.isPhone)
+                  BlocBuilder<WorkbenchBloc, WorkbenchState>(
+                    buildWhen: (p, c) =>
+                        p.jobDetail != c.jobDetail ||
+                        p.optimizeResult != c.optimizeResult ||
+                        p.jobId != c.jobId,
+                    builder: (context, s) {
+                      final detail = s.jobDetail;
+                      final opt = s.optimizeResult;
+                      if (detail == null && opt == null) {
+                        return const SizedBox.shrink();
+                      }
+                      final jobNum =
+                          (detail?['job_number'] as String?)?.isNotEmpty == true
+                              ? detail!['job_number'] as String
+                              : (s.jobId ?? 'JOB');
+                      final utilPct = opt?.overallUtilizationPct ??
+                          (detail?['overall_utilization_pct'] as num?)
+                              ?.toDouble() ??
+                          0.0;
+                      final cost = opt?.totalSheetCost ??
+                          (detail?['total_sheet_cost'] as num?)?.toDouble() ??
+                          0.0;
+                      final offcutsM2 = opt?.totalReusableAreaM2 ??
+                          (detail?['total_reusable_area_m2'] as num?)
+                              ?.toDouble() ??
+                          0.0;
+                      return Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.chromeCard,
+                                borderRadius: radii.lgBorder,
+                                border: Border.all(
+                                  color: AppPalette.a(
+                                    AppPalette.primaryContainer,
+                                    0.35,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    jobNum,
+                                    style: type.mono11Bold.copyWith(
+                                      color: AppPalette.primaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Yield: ${utilPct.toStringAsFixed(2)}%',
+                                    style: type.mono10Bold.copyWith(
+                                      color: AppPalette.statusAvailable,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Cost: \$${cost.toStringAsFixed(2)}',
+                                    style: type.mono10Bold.copyWith(
+                                      color: AppPalette.statusWarning,
+                                    ),
+                                  ),
+                                  if (context.isDesktop) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Offcuts: ${offcutsM2.toStringAsFixed(2)} m²',
+                                      style: type.mono10Bold.copyWith(
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
@@ -734,17 +841,31 @@ class _TopAppBar extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
-          NeonButton(
-            label: context.isPhone ? l10n.navOptimize : l10n.actionRunOptimization,
-            icon: Icons.play_arrow,
-            variant: NeonButtonVariant.primary,
-            onPressed: () {
-              bloc.add(const OptimizationStarted());
-              final jid = bloc.state.jobId;
-              if (jid != null) {
-                bloc.add(JobOptimizeRequested(jobId: jid));
-              }
-            },
+          BlocBuilder<WorkbenchBloc, WorkbenchState>(
+            buildWhen: (p, c) =>
+                p.jobStatus != c.jobStatus || p.isApiBusy != c.isApiBusy,
+            builder: (context, s) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (s.isJobCompleted) ...[
+                  const StatusBadge(
+                    label: 'COMPLETED',
+                    tone: StatusTone.available,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                NeonButton(
+                  label: context.isPhone
+                      ? l10n.navOptimize
+                      : l10n.actionRunOptimization,
+                  icon: Icons.play_arrow,
+                  variant: NeonButtonVariant.primary,
+                  onPressed: s.canOptimize
+                      ? () => bloc.add(const OptimizationStarted())
+                      : null,
+                ),
+              ],
+            ),
           ),
           BlocBuilder<WorkbenchBloc, WorkbenchState>(
             buildWhen: (p, c) =>
@@ -965,6 +1086,100 @@ class _SecondarySubHeader extends StatelessWidget {
                     l10n.viewportMetaLabel(state.scalePercent),
                     style: type.mono11
                         .copyWith(color: AppPalette.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetSelectorBar extends StatelessWidget {
+  const _SheetSelectorBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<WorkbenchBloc>().state;
+    if (state.layouts.isEmpty) return const SizedBox.shrink();
+    final bloc = context.read<WorkbenchBloc>();
+    final type = context.type;
+    final radii = context.radii;
+    final active = state.activeSheet;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppPalette.a(AppPalette.chromeSubheader, 0.85),
+        border: const Border(bottom: BorderSide(color: AppPalette.glassStroke)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < state.layouts.length; i++)
+                    _SubNavUnderlineTab(
+                      icon: Icons.layers_outlined,
+                      label:
+                          'SHEET: ${state.layouts[i].sheetSku} (${state.layouts[i].rawWidthMm.toStringAsFixed(0)} × ${state.layouts[i].rawHeightMm.toStringAsFixed(0)} mm)',
+                      active: i == state.activeSheetIndex,
+                      onTap: () => bloc.add(SheetTabSelected(i)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (active != null && !context.isPhone) ...[
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppPalette.chromeCard,
+                borderRadius: radii.lgBorder,
+                border: Border.all(
+                  color: AppPalette.a(AppPalette.primaryContainer, 0.30),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Yield: ${active.utilizationPct.toStringAsFixed(2)}%',
+                    style: type.mono10Bold.copyWith(
+                      color: AppPalette.statusAvailable,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '|',
+                      style: type.mono10.copyWith(color: AppPalette.outline),
+                    ),
+                  ),
+                  Text(
+                    'Cuts: ${active.orderedCutLines.length}',
+                    style: type.mono10Bold.copyWith(
+                      color: const Color(0xFFFF4D6D),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '|',
+                      style: type.mono10.copyWith(color: AppPalette.outline),
+                    ),
+                  ),
+                  Text(
+                    'Offcuts: ${active.reusableOffcuts.length}',
+                    style: type.mono10Bold.copyWith(
+                      color: AppPalette.primaryContainer,
+                    ),
                   ),
                 ],
               ),
