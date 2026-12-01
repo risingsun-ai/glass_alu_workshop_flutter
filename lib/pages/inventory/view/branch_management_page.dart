@@ -5,7 +5,6 @@ import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/branch_management_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
@@ -17,6 +16,8 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 
 /// Multi-Branch Topology & Stock Isolation Setup (`/inventory/branches`).
+/// Implements Stitch `02cbf83160e74e41a0139998c9b7a99f` KPI cards +
+/// `aeaddbeaa67a4d54a76aa720de60f516` filter bar & high-density matrix table.
 class BranchManagementPage extends StatelessWidget {
   const BranchManagementPage({super.key, required this.client});
   final GlassAluApiClient client;
@@ -30,8 +31,16 @@ class BranchManagementPage extends StatelessWidget {
   }
 }
 
-class _BranchManagementView extends StatelessWidget {
+class _BranchManagementView extends StatefulWidget {
   const _BranchManagementView();
+
+  @override
+  State<_BranchManagementView> createState() => _BranchManagementViewState();
+}
+
+class _BranchManagementViewState extends State<_BranchManagementView> {
+  String _statusFilter = 'ALL'; // ALL, ACTIVE, INACTIVE
+  String _search = '';
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +61,19 @@ class _BranchManagementView extends StatelessWidget {
         }
       },
       builder: (context, state) {
+        final total = state.branches.length;
         final activeCount = state.branches.where((b) => b.isActive).length;
+        final inactiveCount = total - activeCount;
+
+        final q = _search.trim().toLowerCase();
+        final items = state.branches.where((b) {
+          if (_statusFilter == 'ACTIVE' && !b.isActive) return false;
+          if (_statusFilter == 'INACTIVE' && b.isActive) return false;
+          if (q.isEmpty) return true;
+          return b.code.toLowerCase().contains(q) ||
+              b.name.toLowerCase().contains(q) ||
+              (b.address?.toLowerCase().contains(q) ?? false);
+        }).toList();
 
         return Padding(
           padding: EdgeInsets.all(context.isPhone ? 12 : 16),
@@ -81,109 +102,343 @@ class _BranchManagementView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
+
+              // Stitch `02cbf83160e74e41a0139998c9b7a99f` KPI Metric Cards
               VitreousKpiGrid(
                 items: [
                   VitreousKpiItem(
-                    label: 'Total Branches',
-                    value: '${state.branches.length}',
+                    label: 'Total Facility Nodes',
+                    value: '$total',
+                    unit: 'BRANCHES',
+                    progress: total > 0 ? 1.0 : 0.0,
                     icon: Icons.hub_outlined,
-                    accentColor: AppPalette.primaryContainer,
-                    footerLeft: 'Configured facility nodes',
+                    accentColor: AppPalette.primary,
+                    footerLeft: 'Fabrication plants & showrooms',
                     footerRight: 'ISOLATED',
                   ),
                   VitreousKpiItem(
-                    label: 'Active Plants & Showrooms',
+                    label: 'Active Nodes',
                     value: '$activeCount',
+                    unit: 'ONLINE',
+                    progress: total > 0 ? activeCount / total : 0.0,
                     icon: Icons.check_circle_outline,
                     accentColor: AppPalette.statusAvailable,
-                    footerLeft: 'Accepting stock & POs',
-                    footerRight: 'ONLINE',
+                    footerLeft: 'Accepting stock, POs & GRNs',
+                    footerRight: 'SYNCED',
+                  ),
+                  VitreousKpiItem(
+                    label: 'Deactivated Nodes',
+                    value: '$inactiveCount',
+                    unit: 'ARCHIVED',
+                    progress: total > 0 ? inactiveCount / total : 0.0,
+                    icon: Icons.block,
+                    accentColor: inactiveCount > 0
+                        ? AppPalette.statusOccupied
+                        : AppPalette.secondaryFixed,
+                    footerLeft: 'Immutable ledger preserved',
+                    footerRight: inactiveCount > 0 ? 'LOCKED' : '0 ARCHIVED',
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+
+              // Stitch `aeaddbeaa67a4d54a76aa720de60f516` Filter Bar
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppPalette.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppPalette.glassStroke),
+                ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.filter_alt_outlined,
+                              size: 16,
+                              color: AppPalette.primaryContainer,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'NODE STATUS:',
+                              style: type.mono11Bold.copyWith(
+                                color: AppPalette.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        ChipBadge(
+                          label: 'ALL ($total)',
+                          tone: StatusTone.cyan,
+                          selected: _statusFilter == 'ALL',
+                          onTap: () => setState(() => _statusFilter = 'ALL'),
+                        ),
+                        ChipBadge(
+                          label: 'ACTIVE ($activeCount)',
+                          tone: StatusTone.available,
+                          selected: _statusFilter == 'ACTIVE',
+                          onTap: () => setState(() => _statusFilter = 'ACTIVE'),
+                        ),
+                        ChipBadge(
+                          label: 'INACTIVE ($inactiveCount)',
+                          tone: StatusTone.occupied,
+                          selected: _statusFilter == 'INACTIVE',
+                          onTap: () =>
+                              setState(() => _statusFilter = 'INACTIVE'),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 260,
+                          child: TextField(
+                            onChanged: (v) => setState(() => _search = v),
+                            style: type.sans12.copyWith(
+                              color: AppPalette.onSurface,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Search branch code, name, address...',
+                              prefixIcon: Icon(Icons.search, size: 17),
+                              filled: true,
+                              fillColor: AppPalette.surfaceContainerLowest,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Refresh Branches',
+                          onPressed: cubit.load,
+                          icon: const Icon(
+                            Icons.refresh,
+                            color: AppPalette.primaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
+
+              // Stitch `aeaddbeaa67a4d54a76aa720de60f516` High-Density Matrix Table
               Expanded(
-                child: state.isLoading && state.branches.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView.separated(
-                        itemCount: state.branches.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, idx) {
-                          final b = state.branches[idx];
-                          return GlassPanel(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              children: [
-                                StatusBadge(
-                                  label: b.code,
-                                  tone: b.isActive
-                                      ? StatusTone.available
-                                      : StatusTone.occupied,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppPalette.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppPalette.glassStroke),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: state.isLoading && items.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No branches match the active filter.',
+                                style: type.sans13.copyWith(
+                                  color: AppPalette.onSurfaceVariant,
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        b.name,
-                                        style: type.sans14.copyWith(
-                                          color: AppPalette.onSurface,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                              ),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, box) => SingleChildScrollView(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minWidth: box.maxWidth,
+                                    ),
+                                    child: DataTable(
+                                      headingRowColor: WidgetStateProperty.all(
+                                        AppPalette.surfaceContainerLowest,
                                       ),
-                                      if (b.address != null &&
-                                          b.address!.isNotEmpty)
-                                        Text(
-                                          b.address!,
-                                          style: type.mono11.copyWith(
-                                            color: AppPalette.onSurfaceVariant,
+                                      dataRowMinHeight: 66,
+                                      dataRowMaxHeight: 78,
+                                      horizontalMargin: 16,
+                                      columnSpacing: 24,
+                                      columns: [
+                                        DataColumn(
+                                          label: Text(
+                                            'BRANCH CODE & NAME',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
-                                StatusBadge(
-                                  label: b.isActive ? 'ACTIVE' : 'INACTIVE',
-                                  tone: b.isActive
-                                      ? StatusTone.available
-                                      : StatusTone.occupied,
-                                ),
-                                const SizedBox(width: 10),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    color: AppPalette.primaryContainer,
-                                    size: 18,
-                                  ),
-                                  onPressed: () =>
-                                      _showEditBranchModal(context, cubit, b),
-                                ),
-                                if (b.isActive)
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.block,
-                                      color: AppPalette.statusOccupied,
-                                      size: 18,
+                                        DataColumn(
+                                          label: Text(
+                                            'FACILITY ADDRESS',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          label: Text(
+                                            'ISOLATION STATUS',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          numeric: true,
+                                          label: Text(
+                                            'ACTIONS',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      rows: items.map((b) {
+                                        final accent = b.isActive
+                                            ? AppPalette.statusAvailable
+                                            : AppPalette.statusOccupied;
+                                        return DataRow(
+                                          cells: [
+                                            DataCell(
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: 4,
+                                                    height: 38,
+                                                    decoration: BoxDecoration(
+                                                      color: accent,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              4),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Text(
+                                                        b.code,
+                                                        style: type.mono12Bold
+                                                            .copyWith(
+                                                          color: AppPalette
+                                                              .primary,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        b.name,
+                                                        style: type.sans13
+                                                            .copyWith(
+                                                          color: AppPalette
+                                                              .onSurface,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            DataCell(
+                                              Text(
+                                                b.address != null &&
+                                                        b.address!.isNotEmpty
+                                                    ? b.address!
+                                                    : 'No street address logged',
+                                                style: type.sans12.copyWith(
+                                                  color: AppPalette
+                                                      .onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ),
+                                            DataCell(
+                                              StatusBadge(
+                                                label: b.isActive
+                                                    ? 'ACTIVE'
+                                                    : 'INACTIVE',
+                                                tone: b.isActive
+                                                    ? StatusTone.available
+                                                    : StatusTone.occupied,
+                                              ),
+                                            ),
+                                            DataCell(
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  NeonButton(
+                                                    label: 'Edit',
+                                                    icon: Icons.edit_outlined,
+                                                    dense: true,
+                                                    onPressed: () =>
+                                                        _showEditBranchModal(
+                                                            context, cubit, b),
+                                                  ),
+                                                  if (b.isActive) ...[
+                                                    const SizedBox(width: 6),
+                                                    IconButton(
+                                                      tooltip:
+                                                          'Deactivate Branch',
+                                                      icon: const Icon(
+                                                        Icons.block,
+                                                        size: 18,
+                                                        color: AppPalette
+                                                            .statusOccupied,
+                                                      ),
+                                                      onPressed: () async {
+                                                        final ok =
+                                                            await ObsidianConfirmModal
+                                                                .show(
+                                                          context,
+                                                          title:
+                                                              'Deactivate Branch?',
+                                                          message:
+                                                              'Deactivate ${b.code} (${b.name})? Existing ledger entries remain immutable.',
+                                                          confirmLabel:
+                                                              'Deactivate',
+                                                          isDanger: true,
+                                                        );
+                                                        if (ok) {
+                                                          await cubit
+                                                              .deactivateBranch(
+                                                                  b.id);
+                                                        }
+                                                      },
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      }).toList(),
                                     ),
-                                    onPressed: () async {
-                                      final ok = await ObsidianConfirmModal.show(
-                                        context,
-                                        title: 'Deactivate Branch?',
-                                        message:
-                                            'Deactivate ${b.code} (${b.name})? Existing ledger entries remain immutable.',
-                                        confirmLabel: 'Deactivate',
-                                        isDanger: true,
-                                      );
-                                      if (ok) await cubit.deactivateBranch(b.id);
-                                    },
                                   ),
-                              ],
+                                ),
+                              ),
                             ),
-                          );
-                        },
-                      ),
+                ),
               ),
             ],
           ),
@@ -214,7 +469,8 @@ class _BranchManagementView extends StatelessWidget {
             CreateBranchReq(
               code: codeCtrl.text.trim(),
               name: nameCtrl.text.trim(),
-              address: addrCtrl.text.trim().isEmpty ? null : addrCtrl.text.trim(),
+              address:
+                  addrCtrl.text.trim().isEmpty ? null : addrCtrl.text.trim(),
             ),
           );
           if (ok && ctx.mounted) Navigator.of(ctx).pop();

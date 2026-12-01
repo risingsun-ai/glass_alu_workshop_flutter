@@ -4,21 +4,19 @@ import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/material_catalog_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
-import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_selectable_card.dart';
-import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
+import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 
 /// Multi-Type Material Catalog (`/inventory/materials`).
-/// Covers SHEET_2D, PROFILE_1D, PIECE_UNIT, LINEAR_M, and ROLL_M2.
+/// Implements Stitch `02cbf83160e74e41a0139998c9b7a99f` KPI cards +
+/// `aeaddbeaa67a4d54a76aa720de60f516` taxonomy filter bar & high-density matrix table.
 class MaterialCatalogPage extends StatelessWidget {
   const MaterialCatalogPage({super.key, required this.client});
   final GlassAluApiClient client;
@@ -32,15 +30,8 @@ class MaterialCatalogPage extends StatelessWidget {
   }
 }
 
-class _MaterialCatalogView extends StatefulWidget {
+class _MaterialCatalogView extends StatelessWidget {
   const _MaterialCatalogView();
-
-  @override
-  State<_MaterialCatalogView> createState() => _MaterialCatalogViewState();
-}
-
-class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
-  MaterialDto? _selected;
 
   static const _unitTypes = [
     'SHEET_2D',
@@ -49,6 +40,19 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
     'LINEAR_M',
     'ROLL_M2',
   ];
+
+  Color _unitAccent(String unitType) {
+    switch (unitType) {
+      case 'SHEET_2D':
+        return AppPalette.primaryContainer;
+      case 'PROFILE_1D':
+        return AppPalette.secondary;
+      case 'PIECE_UNIT':
+        return AppPalette.statusWarning;
+      default:
+        return AppPalette.statusAvailable;
+    }
+  }
 
   StatusTone _unitTone(String unitType) {
     switch (unitType) {
@@ -81,11 +85,7 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
       },
       builder: (context, state) {
         final items = state.filteredMaterials;
-        if (_selected != null) {
-          _selected = items.where((m) => m.id == _selected!.id).firstOrNull;
-        }
-        _selected ??= items.firstOrNull;
-
+        final total = state.materials.length;
         final sheetsCount =
             state.materials.where((m) => m.stockUnitType == 'SHEET_2D').length;
         final profilesCount =
@@ -93,10 +93,9 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
         final hardwareCount =
             state.materials.where((m) => m.stockUnitType == 'PIECE_UNIT').length;
 
-        return ObsidianMasterDetail(
-          hasSelection: _selected != null,
-          onBackToMaster: () => setState(() => _selected = null),
-          header: Column(
+        return Padding(
+          padding: EdgeInsets.all(context.isPhone ? 12 : 16),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const InventorySubnavBar(currentRoute: '/inventory/materials'),
@@ -120,225 +119,408 @@ class _MaterialCatalogViewState extends State<_MaterialCatalogView> {
                   ),
                 ],
               ),
-            ],
-          ),
-          kpiStrip: VitreousKpiGrid(
-            items: [
-              VitreousKpiItem(
-                label: 'Total SKUs',
-                value: '${state.materials.length}',
-                icon: Icons.layers_outlined,
-                accentColor: AppPalette.primaryContainer,
-                footerLeft: 'Multi-type material catalog',
-                footerRight: 'WAC',
-              ),
-              VitreousKpiItem(
-                label: '2D Sheets',
-                value: '$sheetsCount',
-                icon: Icons.crop_square,
-                accentColor: AppPalette.primary,
-                footerLeft: 'Jumbo float & ACP',
-                footerRight: 'SHEET_2D',
-              ),
-              VitreousKpiItem(
-                label: '1D Profiles',
-                value: '$profilesCount',
-                icon: Icons.straighten,
-                accentColor: AppPalette.statusAvailable,
-                footerLeft: '6000mm extrusions',
-                footerRight: 'PROFILE_1D',
-              ),
-              VitreousKpiItem(
-                label: 'Hardware / Pieces',
-                value: '$hardwareCount',
-                icon: Icons.hardware_outlined,
-                accentColor: AppPalette.statusWarning,
-                footerLeft: 'Sealants & fittings',
-                footerRight: 'PIECE_UNIT',
-              ),
-            ],
-          ),
-          master: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ObsidianFilterBar(
-                searchHint: 'Search code (GL-6MM-CLR), name, category...',
-                onSearchChanged: cubit.setSearchQuery,
-                onRefresh: cubit.load,
-                filterChips: [
-                  ChipBadge(
-                    label: 'All Types',
-                    tone: StatusTone.cyan,
-                    selected: state.unitTypeFilter == null,
-                    onTap: () => cubit.setUnitTypeFilter(null),
+              const SizedBox(height: 12),
+
+              // Stitch `02cbf83160e74e41a0139998c9b7a99f` KPI Metric Cards
+              VitreousKpiGrid(
+                items: [
+                  VitreousKpiItem(
+                    label: 'Total Catalog SKUs',
+                    value: '$total',
+                    unit: 'SKUS',
+                    progress: total > 0 ? 1.0 : 0.0,
+                    icon: Icons.layers_outlined,
+                    accentColor: AppPalette.primary,
+                    footerLeft: 'Multi-type material physics',
+                    footerRight: 'WAC ACTIVE',
                   ),
-                  for (final ut in _unitTypes)
-                    ChipBadge(
-                      label: ut,
-                      tone: _unitTone(ut),
-                      selected: state.unitTypeFilter == ut,
-                      onTap: () => cubit.setUnitTypeFilter(ut),
-                    ),
+                  VitreousKpiItem(
+                    label: '2D Jumbo Sheets',
+                    value: '$sheetsCount',
+                    unit: 'SHEETS',
+                    progress: total > 0 ? sheetsCount / total : 0.0,
+                    icon: Icons.crop_square,
+                    accentColor: AppPalette.primaryContainer,
+                    footerLeft: 'Float, Low-E, Laminated & ACP',
+                    footerRight: 'SHEET_2D',
+                  ),
+                  VitreousKpiItem(
+                    label: '1D Extrusions',
+                    value: '$profilesCount',
+                    unit: 'PROFILES',
+                    progress: total > 0 ? profilesCount / total : 0.0,
+                    icon: Icons.straighten,
+                    accentColor: AppPalette.secondaryFixed,
+                    footerLeft: '6000mm / 6500mm Aluminum',
+                    footerRight: 'PROFILE_1D',
+                  ),
+                  VitreousKpiItem(
+                    label: 'Hardware & Consumables',
+                    value: '$hardwareCount',
+                    unit: 'UNITS',
+                    progress: total > 0 ? hardwareCount / total : 0.0,
+                    icon: Icons.hardware_outlined,
+                    accentColor: AppPalette.statusAvailable,
+                    footerLeft: 'Silicone, spiders & gaskets',
+                    footerRight: 'PIECE_UNIT',
+                  ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: state.isLoading && items.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : items.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No materials match the filter.',
-                              style: type.sans13.copyWith(
+              const SizedBox(height: 14),
+
+              // Stitch `aeaddbeaa67a4d54a76aa720de60f516` Taxonomy Filter Bar
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppPalette.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppPalette.glassStroke),
+                ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.filter_alt_outlined,
+                              size: 16,
+                              color: AppPalette.primaryContainer,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'MATERIAL TAXONOMY:',
+                              style: type.mono11Bold.copyWith(
                                 color: AppPalette.onSurfaceVariant,
                               ),
                             ),
-                          )
-                        : ListView.separated(
-                            itemCount: items.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (_, idx) {
-                              final m = items[idx];
-                              return VitreousSelectableCard(
-                                selected: _selected?.id == m.id,
-                                accentColor: AppPalette.primaryContainer,
-                                onTap: () => setState(() => _selected = m),
-                                primaryCode: m.code,
-                                branchPill: m.category,
-                                title: m.name,
-                                trailingValue:
-                                    '\$${m.unitCostPerM2.toStringAsFixed(2)}',
-                                statusBadge: StatusBadge(
-                                  label: m.stockUnitType,
-                                  tone: _unitTone(m.stockUnitType),
-                                ),
-                                progressLeft: 'Thickness: ${m.thicknessMm} mm',
-                                progressRight: m.valuationMethod,
-                              );
-                            },
+                          ],
+                        ),
+                        ChipBadge(
+                          label: 'ALL ($total)',
+                          tone: StatusTone.cyan,
+                          selected: state.unitTypeFilter == null,
+                          onTap: () => cubit.setUnitTypeFilter(null),
+                        ),
+                        for (final ut in _unitTypes)
+                          ChipBadge(
+                            label: ut,
+                            tone: _unitTone(ut),
+                            selected: state.unitTypeFilter == ut,
+                            onTap: () => cubit.setUnitTypeFilter(ut),
                           ),
-              ),
-            ],
-          ),
-          detail: _selected == null
-              ? const SizedBox.shrink()
-              : _buildInspector(context, cubit, _selected!),
-        );
-      },
-    );
-  }
-
-  Widget _buildInspector(
-    BuildContext context,
-    MaterialCatalogCubit cubit,
-    MaterialDto m,
-  ) {
-    final type = context.type;
-    return GlassPanel(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      m.name,
-                      style: type.sans18.copyWith(
-                        color: AppPalette.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${m.code} • ${m.category}',
-                      style: type.mono12.copyWith(
-                        color: AppPalette.primaryContainer,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 260,
+                          child: TextField(
+                            onChanged: cubit.setSearchQuery,
+                            style: type.sans12.copyWith(
+                              color: AppPalette.onSurface,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Search SKU, category, name...',
+                              prefixIcon: Icon(Icons.search, size: 17),
+                              filled: true,
+                              fillColor: AppPalette.surfaceContainerLowest,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Refresh Catalog',
+                          onPressed: cubit.load,
+                          icon: const Icon(
+                            Icons.refresh,
+                            color: AppPalette.primaryContainer,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              StatusBadge(
-                label: m.stockUnitType,
-                tone: _unitTone(m.stockUnitType),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _specCard(context, 'Unit Cost / m²', '\$${m.unitCostPerM2.toStringAsFixed(2)}'),
-              _specCard(context, 'Thickness', '${m.thicknessMm} mm'),
-              _specCard(context, 'Default Length', '${m.defaultLengthMm} mm'),
-              _specCard(context, 'Valuation', m.valuationMethod),
-            ],
-          ),
-          const Spacer(),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              NeonButton(
-                label: 'Edit Physics & Cost',
-                icon: Icons.edit_outlined,
-                variant: NeonButtonVariant.ghost,
-                onPressed: () => _showEditMaterialModal(context, cubit, m),
-              ),
-              NeonButton(
-                label: 'Delete Material',
-                icon: Icons.delete_outline,
-                variant: NeonButtonVariant.danger,
-                onPressed: () async {
-                  final ok = await ObsidianConfirmModal.show(
-                    context,
-                    title: 'Delete Material?',
-                    message: 'Remove ${m.code} (${m.name}) from catalog?',
-                    confirmLabel: 'Delete',
-                    isDanger: true,
-                  );
-                  if (ok) await cubit.deleteMaterial(m.id);
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+              const SizedBox(height: 12),
 
-  Widget _specCard(BuildContext context, String label, String value) {
-    final type = context.type;
-    return Container(
-      width: 170,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppPalette.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppPalette.glassStroke),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label.toUpperCase(),
-            style: type.mono10.copyWith(color: AppPalette.outline),
+              // Stitch `aeaddbeaa67a4d54a76aa720de60f516` High-Density Matrix Table
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppPalette.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppPalette.glassStroke),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: state.isLoading && items.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No materials match the active taxonomy filter.',
+                                style: type.sans13.copyWith(
+                                  color: AppPalette.onSurfaceVariant,
+                                ),
+                              ),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, box) => SingleChildScrollView(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minWidth: box.maxWidth,
+                                    ),
+                                    child: DataTable(
+                                      headingRowColor: WidgetStateProperty.all(
+                                        AppPalette.surfaceContainerLowest,
+                                      ),
+                                      dataRowMinHeight: 68,
+                                      dataRowMaxHeight: 80,
+                                      horizontalMargin: 16,
+                                      columnSpacing: 24,
+                                      columns: [
+                                        DataColumn(
+                                          label: Text(
+                                            'SKU & SPEC TITLE',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          label: Text(
+                                            'DIMENSIONAL & PHYSICS PROFILE',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          label: Text(
+                                            'WAC VALUATION / METHOD',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          numeric: true,
+                                          label: Text(
+                                            'ACTIONS',
+                                            style: type.mono10Bold.copyWith(
+                                              color:
+                                                  AppPalette.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      rows: items.map((m) {
+                                        final accent =
+                                            _unitAccent(m.stockUnitType);
+                                        return DataRow(
+                                          cells: [
+                                            DataCell(
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: 4,
+                                                    height: 40,
+                                                    decoration: BoxDecoration(
+                                                      color: accent,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              4),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Text(
+                                                            m.code,
+                                                            style: type
+                                                                .mono12Bold
+                                                                .copyWith(
+                                                              color: AppPalette
+                                                                  .primary,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 8),
+                                                          Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                              horizontal: 6,
+                                                              vertical: 2,
+                                                            ),
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: AppPalette
+                                                                  .surfaceContainer,
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          4),
+                                                            ),
+                                                            child: Text(
+                                                              m.stockUnitType,
+                                                              style: type
+                                                                  .mono9Bold
+                                                                  .copyWith(
+                                                                color: accent,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 3),
+                                                      Text(
+                                                        m.name,
+                                                        style: type.sans13
+                                                            .copyWith(
+                                                          color: AppPalette
+                                                              .onSurface,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            DataCell(
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    'Thickness: ${m.thicknessMm} mm • Len: ${m.defaultLengthMm > 0 ? '${m.defaultLengthMm.toStringAsFixed(0)} mm' : 'N/A'}',
+                                                    style: type.mono11Bold
+                                                        .copyWith(
+                                                      color: AppPalette.primary,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    'Category: ${m.category}',
+                                                    style: type.mono10.copyWith(
+                                                      color: AppPalette
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            DataCell(
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    '\$${m.unitCostPerM2.toStringAsFixed(2)} / m²',
+                                                    style: type.mono12Bold
+                                                        .copyWith(
+                                                      color: AppPalette
+                                                          .statusAvailable,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    m.valuationMethod,
+                                                    style: type.mono10.copyWith(
+                                                      color: AppPalette
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            DataCell(
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  NeonButton(
+                                                    label: 'Edit',
+                                                    icon: Icons.edit_outlined,
+                                                    dense: true,
+                                                    onPressed: () =>
+                                                        _showEditMaterialModal(
+                                                            context, cubit, m),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  IconButton(
+                                                    tooltip: 'Delete Material',
+                                                    icon: const Icon(
+                                                      Icons.delete_outline,
+                                                      size: 18,
+                                                      color: AppPalette
+                                                          .statusOccupied,
+                                                    ),
+                                                    onPressed: () async {
+                                                      final ok =
+                                                          await ObsidianConfirmModal
+                                                              .show(
+                                                        context,
+                                                        title:
+                                                            'Delete Material?',
+                                                        message:
+                                                            'Remove ${m.code} (${m.name}) from catalog?',
+                                                        confirmLabel: 'Delete',
+                                                        isDanger: true,
+                                                      );
+                                                      if (ok) {
+                                                        await cubit
+                                                            .deleteMaterial(
+                                                                m.id);
+                                                      }
+                                                    },
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: type.mono12Bold.copyWith(
-              color: AppPalette.onSurface,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

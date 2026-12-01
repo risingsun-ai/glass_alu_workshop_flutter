@@ -10,6 +10,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_shadows.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
+import 'package:glass_alu_workshop_flutter/widgets/vitreous_depth_background.dart';
 import 'package:go_router/go_router.dart';
 
 class _NavDest {
@@ -227,7 +228,9 @@ class ObsidianScaffold extends StatelessWidget {
                   children: [
                     if (!isCompact)
                       _buildTopBar(context, l10n, type, auth, isCompact),
-                    Expanded(child: child),
+                    Expanded(
+                      child: VitreousDepthBackground(child: child),
+                    ),
                   ],
                 ),
               ),
