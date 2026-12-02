@@ -412,6 +412,7 @@ class _CuttingJobsPageState extends State<CuttingJobsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     value: _selectedMaterialId,
                     decoration: InputDecoration(
                       labelText: 'Material & Coating Bucket',

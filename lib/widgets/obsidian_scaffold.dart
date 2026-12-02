@@ -317,7 +317,13 @@ class ObsidianScaffold extends StatelessWidget {
                       for (final b in branchState.branches)
                         DropdownMenuItem<String?>(
                           value: b.id,
-                          child: Text('BRANCH: ${b.name}'),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 200),
+                            child: Text(
+                              'BRANCH: ${b.name}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
                     ],
                     onChanged: branchState.isLockedToUserBranch

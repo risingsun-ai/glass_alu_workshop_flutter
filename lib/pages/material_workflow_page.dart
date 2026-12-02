@@ -87,6 +87,7 @@ class _MaterialWorkflowPageState extends State<MaterialWorkflowPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           value: category,
                           decoration: const InputDecoration(labelText: 'Category'),
                           items: const [

@@ -72,6 +72,7 @@ class _RemnantInventoryPageState extends State<RemnantInventoryPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value: matId,
                   decoration: const InputDecoration(labelText: 'Material'),
                   items: widget.materials
@@ -313,6 +314,7 @@ class _RemnantInventoryPageState extends State<RemnantInventoryPage> {
             SizedBox(
               width: 260,
               child: DropdownButtonFormField<String?>(
+                isExpanded: true,
                 value: _materialFilterId,
                 decoration: const InputDecoration(
                   labelText: 'Filter by Material',

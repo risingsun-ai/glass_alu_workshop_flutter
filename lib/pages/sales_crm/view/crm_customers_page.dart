@@ -520,6 +520,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: tier,
                       dropdownColor: AppPalette.surfaceContainerLow,
                       decoration: const InputDecoration(

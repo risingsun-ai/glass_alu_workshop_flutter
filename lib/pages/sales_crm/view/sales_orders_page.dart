@@ -333,6 +333,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: invoiceType,
                       dropdownColor: AppPalette.surfaceContainerLow,
                       decoration: const InputDecoration(

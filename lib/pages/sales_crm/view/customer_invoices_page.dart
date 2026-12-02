@@ -337,6 +337,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                       ),
                       const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: method,
                         dropdownColor: AppPalette.surfaceContainerLow,
                         decoration: const InputDecoration(

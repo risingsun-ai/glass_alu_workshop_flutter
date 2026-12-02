@@ -470,6 +470,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                   children: [
                     if (state.branches.isNotEmpty)
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: branchId,
                         dropdownColor: AppPalette.surfaceContainerLow,
                         decoration: const InputDecoration(labelText: 'BRANCH'),
@@ -677,6 +678,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: ruleType,
                             dropdownColor: AppPalette.surfaceContainerLow,
                             decoration: const InputDecoration(
@@ -705,6 +707,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: tier,
                             dropdownColor: AppPalette.surfaceContainerLow,
                             decoration: const InputDecoration(

@@ -123,7 +123,7 @@ class SalesQuoteLineDto {
   final String itemCode;
   final String description;
   final String lineType;
-  final double quantity;
+  final int quantity;
   final double unitCostEstimate;
   final double unitSellPrice;
   final double discountPct;
@@ -149,7 +149,7 @@ class SalesQuoteLineDto {
         itemCode: (json['item_code'] ?? '') as String,
         description: (json['description'] ?? '') as String,
         lineType: (json['line_type'] ?? 'GLASS') as String,
-        quantity: (json['quantity'] as num?)?.toDouble() ?? 0.0,
+        quantity: (json['quantity'] as num?)?.toInt() ?? 0,
         unitCostEstimate: (json['unit_cost_estimate'] as num?)?.toDouble() ?? 0.0,
         unitSellPrice: (json['unit_sell_price'] as num?)?.toDouble() ?? 0.0,
         discountPct: (json['discount_pct'] as num?)?.toDouble() ?? 0.0,
@@ -169,6 +169,8 @@ class SalesQuoteSummaryDto {
   final double totalAmount;
   final double estimatedCogs;
   final double estimatedMarginPct;
+  final double? minGrossMarginPct;
+  final String? marginWarning;
   final String? validUntil;
   final String createdAt;
 
@@ -183,6 +185,8 @@ class SalesQuoteSummaryDto {
     required this.totalAmount,
     required this.estimatedCogs,
     required this.estimatedMarginPct,
+    this.minGrossMarginPct,
+    this.marginWarning,
     this.validUntil,
     required this.createdAt,
   });
@@ -200,6 +204,9 @@ class SalesQuoteSummaryDto {
         estimatedCogs: (json['estimated_cogs'] as num?)?.toDouble() ?? 0.0,
         estimatedMarginPct:
             (json['estimated_margin_pct'] as num?)?.toDouble() ?? 0.0,
+        minGrossMarginPct:
+            (json['min_gross_margin_pct'] as num?)?.toDouble(),
+        marginWarning: json['margin_warning'] as String?,
         validUntil: json['valid_until'] as String?,
         createdAt: (json['created_at'] ?? '') as String,
       );
@@ -217,7 +224,9 @@ class SalesQuoteDto {
   final double totalAmount;
   final double estimatedCogs;
   final double estimatedMarginPct;
+  final double? minGrossMarginPct;
   final String? marginWarning;
+  final String? notes;
   final List<SalesQuoteLineDto> lines;
 
   const SalesQuoteDto({
@@ -232,7 +241,9 @@ class SalesQuoteDto {
     required this.totalAmount,
     required this.estimatedCogs,
     required this.estimatedMarginPct,
+    this.minGrossMarginPct,
     this.marginWarning,
+    this.notes,
     this.lines = const [],
   });
 
@@ -249,7 +260,10 @@ class SalesQuoteDto {
         estimatedCogs: (json['estimated_cogs'] as num?)?.toDouble() ?? 0.0,
         estimatedMarginPct:
             (json['estimated_margin_pct'] as num?)?.toDouble() ?? 0.0,
+        minGrossMarginPct:
+            (json['min_gross_margin_pct'] as num?)?.toDouble(),
         marginWarning: json['margin_warning'] as String?,
+        notes: json['notes'] as String?,
         lines: ((json['lines'] as List<dynamic>?) ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(SalesQuoteLineDto.fromJson)
@@ -260,7 +274,7 @@ class SalesQuoteDto {
 class SalesLineInput {
   final String itemCode;
   final String description;
-  final double quantity;
+  final int quantity;
   final String? lineType;
   final double? widthMm;
   final double? heightMm;

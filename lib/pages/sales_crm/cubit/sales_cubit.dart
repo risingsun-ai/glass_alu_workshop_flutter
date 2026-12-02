@@ -9,10 +9,13 @@ import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
   SalesQuotesCubit(this._client, {String? branchId})
       : super(
+          initialQuery: const PageFilterQuery(page: 1, limit: 20),
           fetcher: (query, filters) async {
             final resp = await _client.salesCrm.listQuotes(
               page: query,
               branchId: (filters['branch_id'] as String?) ?? branchId,
+              customerId: filters['customer_id'] as String?,
+              salespersonId: filters['salesperson_id'] as String?,
               status: filters['status'] as String?,
             );
             return ApiEnvelope<List<SalesQuoteDto>>(
@@ -35,6 +38,8 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
                       totalAmount: s.totalAmount,
                       estimatedCogs: s.estimatedCogs,
                       estimatedMarginPct: s.estimatedMarginPct,
+                      minGrossMarginPct: s.minGrossMarginPct,
+                      marginWarning: s.marginWarning,
                     ),
                   )
                   .toList(),
@@ -73,7 +78,7 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
                 (l) => SalesLineInput(
                   itemCode: (l['item_code'] ?? '') as String,
                   description: (l['description'] ?? '') as String,
-                  quantity: (l['quantity'] as num?)?.toDouble() ?? 1.0,
+                  quantity: (l['quantity'] as int?)?.toInt() ?? 1,
                   lineType: l['line_type'] as String?,
                   widthMm: (l['width_mm'] as num?)?.toDouble(),
                   heightMm: (l['height_mm'] as num?)?.toDouble(),
@@ -135,6 +140,8 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
     required String orderNumber,
     String fulfillmentMode = 'FABRICATE_AND_DELIVER',
     bool autoCreateCuttingJobs = true,
+    String? requestedDeliveryDate,
+    String? notes,
   }) async {
     try {
       final resp = await _client.salesCrm.convertQuoteToOrder(
@@ -143,6 +150,8 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
           orderNumber: orderNumber,
           fulfillmentMode: fulfillmentMode,
           autoCreateCuttingJobs: autoCreateCuttingJobs,
+          requestedDeliveryDate: requestedDeliveryDate,
+          notes: notes,
         ),
       );
       await load();
