@@ -9,7 +9,11 @@ import '../storage/secure_token_storage.dart';
 /// 2. Proactively refreshes expired tokens before sending requests.
 /// 3. Intercepts HTTP 401 responses, executes single-flight token rotation via
 ///    [AuthSessionManager.refreshAccessTokenSingleFlight], and retries the request once.
-class AuthTokenInterceptor extends QueuedInterceptor {
+///
+/// Extends [Interceptor] (non-queued) so concurrent requests execute in parallel
+/// and rely on [AuthSessionManager.refreshAccessTokenSingleFlight]'s [Completer]
+/// lock without risking a [QueuedInterceptor] deadlock during `_dio.fetch` retry.
+class AuthTokenInterceptor extends Interceptor {
   final Dio _dio;
   final SecureTokenStorage _tokenStorage;
   final DeviceSessionStorage _sessionStorage;

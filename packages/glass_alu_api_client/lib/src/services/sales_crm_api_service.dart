@@ -330,7 +330,10 @@ class _SalesCrmApiService implements SalesCrmApiService {
   Future<ApiEnvelope<SalesQuoteDto>> createQuote(
       CreateSalesQuoteReq body) async {
     final resp = await _dio.post<Map<String, dynamic>>(
-        '/api/sales/quotes', data: body.toJson());
+      '/api/sales/quotes',
+      data: body.toJson(),
+      options: Options(extra: const {'skipOfflineQueue': true}),
+    );
     return ApiEnvelope.fromJson(
         resp.data!, (raw) => SalesQuoteDto.fromJson(raw as Map<String, dynamic>));
   }
@@ -358,6 +361,7 @@ class _SalesCrmApiService implements SalesCrmApiService {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/sales/quotes/$quoteId/convert',
       data: body.toJson(),
+      options: Options(extra: const {'skipOfflineQueue': true}),
     );
     return ApiEnvelope.fromJson(
         resp.data!, (raw) => SalesOrderDto.fromJson(raw as Map<String, dynamic>));
@@ -471,6 +475,7 @@ class _SalesCrmApiService implements SalesCrmApiService {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/api/sales/orders/$orderId/invoice',
       data: body.toJson(),
+      options: Options(extra: const {'skipOfflineQueue': true}),
     );
     return ApiEnvelope.fromJson(resp.data!,
         (raw) => CustomerInvoiceDto.fromJson(raw as Map<String, dynamic>));

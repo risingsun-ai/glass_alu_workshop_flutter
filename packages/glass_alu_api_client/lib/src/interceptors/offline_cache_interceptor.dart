@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../config/api_client_config.dart';
@@ -13,6 +14,7 @@ import '../storage/mutation_queue_store.dart';
 /// - **Durable Offline Mutation Queue (`MutationQueueStore`)** when shop-floor tablets
 ///   submit mutations while offline (replayed automatically by [SyncEngine]).
 class OfflineCacheInterceptor extends Interceptor {
+  final Dio? _dio;
   final HiveCacheStore _cacheStore;
   final MutationQueueStore _mutationQueue;
   final ConnectivityService _connectivity;
@@ -20,12 +22,14 @@ class OfflineCacheInterceptor extends Interceptor {
   final ApiLogger _logger;
 
   OfflineCacheInterceptor({
+    Dio? dio,
     required HiveCacheStore cacheStore,
     required MutationQueueStore mutationQueue,
     required ConnectivityService connectivity,
     required ApiClientConfig config,
     required ApiLogger logger,
-  })  : _cacheStore = cacheStore,
+  })  : _dio = dio,
+        _cacheStore = cacheStore,
         _mutationQueue = mutationQueue,
         _connectivity = connectivity,
         _config = config,
@@ -51,6 +55,47 @@ class OfflineCacheInterceptor extends Interceptor {
     return m == 'POST' || m == 'PUT' || m == 'PATCH' || m == 'DELETE';
   }
 
+  bool _shouldSkipOfflineQueue(RequestOptions options, String method) {
+    if (options.extra['skipOfflineQueue'] == true) return true;
+    final path = options.path;
+    if (path.startsWith('/oauth/') ||
+        path.startsWith('/auth/') ||
+        path.endsWith('/optimize')) {
+      return true;
+    }
+    // Dependent multi-step wizard mutations that return or chain server-assigned IDs
+    if (method == 'POST' &&
+        (path == '/api/sales/quotes' ||
+            (path.startsWith('/api/sales/quotes/') &&
+                path.endsWith('/convert')) ||
+            (path.startsWith('/api/sales/orders/') &&
+                path.endsWith('/invoice')) ||
+            path == '/api/purchase-orders' ||
+            path == '/api/goods-receipts' ||
+            path == '/api/supplier-invoices')) {
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _revalidateInBackground(RequestOptions options) async {
+    final dio = _dio;
+    if (dio == null) return;
+    try {
+      await dio.fetch<dynamic>(
+        options.copyWith(
+          extra: {
+            ...options.extra,
+            '_swrBackgroundRefresh': true,
+          },
+        ),
+      );
+      _logger.debug('[SWR Revalidate] Refreshed cache for ${options.path}');
+    } catch (err) {
+      _logger.debug('[SWR Revalidate] Background refresh skipped/failed for ${options.path}: $err');
+    }
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -60,6 +105,10 @@ class OfflineCacheInterceptor extends Interceptor {
 
     // 1. Handle GET Requests according to CachePolicy
     if (method == 'GET') {
+      if (options.extra['_swrBackgroundRefresh'] == true) {
+        return handler.next(options);
+      }
+
       final policy = _resolvePolicy(options);
       if (policy == CachePolicy.networkOnly) {
         return handler.next(options);
@@ -90,45 +139,61 @@ class OfflineCacheInterceptor extends Interceptor {
         return handler.resolve(_buildSyntheticResponse(options, cached.statusCode, cached.jsonBody, fromCache: true));
       }
 
+      if (policy == CachePolicy.staleWhileRevalidate && cached != null) {
+        _logger.debug('[SWR HIT] Serving cached GET ${options.path} & revalidating in background');
+        unawaited(_revalidateInBackground(options));
+        return handler.resolve(_buildSyntheticResponse(options, cached.statusCode, cached.jsonBody, fromCache: true));
+      }
+
       return handler.next(options);
     }
 
     // 2. Handle Mutations (POST, PUT, PATCH, DELETE)
     if (_isMutation(method)) {
-      final skipQueue = options.extra['skipOfflineQueue'] == true ||
-          options.path.startsWith('/oauth/') ||
-          options.path.startsWith('/auth/') ||
-          options.path.endsWith('/optimize');
+      final skipQueue = _shouldSkipOfflineQueue(options, method);
 
-      if (!_connectivity.isOnline && _config.enableOfflineMutationQueue && !skipQueue) {
-        final queued = QueuedMutation.create(
-          method: method,
-          path: options.path,
-          queryParameters: options.queryParameters,
-          body: options.data,
-        );
-        await _mutationQueue.enqueue(queued);
-        await _cacheStore.invalidatePrefixes(
-          HiveCacheStore.deriveInvalidationPrefixes(options.path),
-        );
+      if (!_connectivity.isOnline) {
+        if (_config.enableOfflineMutationQueue && !skipQueue) {
+          final queued = QueuedMutation.create(
+            method: method,
+            path: options.path,
+            queryParameters: options.queryParameters,
+            body: options.data,
+          );
+          await _mutationQueue.enqueue(queued);
+          await _cacheStore.invalidatePrefixes(
+            HiveCacheStore.deriveInvalidationPrefixes(options.path),
+          );
 
-        _logger.warn(
-          '[OfflineQueue] Queued ${queued.method} ${queued.path} (id=${queued.id})',
-        );
+          _logger.warn(
+            '[OfflineQueue] Queued ${queued.method} ${queued.path} (id=${queued.id})',
+          );
 
-        final syntheticEnvelope = jsonEncode({
-          'success': true,
-          'data': {
-            'queuedMutationId': queued.id,
-            'idempotencyKey': queued.idempotencyKey,
-            'queuedAt': queued.createdAt.toIso8601String(),
-          },
-          'message': 'Operation queued offline and will sync automatically when reconnected.',
-          'meta': {'queuedOffline': true},
-        });
+          final syntheticEnvelope = jsonEncode({
+            'success': true,
+            'data': {
+              'queuedMutationId': queued.id,
+              'idempotencyKey': queued.idempotencyKey,
+              'queuedAt': queued.createdAt.toIso8601String(),
+            },
+            'message': 'Operation queued offline and will sync automatically when reconnected.',
+            'meta': {'queuedOffline': true},
+          });
 
-        return handler.resolve(
-          _buildSyntheticResponse(options, 202, syntheticEnvelope, queuedOffline: true),
+          return handler.resolve(
+            _buildSyntheticResponse(options, 202, syntheticEnvelope, queuedOffline: true),
+          );
+        }
+
+        return handler.reject(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+            error: const ApiException(
+              code: AppErrorCode.networkOffline,
+              message: 'This operation requires an active internet connection and cannot be queued offline.',
+            ),
+          ),
         );
       }
     }

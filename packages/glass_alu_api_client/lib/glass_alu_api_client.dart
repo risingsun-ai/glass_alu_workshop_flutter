@@ -33,9 +33,10 @@ export 'src/models/auth_models.dart';
 export 'src/models/cutting_models.dart';
 export 'src/models/inventory_models.dart';
 export 'src/models/reports_models.dart';
+export 'src/models/owner_reports_models.dart';
 export 'src/models/sales_models.dart';
 
-// Tag-Scoped Retrofit Services
+// Tag-Scoped API Services
 export 'src/services/auth_api_service.dart';
 export 'src/services/admin_rbac_api_service.dart';
 export 'src/services/cutting_shopfloor_api_service.dart';
@@ -43,3 +44,4 @@ export 'src/services/pdf_exports_api_service.dart';
 export 'src/services/inventory_procurement_api_service.dart';
 export 'src/services/sales_crm_api_service.dart';
 export 'src/services/reports_api_service.dart';
+export 'src/services/owner_reports_api_service.dart';

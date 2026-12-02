@@ -13,6 +13,7 @@ import 'services/auth_api_service.dart';
 import 'services/cutting_shopfloor_api_service.dart';
 import 'services/inventory_procurement_api_service.dart';
 import 'services/pdf_exports_api_service.dart';
+import 'services/owner_reports_api_service.dart';
 import 'services/reports_api_service.dart';
 import 'services/sales_crm_api_service.dart';
 import 'storage/device_session_storage.dart';
@@ -22,7 +23,7 @@ import 'storage/secure_token_storage.dart';
 import 'sync/sync_engine.dart';
 
 /// Top-level Enterprise Flutter API Client aggregating all OpenAPI tag-scoped
-/// Retrofit services, OAuth2 PKCE + Password Bearer authentication, hierarchical
+/// Dio API services, OAuth2 PKCE + Password Bearer authentication, hierarchical
 /// RBAC (`hasRole`, `hasPermission`), Hive offline caching, mutation queuing,
 /// connectivity monitoring, and automatic [SyncEngine] replay.
 class GlassAluApiClient {
@@ -37,7 +38,7 @@ class GlassAluApiClient {
   final AuthSessionManager authSession;
   final SyncEngine syncEngine;
 
-  // Tag-Scoped Retrofit API Services
+  // Tag-Scoped API Services
   late final AuthApiService auth;
   late final AdminRbacApiService adminRbac;
   late final CuttingShopfloorApiService cuttingFloor;
@@ -45,6 +46,7 @@ class GlassAluApiClient {
   late final InventoryProcurementApiService inventoryProcurement;
   late final SalesCrmApiService salesCrm;
   late final ReportsApiService reports;
+  late final OwnerReportsApiService ownerReports;
 
   GlassAluApiClient._({
     required this.config,
@@ -65,6 +67,7 @@ class GlassAluApiClient {
     inventoryProcurement = InventoryProcurementApiService(dio, baseUrl: config.baseUrl);
     salesCrm = SalesCrmApiService(dio, baseUrl: config.baseUrl);
     reports = ReportsApiService(dio, baseUrl: config.baseUrl);
+    ownerReports = OwnerReportsApiService(dio, baseUrl: config.baseUrl);
   }
 
   /// Initializes Hive boxes, ConnectivityService, SecureTokenStorage, Dio transport
@@ -128,6 +131,7 @@ class GlassAluApiClient {
         logger: logger,
       ),
       OfflineCacheInterceptor(
+        dio: dio,
         cacheStore: cacheStore,
         mutationQueue: mutationQueue,
         connectivity: connectivity,
