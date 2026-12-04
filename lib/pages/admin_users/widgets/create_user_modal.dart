@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_blur.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
@@ -16,7 +17,7 @@ Future<bool?> showStitchCreateUserModal({
   return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: false,
-    barrierLabel: 'Dismiss',
+    barrierLabel: AppLocalizations.of(context).modalDismissLabel,
     barrierColor: AppPalette.a(AppPalette.surfaceContainerLowest, 0.80),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) => BackdropFilter(
@@ -322,7 +323,7 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                               width: colW,
                               child: _fieldBlock(
                                 type: type,
-                                label: 'FULL NAME',
+                                label: AppLocalizations.of(context).adminFullName,
                                 icon: Icons.badge_outlined,
                                 controller: _fullNameCtrl,
                                 hint: 'e.g. Mateo Alvarez',
@@ -333,7 +334,8 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                               width: colW,
                               child: _fieldBlock(
                                 type: type,
-                                label: 'USERNAME HANDLE',
+                                label:
+                                  AppLocalizations.of(context).adminUsernameHandle,
                                 rightLabel: '@${_usernameCtrl.text.isEmpty ? 'handle' : _usernameCtrl.text}',
                                 icon: Icons.alternate_email,
                                 controller: _usernameCtrl,
@@ -345,7 +347,7 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                               width: colW,
                               child: _fieldBlock(
                                 type: type,
-                                label: 'ORGANIZATION EMAIL',
+                                label: AppLocalizations.of(context).adminOrgEmail,
                                 icon: Icons.mail_outline,
                                 controller: _emailCtrl,
                                 hint: 'e.g. mateo.a@vitreous-glass.io',
@@ -760,7 +762,7 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                         onPressed: _submitting
                             ? null
                             : () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel'),
+                        child: Text(AppLocalizations.of(context).actionCancel),
                       ),
                     ),
                     const SizedBox(width: 12),

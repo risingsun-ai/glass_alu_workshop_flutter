@@ -88,12 +88,12 @@ class _InventoryAuditViewState extends State<_InventoryAuditView> {
                 ],
                 tabs: [
                   ObsidianTabItem(
-                    label: 'WAC Valuation',
+                    label: l10n.repWacValuationTab,
                     count: breakdown.length,
                     icon: Icons.account_balance_outlined,
                   ),
                   ObsidianTabItem(
-                    label: 'Movement Audit',
+                    label: l10n.repMovementAuditTab,
                     count: movs.length,
                     icon: Icons.swap_vert,
                   ),
@@ -102,7 +102,7 @@ class _InventoryAuditViewState extends State<_InventoryAuditView> {
                 onTabChanged: (v) => setState(() => _tab = v),
                 actions: [
                   NeonButton(
-                    label: 'Refresh',
+                    label: l10n.salesRefresh,
                     icon: Icons.refresh,
                     dense: true,
                     onPressed: () => cubit.load(),

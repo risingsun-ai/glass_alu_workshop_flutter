@@ -126,16 +126,16 @@ class _SalesAnalyticsViewState extends State<_SalesAnalyticsView> {
                   ),
                 ],
                 tabs: [
-                  const ObsidianTabItem(
-                    label: 'Executive Summary',
+                  ObsidianTabItem(
+                    label: l10n.repExecSummaryTab,
                     icon: Icons.summarize_outlined,
                   ),
-                  const ObsidianTabItem(
-                    label: 'Full-Spectrum Breakdown',
+                  ObsidianTabItem(
+                    label: l10n.repFullSpectrumTab,
                     icon: Icons.bar_chart_outlined,
                   ),
                   ObsidianTabItem(
-                    label: 'AR Aging & Credit Exposure',
+                    label: l10n.repArAgingTab,
                     count: state.arAging.length,
                     icon: Icons.account_balance_wallet_outlined,
                   ),
@@ -155,7 +155,7 @@ class _SalesAnalyticsViewState extends State<_SalesAnalyticsView> {
                     ],
                   ),
                   NeonButton(
-                    label: 'Refresh',
+                    label: l10n.salesRefresh,
                     icon: Icons.refresh,
                     dense: true,
                     onPressed: () => cubit.load(),
@@ -198,7 +198,7 @@ class _SalesAnalyticsViewState extends State<_SalesAnalyticsView> {
                             accentColor: marginPct >= 25
                                 ? AppPalette.statusAvailable
                                 : AppPalette.statusWarning,
-                            subtitle: 'Net Profit: ${_money(grossProfit)}',
+                            subtitle: l10n.repNetProfitSubtitle(_money(grossProfit)),
                             metaRight: 'COGS: ${_money(cogs)}',
                             progress: (marginPct / 50).clamp(0.0, 1.0),
                           ),
@@ -206,7 +206,7 @@ class _SalesAnalyticsViewState extends State<_SalesAnalyticsView> {
                             eyebrow: 'Cash Collected',
                             value: _money(cashCollected),
                             badge: 'SETTLED',
-                            subtitle: 'Open AR: ${_money(openAr)}',
+                            subtitle: l10n.repOpenArSubtitle(_money(openAr)),
                             accentColor: AppPalette.secondary,
                             progress: (cashCollected + openAr) > 0
                                 ? cashCollected / (cashCollected + openAr)

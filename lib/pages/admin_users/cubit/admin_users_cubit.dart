@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 class AdminUsersState extends Equatable {
@@ -186,7 +187,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'User locked and active sessions revoked.',
+          feedbackMessage: AppFeedback.userLocked,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
@@ -202,7 +203,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       await _client.adminRbac.unlockUser(userId);
       emit(
         state.copyWith(
-          feedbackMessage: 'User unlocked.',
+          feedbackMessage: AppFeedback.userUnlocked,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -221,7 +222,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       await _client.adminRbac.updateUserRbac(userId, request);
       emit(
         state.copyWith(
-          feedbackMessage: 'User RBAC updated.',
+          feedbackMessage: AppFeedback.userRbacUpdated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -237,7 +238,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       await _client.adminRbac.deactivateUser(userId);
       emit(
         state.copyWith(
-          feedbackMessage: 'User deactivated and active sessions revoked.',
+          feedbackMessage: AppFeedback.userDeactivated,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
@@ -256,7 +257,7 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       await _client.adminRbac.updateRolePermissions(role, request);
       emit(
         state.copyWith(
-          feedbackMessage: 'Role permissions updated for $role.',
+          feedbackMessage: AppFeedback.rolePermissionsUpdated(role),
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );

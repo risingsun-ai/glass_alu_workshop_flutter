@@ -104,12 +104,12 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                 ],
                 tabs: [
                   ObsidianTabItem(
-                    label: 'User Directory & Account Status',
+                    label: l10n.adminUserDirTab,
                     count: users.length,
                     icon: Icons.badge_outlined,
                   ),
                   ObsidianTabItem(
-                    label: 'Dynamic RBAC & Permission Matrix',
+                    label: l10n.adminRbacMatrixTab,
                     count: state.rolePermissions.length,
                     icon: Icons.grid_on_outlined,
                   ),
@@ -119,7 +119,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                 actions: [
                   if (_tab == 1)
                     NeonButton(
-                      label: '+ Add Permission Scope',
+                      label: l10n.adminAddPermissionScope,
                       icon: Icons.add_moderator_outlined,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -128,7 +128,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                     )
                   else
                     NeonButton(
-                      label: 'Create Workshop Account',
+                      label: l10n.adminCreateWorkshopAccount,
                       icon: Icons.person_add_alt_1,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -142,7 +142,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
               VitreousKpiGrid(
                 items: [
                   VitreousKpiItem(
-                    label: 'Total Identities',
+                    label: l10n.adminTotalIdentities,
                     value: '${users.length}',
                     icon: Icons.badge_outlined,
                     accentColor: AppPalette.primaryContainer,
@@ -150,7 +150,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                     footerRight: 'OAUTH2 + RBAC',
                   ),
                   VitreousKpiItem(
-                    label: 'Active Sessions',
+                    label: l10n.adminActiveSessions,
                     value: '$activeCount',
                     icon: Icons.verified_user_outlined,
                     accentColor: AppPalette.statusAvailable,
@@ -160,7 +160,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                         : '0% ACTIVE',
                   ),
                   VitreousKpiItem(
-                    label: 'Locked Accounts',
+                    label: l10n.adminLockedAccounts,
                     value: '$lockedCount',
                     icon: Icons.lock_clock_outlined,
                     accentColor: lockedCount > 0
@@ -170,7 +170,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                     footerRight: lockedCount > 0 ? 'REVOKED' : 'CLEAR',
                   ),
                   VitreousKpiItem(
-                    label: 'RBAC Overrides',
+                    label: l10n.adminRbacOverrides,
                     value: '$overrideCount',
                     icon: Icons.tune_outlined,
                     accentColor: overrideCount > 0
@@ -284,13 +284,14 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Lock Workshop Account',
-          subtitle: '@${user['username'] ?? ''} • Revokes active tokens',
+          title: AppLocalizations.of(ctx).adminLockAccountTitle,
+          subtitle: AppLocalizations.of(ctx)
+              .adminLockAccountSubtitle(user['username']?.toString() ?? ''),
           icon: Icons.lock_clock_outlined,
           endpointTag: 'POST /api/admin/users/:id/lock',
           roleTag: 'ADMIN',
           primaryColor: AppPalette.statusOccupied,
-          primaryLabel: 'Lock Account',
+          primaryLabel: AppLocalizations.of(ctx).adminLockAccountAction,
           primaryIcon: Icons.lock_outline,
           width: 480,
           onPrimary: () async {
@@ -576,7 +577,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                       ),
                       const SizedBox(width: 8),
                       NeonButton(
-                        label: 'Save RBAC Overrides',
+                        label: AppLocalizations.of(ctx).adminSaveRbacOverrides,
                         icon: Icons.save_outlined,
                         variant: NeonButtonVariant.primary,
                         onPressed: () async {
@@ -681,7 +682,7 @@ class _UserDirectoryTab extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   IconButton(
-                    tooltip: 'Refresh Directory',
+                    tooltip: AppLocalizations.of(context).adminRefreshDirectory,
                     onPressed: onRefresh,
                     icon: const Icon(
                       Icons.refresh,
@@ -1336,9 +1337,9 @@ class _DynamicRbacMatrixState extends State<_DynamicRbacMatrix> {
                           style: type.sans12.copyWith(
                             color: AppPalette.onSurface,
                           ),
-                          decoration: const InputDecoration(
-                            hintText: 'Filter scopes by key...',
-                            prefixIcon: Icon(Icons.search, size: 17),
+                          decoration: InputDecoration(
+                            hintText: AppLocalizations.of(context).adminFilterScopesHint,
+                            prefixIcon: const Icon(Icons.search, size: 17),
                             filled: true,
                             fillColor: AppPalette.surfaceContainer,
                             isDense: true,

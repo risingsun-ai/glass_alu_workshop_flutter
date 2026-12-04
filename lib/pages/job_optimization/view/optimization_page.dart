@@ -20,6 +20,8 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/theme/pane_status_style.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/cad_canvas_viewport.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
+import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
 import 'package:glass_alu_workshop_flutter/widgets/workbench_loading_view.dart';
 import 'package:printing/printing.dart';
@@ -118,64 +120,58 @@ class _OptimizationWorkbenchViewState
       final controller = TextEditingController(
         text: bloc.state.activeKerfWidth.toString(),
       );
-      await showDialog<void>(
+      await showObsidianModal<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.customKerfTitle),
-          content: TextField(
+        builder: (ctx) => ObsidianModal(
+          title: l10n.customKerfTitle,
+          subtitle: l10n.kerfLabel,
+          icon: Icons.content_cut,
+          width: 420,
+          primaryLabel: l10n.actionApply,
+          onPrimary: () {
+            final v = double.tryParse(controller.text.trim());
+            if (v != null && v > 0) {
+              bloc.add(KerfPresetSet(v));
+            }
+            Navigator.of(ctx).pop();
+          },
+          body: TextField(
             controller: controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             autofocus: true,
             decoration: InputDecoration(hintText: l10n.customKerfHint),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.actionCancel),
-            ),
-            NeonButton(
-              label: l10n.actionApply,
-              onPressed: () {
-                final v = double.tryParse(controller.text.trim());
-                if (v != null && v > 0) {
-                  bloc.add(KerfPresetSet(v));
-                }
-                Navigator.of(ctx).pop();
-              },
-            ),
-          ],
         ),
       );
       controller.dispose();
     } else if (dialog == WorkbenchDialog.exportDxf) {
-      await showDialog<void>(
+      await showObsidianModal<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.exportDxfTitle),
-          content: Text(l10n.exportDxfBody, style: type.mono11),
-          actions: [
-            NeonButton(
-              label: l10n.actionApply,
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                AppSnack.success(context, l10n.snackExportReady);
-              },
-            ),
-          ],
+        builder: (ctx) => ObsidianModal(
+          title: l10n.exportDxfTitle,
+          subtitle: l10n.actionExportDxf,
+          icon: Icons.file_download_outlined,
+          width: 440,
+          primaryLabel: l10n.actionApply,
+          onPrimary: () {
+            Navigator.of(ctx).pop();
+            AppSnack.success(context, l10n.snackExportReady);
+          },
+          body: Text(l10n.exportDxfBody, style: type.mono11),
         ),
       );
     } else if (dialog == WorkbenchDialog.feedHold) {
-      await showDialog<void>(
+      await showObsidianModal<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.feedHoldTitle),
-          content: Text(l10n.feedHoldBody, style: type.mono11),
-          actions: [
-            NeonButton(
-              label: l10n.actionApply,
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ],
+        builder: (ctx) => ObsidianModal(
+          title: l10n.feedHoldTitle,
+          subtitle: l10n.navOptimize,
+          icon: Icons.pause_circle_outline,
+          primaryColor: AppPalette.statusWarning,
+          width: 440,
+          primaryLabel: l10n.actionApply,
+          onPrimary: () => Navigator.of(ctx).pop(),
+          body: Text(l10n.feedHoldBody, style: type.mono11),
         ),
       );
     }
@@ -190,60 +186,45 @@ class _OptimizationWorkbenchViewState
     final l10n = AppLocalizations.of(context);
     final type = context.type;
 
-    await showDialog<void>(
+    await showObsidianModal<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(
-              Icons.colorize,
-              size: 20,
-              color: AppPalette.primaryContainer,
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(l10n.cmmDialogTitle)),
-          ],
-        ),
-        content: Column(
+      builder: (ctx) => ObsidianModal(
+        title: l10n.cmmDialogTitle,
+        subtitle: l10n.toolCmmTooltip,
+        icon: Icons.colorize,
+        width: 440,
+        primaryLabel: l10n.actionStoreDatum,
+        onPrimary: () {
+          Navigator.of(ctx).pop();
+          bloc.add(const StoreDatumRequested());
+        },
+        body: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _cmmRow('Stylus Diameter:', 'Ø 2.000 mm', AppPalette.onSurface, type),
+            _cmmRow(l10n.cmmStylusDiameter, 'Ø 2.000 mm', AppPalette.onSurface, type),
             const SizedBox(height: 6),
             _cmmRow(
-              'Deflection Compensation:',
+              l10n.cmmDeflectionComp,
               '±0.003 mm',
               AppPalette.statusAvailable,
               type,
             ),
             const SizedBox(height: 6),
-            _cmmRow('Wheel Contact Angle:', '145° Float', AppPalette.onSurface, type),
+            _cmmRow(l10n.cmmWheelContactAngle, '145° Float', AppPalette.onSurface, type),
             const SizedBox(height: 6),
             _cmmRow(
-              'Optical OSNAP Status:',
-              'CALIBRATED',
+              l10n.cmmOpticalOsnapStatus,
+              l10n.cmmProbeCalibrated,
               AppPalette.primaryContainer,
               type,
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              bloc.add(const CmmDialogToggled());
-            },
-            child: Text(l10n.actionCancel),
-          ),
-          NeonButton(
-            label: l10n.actionStoreDatum,
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              bloc.add(const StoreDatumRequested());
-            },
-          ),
-        ],
       ),
     );
+    if (mounted) {
+      bloc.add(const CmmDialogToggled());
+    }
   }
 
   Widget _cmmRow(String k, String v, Color vColor, AppTypography type) {
@@ -357,7 +338,7 @@ class _OptimizationWorkbenchViewState
                 runSpacing: 8,
                 children: [
                   NeonButton(
-                    label: 'Job Traveler PDF',
+                    label: AppLocalizations.of(context).optJobTravelerPdf,
                     icon: Icons.description_outlined,
                     variant: NeonButtonVariant.primary,
                     dense: true,
@@ -368,7 +349,7 @@ class _OptimizationWorkbenchViewState
                     ),
                   ),
                   NeonButton(
-                    label: 'Sheet Cut-Map PDF',
+                    label: AppLocalizations.of(context).optSheetCutMapPdf,
                     icon: Icons.grid_on_outlined,
                     dense: true,
                     onPressed: () => _printPdf(
@@ -381,7 +362,7 @@ class _OptimizationWorkbenchViewState
                     ),
                   ),
                   NeonButton(
-                    label: 'Thermal Piece Labels (A4)',
+                    label: AppLocalizations.of(context).optThermalLabelsA4,
                     icon: Icons.label_outline,
                     dense: true,
                     onPressed: () => _printPdf(
@@ -407,27 +388,26 @@ class _OptimizationWorkbenchViewState
     final reasonCtrl = TextEditingController(
       text: 'Supervisor cancelled cutting job from workbench',
     );
-    final ok = await showDialog<bool>(
+    final ok = await showObsidianModal<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.chromePanel,
-        title: const Text('Cancel Cutting Job'),
-        content: TextField(
-          controller: reasonCtrl,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Cancellation Reason'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep Job'),
+      builder: (ctx) {
+        final modalL10n = AppLocalizations.of(ctx);
+        return ObsidianModal(
+          title: modalL10n.optCancelJobTitle,
+          subtitle: jobId,
+          icon: Icons.cancel_outlined,
+          primaryColor: AppPalette.statusOccupied,
+          width: 440,
+          cancelLabel: modalL10n.optKeepJobAction,
+          primaryLabel: modalL10n.optCancelJobAction,
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: TextField(
+            controller: reasonCtrl,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: modalL10n.optCancelReasonLabel),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Cancel Job'),
-          ),
-        ],
-      ),
+        );
+      },
     );
     if (ok == true) {
       bloc.add(
@@ -438,6 +418,7 @@ class _OptimizationWorkbenchViewState
         ),
       );
     }
+    reasonCtrl.dispose();
   }
 
   Future<void> _showCancelConflictDialog(
@@ -447,26 +428,13 @@ class _OptimizationWorkbenchViewState
   ) async {
     final jobId = state.jobId;
     if (jobId == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.chromePanel,
-        title: const Text('409 Conflict — Force Override Required'),
-        content: Text(
-          state.cancelConflictMessage ??
-              'This job has active floor reservations or linked stock. Force override to cancel?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abort'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Force Cancel Job'),
-          ),
-        ],
-      ),
+    final l10n = AppLocalizations.of(context);
+    final ok = await ObsidianConfirmModal.show(
+      context,
+      title: l10n.optForceCancelTitle,
+      message: state.cancelConflictMessage ?? l10n.optForceCancelDefaultBody,
+      confirmLabel: l10n.optForceCancelAction,
+      isDanger: true,
     );
     if (ok == true) {
       bloc.add(
@@ -620,7 +588,7 @@ class _TopAppBar extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             icon: const Icon(Icons.arrow_back, size: 18),
             color: AppPalette.primaryContainer,
-            tooltip: 'Back to Cutting Jobs',
+            tooltip: l10n.optBackToCuttingJobs,
             onPressed: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).maybePop();
@@ -839,8 +807,8 @@ class _TopAppBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (s.isJobCompleted) ...[
-                  const StatusBadge(
-                    label: 'COMPLETED',
+                  StatusBadge(
+                    label: l10n.optStatusCompleted,
                     tone: StatusTone.available,
                   ),
                   const SizedBox(width: 8),
@@ -878,7 +846,7 @@ class _TopAppBar extends StatelessWidget {
                   if (s.optimizeResult != null && s.jobStatus == 'DRAFT') ...[
                     const SizedBox(width: 6),
                     NeonButton(
-                      label: 'Reserve',
+                      label: l10n.optReserve,
                       icon: Icons.lock_outline,
                       dense: true,
                       onPressed: s.isApiBusy
@@ -895,7 +863,7 @@ class _TopAppBar extends StatelessWidget {
                       (s.jobStatus == 'DRAFT' || s.jobStatus == 'RESERVED')) ...[
                     const SizedBox(width: 6),
                     NeonButton(
-                      label: 'Release',
+                      label: l10n.optRelease,
                       icon: Icons.send_outlined,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -912,7 +880,7 @@ class _TopAppBar extends StatelessWidget {
                   if (s.jobStatus == 'RELEASED') ...[
                     const SizedBox(width: 6),
                     NeonButton(
-                      label: 'Receipt & PDFs',
+                      label: l10n.optReceiptPdfs,
                       icon: Icons.qr_code_2,
                       dense: true,
                       onPressed: () =>
@@ -922,7 +890,7 @@ class _TopAppBar extends StatelessWidget {
                   if (s.jobStatus != 'CANCELLED') ...[
                     const SizedBox(width: 6),
                     NeonButton(
-                      label: 'Cancel',
+                      label: l10n.actionCancel,
                       icon: Icons.cancel_outlined,
                       variant: NeonButtonVariant.danger,
                       dense: true,

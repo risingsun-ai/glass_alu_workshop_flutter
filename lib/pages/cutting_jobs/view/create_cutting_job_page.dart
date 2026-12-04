@@ -118,13 +118,16 @@ class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
                   children: [
                     TextField(
                       controller: _jobNumCtrl,
-                      decoration: const InputDecoration(labelText: 'Job Number'),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).cutJobNumber,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _custCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Customer Name'),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).cutCustomerName,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     if (mats.isNotEmpty)
@@ -186,11 +189,13 @@ class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
                           child: TextField(
                             controller: _qtyCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Qty'),
+                            decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).procQty,
+                      ),
                           ),
                         ),
                         NeonButton(
-                          label: 'Add Part',
+                          label: AppLocalizations.of(context).cutAddPart,
                           icon: Icons.add,
                           onPressed: _addPart,
                         ),

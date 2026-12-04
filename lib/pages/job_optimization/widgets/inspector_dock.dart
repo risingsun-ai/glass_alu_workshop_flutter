@@ -732,7 +732,7 @@ class _CutTreeTab extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _StageCard(
-            title: 'STAGE 1: Primary Rip Cut',
+            title: AppLocalizations.of(context).optStage1Rip,
             coord: coordFor(s1Cuts, 'X'),
             description:
                 'Through-cut vertical rip across ${sheet.guillotineTree.length} strip(s) separating ${sheet.reusableOffcuts.length} offcut(s) and primary nest.',
@@ -753,7 +753,7 @@ class _CutTreeTab extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _StageCard(
-            title: 'STAGE 2: Horizontal Crosscut',
+            title: AppLocalizations.of(context).optStage2Crosscut,
             coord: coordFor(s2Cuts, 'Y'),
             description:
                 'Full horizontal score bisecting ${sheet.placedParts.length} nested pane(s) into orthogonal blocks.',
@@ -775,7 +775,7 @@ class _CutTreeTab extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _StageCard(
-            title: 'STAGE 3: Vertical Subcut',
+            title: AppLocalizations.of(context).optStage3Subcut,
             coord: coordFor(s3Cuts, 'X'),
             description:
                 'Perpendicular vertical bisect separating individual pane units in active blocks.',
@@ -795,7 +795,7 @@ class _CutTreeTab extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _StageCard(
-            title: 'STAGE 4: Perimeter Trim & Breakout',
+            title: AppLocalizations.of(context).optStage4Trim,
             coord: s4Cuts.isEmpty ? 'Border / Cullet' : coordFor(s4Cuts, 'Y'),
             description:
                 'Residual border break trims routed to cullet salvage (${(100 - sheet.utilizationPct).toStringAsFixed(1)}% scrap).',

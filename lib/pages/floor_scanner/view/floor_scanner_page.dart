@@ -174,7 +174,7 @@ class _FloorScannerViewState extends State<_FloorScannerView> {
                         SizedBox(
                           height: 48,
                           child: NeonButton(
-                            label: 'SCAN',
+                            label: l10n.floorScanAction,
                             icon: Icons.send,
                             variant: state.isBrokenMode
                                 ? NeonButtonVariant.amber

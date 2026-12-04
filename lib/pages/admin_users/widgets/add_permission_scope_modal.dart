@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_blur.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
@@ -32,7 +33,7 @@ Future<bool?> showStitchAddPermissionScopeModal({
   return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: false,
-    barrierLabel: 'Dismiss',
+    barrierLabel: AppLocalizations.of(context).modalDismissLabel,
     barrierColor: AppPalette.a(AppPalette.surfaceContainerLowest, 0.85),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) => BackdropFilter(
@@ -755,7 +756,7 @@ class _StitchAddPermissionScopeModalState
                     onPressed: _submitting
                         ? null
                         : () => Navigator.of(context).pop(false),
-                    child: const Text('Cancel  [ESC]'),
+                    child: Text(AppLocalizations.of(context).adminCancelEscKey),
                   ),
                 ),
                 SizedBox(
