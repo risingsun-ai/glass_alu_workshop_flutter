@@ -320,13 +320,13 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
             ],
             actions: [
               NeonButton(
-                label: 'Sales Rules',
+                label: l10n.salesRules,
                 icon: Icons.tune_outlined,
                 dense: true,
                 onPressed: () => context.go('/sales/settings'),
               ),
               NeonButton(
-                label: '+ Create New Quote',
+                label: l10n.salesCreateNewQuote,
                 icon: Icons.add,
                 variant: NeonButtonVariant.primary,
                 dense: true,
@@ -344,14 +344,14 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                     value: '\$${totalPipeline.toStringAsFixed(2)}',
                     badge: '${items.length} ACTIVE',
                     accentColor: AppPalette.primaryContainer,
-                    subtitle: 'USD • Directory Ledger',
+                    subtitle: l10n.salesUsdDirectoryLedger,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'ESTIMATED COGS (BOM + MACHINE)',
                     value: '\$${totalCogs.toStringAsFixed(2)}',
                     badge: 'COST BASIS',
                     accentColor: AppPalette.outline,
-                    subtitle: 'Direct Material & Fab',
+                    subtitle: l10n.salesDirectMaterialFab,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'AVG GROSS MARGIN %',
@@ -364,7 +364,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                         ? AppPalette.statusWarning
                         : AppPalette.statusAvailable,
                     progress: (avgMargin / 50).clamp(0.0, 1.0),
-                    subtitle: 'Floor: 25.00%',
+                    subtitle: l10n.salesFloor25,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'MARGIN ALERTS & OVERRIDES',
@@ -377,7 +377,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                     accentColor: warningItems.isNotEmpty
                         ? AppPalette.statusWarning
                         : AppPalette.outline,
-                    subtitle: 'AUTORUN ENFORCED',
+                    subtitle: l10n.salesAutorunEnforced,
                   ),
                 ],
               ),
@@ -406,7 +406,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                           filled: true,
                           fillColor: AppPalette.surfaceContainerLow,
                           prefixIcon: const Icon(Icons.search, size: 17),
-                          hintText: 'Filter by quote #, client...',
+                          hintText: l10n.salesFilterQuoteHint,
                           suffixIcon: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Container(
@@ -577,7 +577,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                     ),
                     if (state.query.startDate != null)
                       IconButton(
-                        tooltip: 'Clear date filter',
+                        tooltip: l10n.salesClearDateFilter,
                         icon: const Icon(Icons.clear, size: 16),
                         onPressed: () => cubit.setDateRange(null, null),
                       ),
@@ -1545,7 +1545,7 @@ class _QuoteDetailPane extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 NeonButton(
-                  label: 'Edit Quote Status & Notes',
+                  label: AppLocalizations.of(context).salesEditQuoteStatusNotes,
                   icon: Icons.edit_note_outlined,
                   dense: true,
                   onPressed: onEditQuote,
@@ -1564,7 +1564,7 @@ class _QuoteDetailPane extends StatelessWidget {
                       ),
                     if (quote.status != 'CONVERTED')
                       NeonButton(
-                        label: 'Convert to Sales Order',
+                        label: AppLocalizations.of(context).salesConvertToOrder,
                         icon: Icons.check_circle_outline,
                         variant: NeonButtonVariant.primary,
                         onPressed: onConvert,

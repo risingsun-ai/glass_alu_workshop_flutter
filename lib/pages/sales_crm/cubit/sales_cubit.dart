@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
@@ -524,7 +525,7 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Branch sales configuration saved.',
+          feedbackMessage: AppFeedback.salesConfigSaved,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -540,7 +541,7 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       await _client.salesCrm.deleteSalesConfig(branchId);
       emit(
         state.copyWith(
-          feedbackMessage: 'Branch sales configuration deleted.',
+          feedbackMessage: AppFeedback.salesConfigDeleted,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
@@ -570,7 +571,7 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Pricing rule created.',
+          feedbackMessage: AppFeedback.pricingRuleCreated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -595,7 +596,7 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Pricing rule updated.',
+          feedbackMessage: AppFeedback.pricingRuleUpdated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -611,7 +612,7 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       await _client.salesCrm.deletePricingRule(id);
       emit(
         state.copyWith(
-          feedbackMessage: 'Pricing rule deleted.',
+          feedbackMessage: AppFeedback.pricingRuleDeleted,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

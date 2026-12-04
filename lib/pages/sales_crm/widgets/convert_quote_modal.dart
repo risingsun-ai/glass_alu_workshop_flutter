@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_blur.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
@@ -31,7 +32,7 @@ Future<ConvertQuoteModalResult?> showConvertQuoteModal({
   return showGeneralDialog<ConvertQuoteModalResult>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Dismiss convert modal',
+    barrierLabel: AppLocalizations.of(context).salesDismissConvertModal,
     barrierColor: AppPalette.a(AppPalette.obsidianBase, 0.78),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) => BackdropFilter(
@@ -151,7 +152,9 @@ void showConversionSuccessSheet({
                         context.go('/sales/orders/${order.id}');
                       },
                       icon: const Icon(Icons.description_outlined, size: 15),
-                      label: Text('View Sales Order ${order.orderNumber}'),
+                      label: Text(
+              AppLocalizations.of(context).salesViewSalesOrder(order.orderNumber),
+            ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppPalette.onSurface,
                         backgroundColor: AppPalette.surfaceContainerHigh,
@@ -937,7 +940,7 @@ class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
                 TextButton.icon(
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.arrow_back, size: 15),
-                  label: const Text('Cancel (ESC)'),
+                  label: Text(AppLocalizations.of(context).salesCancelEsc),
                   style: TextButton.styleFrom(
                     foregroundColor: AppPalette.outline,
                   ),
@@ -964,7 +967,8 @@ class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
                       );
                     },
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Confirm & Execute Conversion (Enter)'),
+                    label:
+              Text(AppLocalizations.of(context).salesConfirmExecuteConversion),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppPalette.primaryContainer,
                       foregroundColor: AppPalette.onPrimaryContainer,

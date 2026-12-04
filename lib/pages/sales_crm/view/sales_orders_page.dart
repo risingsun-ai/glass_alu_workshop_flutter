@@ -204,13 +204,13 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
             ],
             actions: [
               NeonButton(
-                label: 'Quotes Ledger',
+                label: l10n.salesQuotesLedger,
                 icon: Icons.request_quote_outlined,
                 dense: true,
                 onPressed: () => context.go('/sales/quotes'),
               ),
               NeonButton(
-                label: 'Sync CNC Queue',
+                label: l10n.salesSyncCncQueue,
                 icon: Icons.refresh,
                 variant: NeonButtonVariant.primary,
                 dense: true,
@@ -229,7 +229,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                     badge: '${items.length} ORDERS',
                     valueColor: AppPalette.statusAvailable,
                     accentColor: AppPalette.statusAvailable,
-                    subtitle: 'USD • Active Commitments',
+                    subtitle: l10n.salesUsdActiveCommitments,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'IN PRODUCTION (CNC)',
@@ -240,7 +240,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                         ? AppPalette.primaryContainer
                         : AppPalette.onSurface,
                     accentColor: AppPalette.primaryContainer,
-                    subtitle: 'Active Fabrication',
+                    subtitle: l10n.salesActiveFabrication,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'AVG REALIZED GM %',
@@ -253,7 +253,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                         ? AppPalette.statusWarning
                         : AppPalette.statusAvailable,
                     progress: (avgGm / 50).clamp(0.0, 1.0),
-                    subtitle: 'Target Floor: 25.00%',
+                    subtitle: l10n.salesTargetFloorPct,
                   ),
                   ObsidianKpiTile(
                     eyebrow: 'SPAWNED CUTTING JOBS',
@@ -261,7 +261,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                     badge: '2D NESTING',
                     valueColor: AppPalette.secondary,
                     accentColor: AppPalette.secondary,
-                    subtitle: 'Linked Workshop Batches',
+                    subtitle: l10n.salesLinkedWorkshopBatches,
                   ),
                 ],
               ),
@@ -290,7 +290,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                           filled: true,
                           fillColor: AppPalette.surfaceContainerLow,
                           prefixIcon: const Icon(Icons.search, size: 17),
-                          hintText: 'Filter by order #, client...',
+                          hintText: l10n.salesFilterOrderHint,
                           suffixIcon: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Container(
@@ -393,7 +393,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                     ),
                     if (state.query.startDate != null)
                       IconButton(
-                        tooltip: 'Clear date filter',
+                        tooltip: l10n.salesClearDateFilter,
                         icon: const Icon(Icons.clear, size: 16),
                         onPressed: () => cubit.setDateRange(null, null),
                       ),
@@ -747,8 +747,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                       isExpanded: true,
                       initialValue: status,
                       dropdownColor: AppPalette.surfaceContainerLow,
-                      decoration: const InputDecoration(
-                        labelText: 'ORDER STATUS',
+                      decoration: InputDecoration(
+                        labelText:
+                            AppLocalizations.of(ctx).salesOrderStatusLabel,
                       ),
                       items: allowedStatuses
                           .map(
@@ -782,17 +783,19 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                           });
                         }
                       },
-                      decoration: const InputDecoration(
-                        labelText: 'REQUESTED DELIVERY DATE (YYYY-MM-DD)',
-                        suffixIcon: Icon(Icons.calendar_month, size: 18),
+                      decoration: InputDecoration(
+                        labelText:
+                            AppLocalizations.of(ctx).salesRequestedDeliveryDate,
+                        suffixIcon: const Icon(Icons.calendar_month, size: 18),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: notesCtrl,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'DISPATCH / PRODUCTION NOTES (OPTIONAL)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(ctx)
+                            .salesDispatchNotesOptional,
                       ),
                     ),
                   ],
@@ -895,8 +898,8 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                   children: [
                     TextField(
                       controller: invCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'INVOICE NUMBER',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(ctx).salesInvoiceNumber,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -904,8 +907,8 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                       isExpanded: true,
                       initialValue: invoiceType,
                       dropdownColor: AppPalette.surfaceContainerLow,
-                      decoration: const InputDecoration(
-                        labelText: 'INVOICE TYPE',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(ctx).salesInvoiceType,
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -926,14 +929,14 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
               const SizedBox(height: 14),
               ObsidianModalSection(
                 number: '02',
-                title: 'Inventory Deduction',
+                title: AppLocalizations.of(ctx).salesInventoryDeductionSection,
                 tag: 'STOCK LEDGER',
                 icon: Icons.inventory_2_outlined,
                 accentColor: AppPalette.secondary,
                 child: SwitchListTile(
                   value: deductDirectStock,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Deduct Direct Stock Items'),
+                  title: Text(AppLocalizations.of(ctx).salesDeductDirectStock),
                   activeThumbColor: AppPalette.primaryContainer,
                   onChanged: (v) => setState(() => deductDirectStock = v),
                 ),
@@ -1429,7 +1432,7 @@ class _OrderDetailPane extends StatelessWidget {
                               child: linkedJobId != null &&
                                       linkedJobId.isNotEmpty
                                   ? NeonButton(
-                                      label: 'Optimize',
+                                      label: AppLocalizations.of(context).salesOptimize,
                                       icon: Icons.grid_view,
                                       dense: true,
                                       onPressed: () => context.go(
@@ -1544,28 +1547,28 @@ class _OrderDetailPane extends StatelessWidget {
                   children: [
                     if (order.status != 'CANCELLED')
                       NeonButton(
-                        label: 'Update Order',
+                        label: AppLocalizations.of(context).salesUpdateOrder,
                         icon: Icons.edit_calendar_outlined,
                         dense: true,
                         onPressed: onUpdateOrder,
                       ),
                     if (order.status == 'CONFIRMED')
                       NeonButton(
-                        label: 'Start Production',
+                        label: AppLocalizations.of(context).salesStartProduction,
                         icon: Icons.play_arrow,
                         dense: true,
                         onPressed: () => onAdvanceStatus('IN_PRODUCTION'),
                       )
                     else if (order.status == 'IN_PRODUCTION')
                       NeonButton(
-                        label: 'Mark Ready for Dispatch',
+                        label: AppLocalizations.of(context).salesMarkReadyDispatch,
                         icon: Icons.local_shipping_outlined,
                         dense: true,
                         onPressed: () => onAdvanceStatus('READY'),
                       )
                     else if (order.status == 'READY')
                       NeonButton(
-                        label: 'Mark Delivered',
+                        label: AppLocalizations.of(context).salesMarkDelivered,
                         icon: Icons.done_all,
                         dense: true,
                         onPressed: () => onAdvanceStatus('DELIVERED'),
@@ -1590,7 +1593,7 @@ class _OrderDetailPane extends StatelessWidget {
                       ),
                     if (order.status != 'CANCELLED')
                       NeonButton(
-                        label: 'Issue Tax Invoice',
+                        label: AppLocalizations.of(context).salesIssueTaxInvoice,
                         icon: Icons.receipt_long,
                         variant: NeonButtonVariant.primary,
                         onPressed: onIssueInvoice,

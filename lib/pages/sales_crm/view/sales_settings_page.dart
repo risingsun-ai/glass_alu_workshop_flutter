@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/cubit/sales_cubit.dart';
@@ -41,6 +42,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final type = context.type;
     final radii = context.radii;
     final cubit = context.read<SalesSettingsCubit>();
@@ -85,7 +87,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
             children: [
               ObsidianPageHeader(
                 breadcrumb: 'SALES & ESTIMATING / BRANCH CONFIG & PRICING RULES',
-                title: 'Branch Sales Governance & Pricing Rules',
+                title: l10n.salesGovernanceTitle,
                 rbacPills: const [
                   ObsidianRbacPill(
                     label: 'ROLE::SUPERVISOR+',
@@ -98,12 +100,12 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                 ],
                 tabs: [
                   ObsidianTabItem(
-                    label: 'Branch Sales Configs',
+                    label: l10n.salesBranchConfigsTab,
                     count: state.configs.length,
                     icon: Icons.store_outlined,
                   ),
                   ObsidianTabItem(
-                    label: 'Pricing & Margin Rules',
+                    label: l10n.salesPricingRulesTab,
                     count: state.pricingRules.length,
                     icon: Icons.tune_outlined,
                   ),
@@ -112,13 +114,13 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                 onTabChanged: (v) => setState(() => _tab = v),
                 actions: [
                   NeonButton(
-                    label: 'Sync Ledger',
+                    label: l10n.salesSyncLedger,
                     icon: Icons.refresh,
                     dense: true,
                     onPressed: () => cubit.load(),
                   ),
                   NeonButton(
-                    label: _tab == 0 ? 'Add / Upsert Config' : 'New Rule',
+                    label: _tab == 0 ? l10n.salesSaveBranchPolicy : l10n.salesRules,
                     icon: Icons.add,
                     variant: NeonButtonVariant.primary,
                     dense: true,
@@ -132,33 +134,33 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               ObsidianKpiStrip(
                 tiles: [
                   ObsidianKpiTile(
-                    eyebrow: 'Configured Branches',
+                    eyebrow: l10n.salesBranchConfigsTab,
                     value: '${state.configs.length}/${state.branches.length}',
                     badge: 'ONLINE',
                     accentColor: AppPalette.primaryContainer,
-                    subtitle: 'Regional Policy Nodes',
+                    subtitle: l10n.salesRegionalPolicyNodes,
                   ),
                   ObsidianKpiTile(
-                    eyebrow: 'Avg Default Markup',
+                    eyebrow: l10n.salesDefaultMarkupPct,
                     value: '${avgMarkup.toStringAsFixed(1)}%',
                     badge: 'BASELINE',
                     accentColor: AppPalette.statusAvailable,
-                    subtitle: 'Across Configured Hubs',
+                    subtitle: l10n.salesAcrossConfiguredHubs,
                   ),
                   ObsidianKpiTile(
-                    eyebrow: 'Min Margin Floor',
+                    eyebrow: l10n.salesMinMarginFloorPct,
                     value: '${avgMinFloor.toStringAsFixed(1)}%',
                     badge: 'ENFORCED',
                     accentColor: AppPalette.statusWarning,
                     valueColor: AppPalette.statusWarning,
-                    subtitle: 'Approval Lockout Threshold',
+                    subtitle: l10n.salesApprovalLockoutThreshold,
                   ),
                   ObsidianKpiTile(
-                    eyebrow: 'Active Pricing Rules',
+                    eyebrow: l10n.salesPricingRulesTab,
                     value: '$activeRulesCount',
                     badge: 'ENGINE',
                     accentColor: AppPalette.secondary,
-                    subtitle: 'Total Rules: ${state.pricingRules.length}',
+                    subtitle: l10n.salesTotalRulesCount(state.pricingRules.length),
                   ),
                 ],
               ),
@@ -250,7 +252,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             NeonButton(
-                                              label: 'Edit',
+                                              label: l10n.salesEditAction,
                                               icon: Icons.edit_outlined,
                                               dense: true,
                                               onPressed: () =>
@@ -263,7 +265,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                             ),
                                             const SizedBox(width: 8),
                                             IconButton(
-                                              tooltip: 'Delete Config',
+                                              tooltip: l10n.salesDeleteConfigTooltip,
                                               icon: const Icon(
                                                 Icons.delete_outline,
                                                 color: AppPalette.statusOccupied,
@@ -272,11 +274,10 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                                 final ok =
                                                     await ObsidianConfirmModal.show(
                                                   context,
-                                                  title:
-                                                      'Delete Branch Config?',
+                                                  title: l10n.salesDeleteConfigTooltip,
                                                   message:
                                                       'Remove sales configuration for $branchName?',
-                                                  confirmLabel: 'Delete',
+                                                  confirmLabel: l10n.salesDeleteAction,
                                                   isDanger: true,
                                                 );
                                                 if (ok == true) {
@@ -371,7 +372,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                           ),
                                         ),
                                         IconButton(
-                                          tooltip: 'Edit Rule',
+                                          tooltip: l10n.salesEditRuleTooltip,
                                           icon: const Icon(
                                             Icons.edit_outlined,
                                             color: AppPalette.primaryContainer,
@@ -384,7 +385,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                           ),
                                         ),
                                         IconButton(
-                                          tooltip: 'Delete Rule',
+                                          tooltip: l10n.salesDeleteRuleTooltip,
                                           icon: const Icon(
                                             Icons.delete_outline,
                                             color: AppPalette.statusOccupied,
@@ -393,10 +394,10 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                             final ok =
                                                 await ObsidianConfirmModal.show(
                                               context,
-                                              title: 'Deactivate Pricing Rule?',
+                                              title: l10n.salesDeactivateRuleTitle,
                                               message:
                                                   'Deactivate ${r['name']} (${r['code']})?',
-                                              confirmLabel: 'Deactivate',
+                                              confirmLabel: l10n.salesDeactivate,
                                               isDanger: true,
                                             );
                                             if (ok == true) {
@@ -448,32 +449,36 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
     final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => ObsidianModal(
-          title: existing == null
-              ? 'Configure Branch Sales Policy'
-              : 'Edit Branch Sales Policy',
-          subtitle: 'SALES GOVERNANCE // MARKUP, TAX & FLOOR THRESHOLDS',
-          endpointTag: 'POST /api/sales/config',
-          roleTag: 'ROLE::SUPERVISOR+',
-          icon: Icons.store_outlined,
-          primaryLabel: 'Save Branch Policy',
-          onPrimary: () => Navigator.pop(ctx, true),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ObsidianModalSection(
-                number: '01',
-                title: 'Branch & Currency Scope',
-                tag: 'FACILITY NODE',
-                icon: Icons.location_city_outlined,
-                child: Column(
-                  children: [
+        builder: (ctx, setState) {
+          final modalL10n = AppLocalizations.of(ctx);
+          return ObsidianModal(
+            title: existing == null
+                ? modalL10n.salesSaveBranchPolicy
+                : '${modalL10n.salesEditAction} — ${modalL10n.salesBranchConfigsTab}',
+            subtitle: modalL10n.salesBranchPolicySubtitle,
+            endpointTag: 'POST /api/sales/config',
+            roleTag: 'ROLE::SUPERVISOR+',
+            icon: Icons.store_outlined,
+            primaryLabel: modalL10n.salesSaveBranchPolicy,
+            onPrimary: () => Navigator.pop(ctx, true),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObsidianModalSection(
+                  number: '01',
+                  title: modalL10n.salesBranchCurrencyScope,
+                  tag: 'FACILITY NODE',
+                  icon: Icons.location_city_outlined,
+                  child: Column(
+                    children: [
                     if (state.branches.isNotEmpty)
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: branchId,
                         dropdownColor: AppPalette.surfaceContainerLow,
-                        decoration: const InputDecoration(labelText: 'BRANCH'),
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesBranchFieldLabel,
+                        ),
                         items: state.branches
                             .map(
                               (b) => DropdownMenuItem(
@@ -492,8 +497,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                         Expanded(
                           child: TextField(
                             controller: currencyCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'DEFAULT CURRENCY',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesDefaultCurrencyLabel,
                             ),
                           ),
                         ),
@@ -502,8 +507,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           child: TextField(
                             controller: validityCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'QUOTE VALIDITY (DAYS)',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesQuoteValidityDays,
                             ),
                           ),
                         ),
@@ -515,7 +520,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               const SizedBox(height: 14),
               ObsidianModalSection(
                 number: '02',
-                title: 'Markup, Tax & Margin Floor',
+                title: modalL10n.salesMarkupTaxFloorSection,
                 tag: 'PRICING ENGINE',
                 icon: Icons.percent,
                 accentColor: AppPalette.secondary,
@@ -525,8 +530,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                       child: TextField(
                         controller: markupCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'DEFAULT MARKUP %',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesDefaultMarkupPct,
                         ),
                       ),
                     ),
@@ -535,8 +540,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                       child: TextField(
                         controller: taxCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'DEFAULT TAX %',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesDefaultTaxPct,
                         ),
                       ),
                     ),
@@ -545,8 +550,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                       child: TextField(
                         controller: minMarginCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'MIN MARGIN FLOOR %',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesMinMarginFloorPct,
                         ),
                       ),
                     ),
@@ -556,7 +561,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               const SizedBox(height: 14),
               ObsidianModalSection(
                 number: '03',
-                title: 'Automation & Stock Guardrails',
+                title: modalL10n.salesAutomationGuardrailsSection,
                 tag: 'EXECUTION FLAGS',
                 icon: Icons.settings_suggest_outlined,
                 child: Column(
@@ -564,7 +569,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                     SwitchListTile(
                       value: allowNegativeStock,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Allow Negative Stock Allocation'),
+                      title: Text(modalL10n.salesAllowNegativeStock),
                       activeThumbColor: AppPalette.primaryContainer,
                       onChanged: (v) =>
                           setState(() => allowNegativeStock = v),
@@ -572,7 +577,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                     SwitchListTile(
                       value: autoSpawnCuttingJobs,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Auto-Spawn 2D CNC Cutting Jobs'),
+                      title: Text(modalL10n.salesAutoSpawnCnc),
                       activeThumbColor: AppPalette.primaryContainer,
                       onChanged: (v) =>
                           setState(() => autoSpawnCuttingJobs = v),
@@ -582,7 +587,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               ),
             ],
           ),
-        ),
+        );
+        },
       ),
     );
 
@@ -630,24 +636,27 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
     final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => ObsidianModal(
+        builder: (ctx, setState) {
+          final modalL10n = AppLocalizations.of(ctx);
+          return ObsidianModal(
           title: existing == null
-              ? 'Create Dynamic Pricing Rule'
-              : 'Edit Pricing Rule',
-          subtitle: 'PRICING HEURISTICS // TIER & MATERIAL ADJUSTMENTS',
+              ? modalL10n.salesPricingRulesTab
+              : '${modalL10n.salesEditAction} — ${modalL10n.salesPricingRulesTab}',
+          subtitle: modalL10n.salesPricingHeuristicsSubtitle,
           endpointTag: existing == null
               ? 'POST /api/sales/pricing-rules'
               : 'PUT /api/sales/pricing-rules/${existing['id']}',
           roleTag: 'ROLE::SUPERVISOR+',
           icon: Icons.tune_outlined,
-          primaryLabel: existing == null ? 'Create Rule' : 'Save Rule Changes',
+          primaryLabel:
+              existing == null ? modalL10n.salesRules : modalL10n.salesSaveBranchPolicy,
           onPrimary: () => Navigator.pop(ctx, true),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ObsidianModalSection(
                 number: '01',
-                title: 'Rule Identity & Scope',
+                title: modalL10n.salesRuleIdentityScope,
                 tag: 'RULE METADATA',
                 icon: Icons.label_outline,
                 child: Column(
@@ -659,7 +668,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                             controller: codeCtrl,
                             enabled: existing == null,
                             decoration:
-                                const InputDecoration(labelText: 'RULE CODE'),
+                                InputDecoration(labelText: modalL10n.salesRuleCode),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -668,7 +677,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           child: TextField(
                             controller: nameCtrl,
                             decoration:
-                                const InputDecoration(labelText: 'RULE NAME'),
+                                InputDecoration(labelText: modalL10n.salesRuleName),
                           ),
                         ),
                       ],
@@ -681,8 +690,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                             isExpanded: true,
                             initialValue: ruleType,
                             dropdownColor: AppPalette.surfaceContainerLow,
-                            decoration: const InputDecoration(
-                              labelText: 'RULE TYPE',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesRuleType,
                             ),
                             items: const [
                               DropdownMenuItem(
@@ -710,8 +719,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                             isExpanded: true,
                             initialValue: tier,
                             dropdownColor: AppPalette.surfaceContainerLow,
-                            decoration: const InputDecoration(
-                              labelText: 'CUSTOMER TIER',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesCustomerTier,
                             ),
                             items: const [
                               DropdownMenuItem(
@@ -737,7 +746,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               const SizedBox(height: 14),
               ObsidianModalSection(
                 number: '02',
-                title: 'Adjustment & Priority',
+                title: modalL10n.salesAdjustmentPrioritySection,
                 tag: 'EVALUATION WEIGHT',
                 icon: Icons.calculate_outlined,
                 accentColor: AppPalette.secondary,
@@ -749,8 +758,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           child: TextField(
                             controller: adjCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'ADJUSTMENT %',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesAdjustmentPct,
                             ),
                           ),
                         ),
@@ -759,8 +768,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           child: TextField(
                             controller: flatCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'FLAT FEE / UNIT',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesFlatFeeUnit,
                             ),
                           ),
                         ),
@@ -769,8 +778,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           child: TextField(
                             controller: priorityCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'PRIORITY',
+                            decoration: InputDecoration(
+                              labelText: modalL10n.salesPriority,
                             ),
                           ),
                         ),
@@ -781,7 +790,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                       SwitchListTile(
                         value: isActive,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Rule Active'),
+                        title: Text(modalL10n.salesRuleActive),
                         activeThumbColor: AppPalette.primaryContainer,
                         onChanged: (v) => setState(() => isActive = v),
                       ),
@@ -791,7 +800,8 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
               ),
             ],
           ),
-        ),
+        );
+        },
       ),
     );
 

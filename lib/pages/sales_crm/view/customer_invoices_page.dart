@@ -158,7 +158,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
             ],
             actions: [
               NeonButton(
-                label: 'Refresh',
+                label: l10n.salesRefresh,
                 icon: Icons.refresh,
                 dense: true,
                 onPressed: () => cubit.load(),
@@ -172,7 +172,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                 value: '\$${totalInvoiced.toStringAsFixed(0)}',
                 badge: '${items.length} INV',
                 accentColor: AppPalette.primaryContainer,
-                subtitle: 'Total Billed',
+                subtitle: l10n.salesTotalBilled,
               ),
               ObsidianKpiTile(
                 eyebrow: 'Total Collected',
@@ -181,7 +181,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                 valueColor: AppPalette.statusAvailable,
                 accentColor: AppPalette.statusAvailable,
                 progress: totalInvoiced > 0 ? totalPaid / totalInvoiced : 0,
-                subtitle: 'Cash & Transfers',
+                subtitle: l10n.salesCashAndTransfers,
               ),
               ObsidianKpiTile(
                 eyebrow: 'Receivables Due',
@@ -194,7 +194,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                     ? AppPalette.statusWarning
                     : AppPalette.statusAvailable,
                 highlighted: totalDue > 0,
-                subtitle: 'Open A/R Exposure',
+                subtitle: l10n.salesOpenArExposure,
               ),
               ObsidianKpiTile(
                 eyebrow: 'Fully Settled',
@@ -202,7 +202,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                 badge: 'PAID',
                 accentColor: AppPalette.secondary,
                 progress: items.isNotEmpty ? settledCount / items.length : 0,
-                subtitle: 'Cleared Invoices',
+                subtitle: l10n.salesClearedInvoices,
               ),
             ],
           ),
@@ -309,30 +309,34 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
+          final modalL10n = AppLocalizations.of(ctx);
           final entered = double.tryParse(amountCtrl.text) ?? 0.0;
           final remaining = (inv.balanceDue - entered).clamp(0.0, double.infinity);
           return ObsidianModal(
-            title: 'Record Customer Payment',
-            subtitle: 'TARGET: ${inv.invoiceNumber} // BALANCE DUE \$${inv.balanceDue.toStringAsFixed(2)}',
+            title: modalL10n.salesRecordPaymentTitle,
+            subtitle: modalL10n.salesRecordPaymentSubtitle(
+              inv.invoiceNumber,
+              inv.balanceDue.toStringAsFixed(2),
+            ),
             endpointTag: 'POST /api/sales/invoices/${inv.id}/payments',
             roleTag: 'ROLE::SUPERVISOR+',
             icon: Icons.payments_outlined,
-            primaryLabel: 'Commit Payment & Generate Receipt',
+            primaryLabel: modalL10n.salesCommitPaymentReceipt,
             onPrimary: () => Navigator.pop(ctx, true),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ObsidianModalSection(
                   number: '01',
-                  title: 'Payment Voucher & Tender Type',
+                  title: modalL10n.salesPaymentVoucherTender,
                   tag: 'MULTI-TENDER',
                   icon: Icons.account_balance_outlined,
                   child: Column(
                     children: [
                       TextField(
                         controller: payNoCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'PAYMENT VOUCHER NUMBER',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesPaymentVoucherNumber,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -340,22 +344,25 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                         isExpanded: true,
                         initialValue: method,
                         dropdownColor: AppPalette.surfaceContainerLow,
-                        decoration: const InputDecoration(
-                          labelText: 'PAYMENT TENDER TYPE',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesPaymentTenderType,
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'CASH', child: Text('CASH (POS)')),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'CASH',
+                            child: Text(modalL10n.salesTenderCash),
+                          ),
                           DropdownMenuItem(
                             value: 'BANK_TRANSFER',
-                            child: Text('BANK_TRANSFER'),
+                            child: Text(modalL10n.salesTenderBankTransfer),
                           ),
                           DropdownMenuItem(
                             value: 'MOBILE_MONEY',
-                            child: Text('MOBILE_MONEY'),
+                            child: Text(modalL10n.salesTenderMobileMoney),
                           ),
                           DropdownMenuItem(
                             value: 'CHEQUE',
-                            child: Text('CHEQUE / DRAFT'),
+                            child: Text(modalL10n.salesTenderCheque),
                           ),
                         ],
                         onChanged: (v) => setState(() => method = v ?? method),
@@ -366,7 +373,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                 const SizedBox(height: 14),
                 ObsidianModalSection(
                   number: '02',
-                  title: 'Amount & Ledger Simulation',
+                  title: modalL10n.salesAmountLedgerSim,
                   tag: 'REAL-TIME IMPACT',
                   icon: Icons.calculate_outlined,
                   accentColor: AppPalette.secondary,
@@ -378,14 +385,14 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           labelText:
-                              'PAYMENT AMOUNT (BALANCE DUE: \$${inv.balanceDue.toStringAsFixed(2)})',
+                              '${modalL10n.salesPaidAmount.toUpperCase()} (${modalL10n.salesBalanceDue.toUpperCase()}: \$${inv.balanceDue.toStringAsFixed(2)})',
                         ),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: refCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'WIRE REFERENCE / CHEQUE / TRX NO',
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesWireReference,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -492,7 +499,7 @@ class _InvoiceDetailPane extends StatelessWidget {
                 children: [
                   if (onVoidInvoice != null)
                     NeonButton(
-                      label: 'Void Invoice',
+                      label: AppLocalizations.of(context).salesVoidInvoice,
                       icon: Icons.block,
                       variant: NeonButtonVariant.danger,
                       dense: true,
@@ -500,7 +507,7 @@ class _InvoiceDetailPane extends StatelessWidget {
                     ),
                   if (invoice.balanceDue > 0 && invoice.status != 'VOID')
                     NeonButton(
-                      label: 'Record Payment',
+                      label: AppLocalizations.of(context).salesRecordPayment,
                       icon: Icons.payments_outlined,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -516,24 +523,24 @@ class _InvoiceDetailPane extends StatelessWidget {
             runSpacing: 8,
             children: [
               MetricCard(
-                label: 'Invoice Total',
+                label: AppLocalizations.of(context).salesInvoiceTotal,
                 value: '\$${invoice.totalAmount.toStringAsFixed(2)}',
                 tone: StatusTone.cyan,
               ),
               MetricCard(
-                label: 'Paid Amount',
+                label: AppLocalizations.of(context).salesPaidAmount,
                 value: '\$${invoice.paidAmount.toStringAsFixed(2)}',
                 tone: StatusTone.available,
               ),
               MetricCard(
-                label: 'Balance Due',
+                label: AppLocalizations.of(context).salesBalanceDue,
                 value: '\$${invoice.balanceDue.toStringAsFixed(2)}',
                 tone: invoice.balanceDue > 0
                     ? StatusTone.warning
                     : StatusTone.available,
               ),
               MetricCard(
-                label: 'COGS',
+                label: AppLocalizations.of(context).salesCogs,
                 value: '\$${invoice.cogsAmount.toStringAsFixed(2)}',
                 tone: StatusTone.neutral,
               ),

@@ -128,13 +128,13 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
             ],
             actions: [
               NeonButton(
-                label: 'Sync Ledger',
+                label: l10n.salesSyncLedger,
                 icon: Icons.refresh,
                 dense: true,
                 onPressed: () => cubit.load(),
               ),
               NeonButton(
-                label: 'New Customer',
+                label: l10n.salesNewCustomer,
                 icon: Icons.person_add_alt_1,
                 variant: NeonButtonVariant.primary,
                 dense: true,
@@ -148,14 +148,16 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                 eyebrow: 'Total Active Accounts',
                 value: '${state.items.length}',
                 badge: 'DIRECTORY',
-                subtitle: 'Active: ${state.items.where((c) => c.isActive).length}',
+                subtitle: l10n.salesCustomersActiveCount(
+                  state.items.where((c) => c.isActive).length,
+                ),
                 accentColor: AppPalette.primaryContainer,
               ),
               ObsidianKpiTile(
                 eyebrow: 'Total Credit Exposure',
                 value: '\$${totalCredit.toStringAsFixed(0)}',
                 badge: '${(utilization * 100).toStringAsFixed(0)}% USED',
-                subtitle: 'Facility Aggregate Cap',
+                subtitle: l10n.salesFacilityAggregateCap,
                 accentColor: AppPalette.statusAvailable,
                 progress: utilization.clamp(0.0, 1.0),
               ),
@@ -177,7 +179,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                 value: '$vipWholesaleCount',
                 badge: 'PRIORITY',
                 accentColor: AppPalette.secondary,
-                subtitle: 'Contract & Trade Accounts',
+                subtitle: l10n.salesContractTradeAccounts,
               ),
             ],
           ),
@@ -185,7 +187,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ObsidianFilterBar(
-                searchHint: 'Filter by customer name or code...',
+                searchHint: l10n.salesFilterCustomerHint,
                 onSearchChanged: (v) => setState(() => _search = v.trim()),
                 onRefresh: () => cubit.load(),
                 filterChips: [
@@ -317,7 +319,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                               spacing: 8,
                               children: [
                                 NeonButton(
-                                  label: 'Edit Dossier',
+                                  label: l10n.salesEditDossier,
                                   icon: Icons.edit_outlined,
                                   dense: true,
                                   onPressed: () => _showCustomerModal(
@@ -327,7 +329,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                                   ),
                                 ),
                                 NeonButton(
-                                  label: 'Deactivate',
+                                  label: l10n.salesDeactivate,
                                   icon: Icons.block_outlined,
                                   variant: NeonButtonVariant.danger,
                                   dense: true,
@@ -335,10 +337,10 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                                     final confirm =
                                         await ObsidianConfirmModal.show(
                                       context,
-                                      title: 'Deactivate Customer?',
+                                      title: l10n.salesDeactivateCustomerTitle,
                                       message:
                                           'Deactivate ${_selected!.name} (${_selected!.code})? Active quotes/orders remain intact.',
-                                      confirmLabel: 'Deactivate',
+                                      confirmLabel: l10n.salesDeactivate,
                                       isDanger: true,
                                     );
                                     if (confirm == true) {
@@ -362,7 +364,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                               value:
                                   '\$${_selected!.creditLimit.toStringAsFixed(0)}',
                               accentColor: AppPalette.primaryContainer,
-                              subtitle: 'Authorized Ceiling',
+                              subtitle: l10n.salesAuthorizedCeiling,
                             ),
                             ObsidianKpiTile(
                               eyebrow: 'Outstanding A/R',
@@ -378,7 +380,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                                   : AppPalette.statusWarning,
                               highlighted: _selected!.currentBalance >
                                   _selected!.creditLimit,
-                              subtitle: 'Open Receivables',
+                              subtitle: l10n.salesOpenReceivables,
                             ),
                             ObsidianKpiTile(
                               eyebrow: 'Available Credit',
@@ -386,7 +388,7 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                                   '\$${(_selected!.creditLimit - _selected!.currentBalance).clamp(0, double.infinity).toStringAsFixed(2)}',
                               valueColor: AppPalette.statusAvailable,
                               accentColor: AppPalette.statusAvailable,
-                              subtitle: 'Headroom Remaining',
+                              subtitle: l10n.salesHeadroomRemaining,
                             ),
                           ],
                         ),
@@ -470,61 +472,64 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
     final ok = await showObsidianModal<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => ObsidianModal(
-          title: existing == null
-              ? 'Create CRM Customer Account'
-              : 'Edit Customer Dossier',
-          subtitle: 'SALES CRM DIRECTORY // CREDIT & TERMS GOVERNANCE',
-          endpointTag: existing == null
-              ? 'POST /api/sales/customers'
-              : 'PUT /api/sales/customers/${existing.id}',
-          roleTag: 'ROLE::ESTIMATOR+',
-          icon: existing == null
-              ? Icons.person_add_alt_1
-              : Icons.edit_note_outlined,
-          primaryLabel:
-              existing == null ? 'Create Customer' : 'Save Dossier Changes',
+        builder: (ctx, setState) {
+          final modalL10n = AppLocalizations.of(ctx);
+          return ObsidianModal(
+            title: existing == null
+                ? modalL10n.salesNewCustomer
+                : '${modalL10n.salesEditDossier} // ${existing.code}',
+            subtitle: modalL10n.salesCrmModalSubtitle,
+            endpointTag: existing == null
+                ? 'POST /api/sales/customers'
+                : 'PUT /api/sales/customers/${existing.id}',
+            roleTag: 'ROLE::ESTIMATOR+',
+            icon: existing == null
+                ? Icons.person_add_alt_1
+                : Icons.edit_note_outlined,
+            primaryLabel: existing == null
+                ? modalL10n.salesNewCustomer
+                : modalL10n.salesEditDossier,
           onPrimary: () => Navigator.pop(ctx, true),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ObsidianModalSection(
-                number: '01',
-                title: 'Account Identity & Tier',
-                tag: 'MASTER RECORD',
-                icon: Icons.badge_outlined,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: codeCtrl,
-                            enabled: existing == null,
-                            decoration: const InputDecoration(
-                              labelText: 'CUSTOMER CODE',
+                ObsidianModalSection(
+                  number: '01',
+                  title: modalL10n.salesAccountIdentityTier,
+                  tag: 'MASTER RECORD',
+                  icon: Icons.badge_outlined,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: codeCtrl,
+                              enabled: existing == null,
+                              decoration: InputDecoration(
+                                labelText: modalL10n.salesCustomerCode,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: nameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'LEGAL / COMPANY NAME',
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              controller: nameCtrl,
+                              decoration: InputDecoration(
+                                labelText: modalL10n.salesLegalCompanyName,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: tier,
                       dropdownColor: AppPalette.surfaceContainerLow,
-                      decoration: const InputDecoration(
-                        labelText: 'COMMERCIAL TIER',
+                      decoration: InputDecoration(
+                        labelText: modalL10n.salesCommercialTier,
                       ),
                       items: [
                         for (final t in tierOptions)
@@ -536,43 +541,43 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                 ),
               ),
               const SizedBox(height: 14),
-              ObsidianModalSection(
-                number: '02',
-                title: 'Credit Governance & Payment Terms',
-                tag: 'RISK CONTROL',
-                icon: Icons.credit_score_outlined,
-                accentColor: AppPalette.secondary,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: creditCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'CREDIT LIMIT (USD)',
+                ObsidianModalSection(
+                  number: '02',
+                  title: modalL10n.salesCreditGovernanceTerms,
+                  tag: 'RISK CONTROL',
+                  icon: Icons.credit_score_outlined,
+                  accentColor: AppPalette.secondary,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: creditCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: modalL10n.salesCreditLimitUsd,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: termsCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'PAYMENT TERMS (DAYS)',
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: termsCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: modalL10n.salesPaymentTermsDays,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    if (existing != null) ...[
-                      const SizedBox(height: 10),
-                      SwitchListTile(
-                        value: isActive,
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Account Active'),
+                        ],
+                      ),
+                      if (existing != null) ...[
+                        const SizedBox(height: 10),
+                        SwitchListTile(
+                          value: isActive,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(modalL10n.salesAccountActive),
                         activeThumbColor: AppPalette.primaryContainer,
                         onChanged: (v) => setState(() => isActive = v),
                       ),
@@ -581,45 +586,46 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                 ),
               ),
               const SizedBox(height: 14),
-              ObsidianModalSection(
-                number: '03',
-                title: 'Primary Contact (Optional)',
-                tag: 'COMMUNICATIONS',
-                icon: Icons.contact_phone_outlined,
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: contactCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'CONTACT PERSON',
+                ObsidianModalSection(
+                  number: '03',
+                  title: modalL10n.salesPrimaryContactOptional,
+                  tag: 'COMMUNICATIONS',
+                  icon: Icons.contact_phone_outlined,
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: contactCtrl,
+                        decoration: InputDecoration(
+                          labelText: modalL10n.salesContactPerson,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: phoneCtrl,
-                            decoration:
-                                const InputDecoration(labelText: 'PHONE'),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: phoneCtrl,
+                              decoration:
+                                  InputDecoration(labelText: modalL10n.salesPhone),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: emailCtrl,
-                            decoration:
-                                const InputDecoration(labelText: 'EMAIL'),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: emailCtrl,
+                              decoration:
+                                  InputDecoration(labelText: modalL10n.salesEmail),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/widgets/add_line_modal.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
@@ -448,7 +449,8 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   highlighted: true,
                   valueColor: AppPalette.statusWarning,
                   accentColor: AppPalette.statusWarning,
-                  subtitle: 'Shortfall: ${shortfall.toStringAsFixed(2)}%',
+                  subtitle: AppLocalizations.of(context)
+                      .salesMarginShortfall(shortfall.toStringAsFixed(2)),
                 ),
                 ObsidianKpiTile(
                   eyebrow: 'Branch Floor',
@@ -469,11 +471,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Review Lines'),
+                  child: Text(AppLocalizations.of(ctx).salesReviewLines),
                 ),
                 const SizedBox(width: 8),
                 NeonButton(
-                  label: 'Acknowledge & View Quotes',
+                  label: AppLocalizations.of(ctx).salesAcknowledgeViewQuotes,
                   variant: NeonButtonVariant.primary,
                   onPressed: () {
                     Navigator.pop(ctx);
@@ -620,7 +622,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               NeonButton(
-                label: 'Draft Line Item',
+                label: AppLocalizations.of(context).salesDraftLineItem,
                 icon: Icons.add_box_outlined,
                 dense: true,
                 onPressed: _showAddLineModal,
@@ -673,13 +675,13 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
           const SizedBox(width: 8),
           if (hasWarning)
             NeonButton(
-              label: 'Review Breakdown',
+              label: AppLocalizations.of(context).salesReviewBreakdown,
               dense: true,
               onPressed: () => _showMarginWarningSheet(quote),
             )
           else
             NeonButton(
-              label: 'Open Quotes Ledger',
+              label: AppLocalizations.of(context).salesOpenQuotesLedger,
               dense: true,
               variant: NeonButtonVariant.primary,
               onPressed: () => context.go('/sales/quotes'),
@@ -755,11 +757,12 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                       controller: _quoteNumberCtrl,
                       style: type.mono12Bold.copyWith(color: AppPalette.primary),
                       decoration: InputDecoration(
-                        labelText: 'QUOTE NUMBER',
+                        labelText: AppLocalizations.of(context).salesQuoteNumber,
                         filled: true,
                         fillColor: AppPalette.surfaceContainerHigh,
                         suffixIcon: IconButton(
-                          tooltip: 'Generate New Quote Number',
+                          tooltip: AppLocalizations.of(context)
+                              .salesGenerateQuoteNumber,
                           icon: const Icon(Icons.refresh, size: 16),
                           onPressed: () {
                             setState(() {
@@ -779,7 +782,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                       onTap: _pickValidUntil,
                       style: type.mono12.copyWith(color: AppPalette.onSurface),
                       decoration: InputDecoration(
-                        labelText: 'VALID UNTIL',
+                        labelText: AppLocalizations.of(context).salesValidUntil,
                         filled: true,
                         fillColor: AppPalette.surfaceContainerHigh,
                         suffixIcon: IconButton(
@@ -796,8 +799,8 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 isExpanded: true,
                 initialValue: _branchId,
                 dropdownColor: AppPalette.surfaceContainerHigh,
-                decoration: const InputDecoration(
-                  labelText: 'FABRICATION BRANCH',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).salesFabricationBranch,
                   filled: true,
                   fillColor: AppPalette.surfaceContainerHigh,
                 ),
@@ -819,8 +822,8 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 isExpanded: true,
                 initialValue: _customerId,
                 dropdownColor: AppPalette.surfaceContainerHigh,
-                decoration: const InputDecoration(
-                  labelText: 'CUSTOMER ACCOUNT',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).salesCustomerAccount,
                   filled: true,
                   fillColor: AppPalette.surfaceContainerHigh,
                 ),
@@ -874,9 +877,10 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 controller: _notesCtrl,
                 maxLines: 2,
                 style: type.sans12.copyWith(color: AppPalette.onSurface),
-                decoration: const InputDecoration(
-                  labelText: 'ESTIMATOR / PRODUCTION NOTES',
-                  hintText: 'Delivery instructions, edge polish, site access...',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).salesEstimatorNotes,
+                  hintText:
+                      AppLocalizations.of(context).salesEstimatorNotesHint,
                   filled: true,
                   fillColor: AppPalette.surfaceContainerHigh,
                 ),
@@ -1302,7 +1306,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               ),
               const SizedBox(height: 18),
               NeonButton(
-                label: 'Launch Interactive Drafting Modal',
+                label: AppLocalizations.of(context).salesLaunchDraftingModal,
                 icon: Icons.add_box_outlined,
                 variant: NeonButtonVariant.primary,
                 onPressed: _showAddLineModal,
@@ -1514,7 +1518,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Duplicate line',
+                          tooltip: AppLocalizations.of(context).salesDuplicateLine,
                           icon: const Icon(
                             Icons.content_copy,
                             size: 16,
@@ -1524,7 +1528,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                               .add(Map<String, dynamic>.from(_lines[i]))),
                         ),
                         IconButton(
-                          tooltip: 'Remove line',
+                          tooltip: AppLocalizations.of(context).salesRemoveLine,
                           icon: const Icon(
                             Icons.delete_outline,
                             size: 18,

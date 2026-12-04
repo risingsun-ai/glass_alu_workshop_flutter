@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_blur.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
@@ -30,7 +31,7 @@ Future<AddLineModalResult?> showAddLineModal({
   return showGeneralDialog<AddLineModalResult>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Dismiss drafting lines modal',
+    barrierLabel: AppLocalizations.of(context).salesDismissDraftingModal,
     barrierColor: AppPalette.a(AppPalette.obsidianBase, 0.78),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) => BackdropFilter(
@@ -1093,7 +1094,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                 Expanded(
                   child: _buildDimensionStepper(
                     context,
-                    label: 'WIDTH (X AXIS)',
+                    label: AppLocalizations.of(context).salesWidthXAxis,
                     unit: 'mm',
                     ctrl: _widthCtrl,
                   ),
@@ -1102,7 +1103,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                 Expanded(
                   child: _buildDimensionStepper(
                     context,
-                    label: 'HEIGHT (Y AXIS)',
+                    label: AppLocalizations.of(context).salesHeightYAxis,
                     unit: 'mm',
                     ctrl: _heightCtrl,
                   ),
@@ -1119,7 +1120,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                   flex: 2,
                   child: _buildDimensionStepper(
                     context,
-                    label: 'LENGTH (MM)',
+                    label: AppLocalizations.of(context).salesLengthMm,
                     unit: 'mm',
                     ctrl: _lengthCtrl,
                   ),
@@ -2344,7 +2345,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close, size: 15),
-                label: const Text('Cancel (ESC)'),
+                label: Text(AppLocalizations.of(context).salesCancelEsc),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppPalette.onSurfaceVariant,
                   side: const BorderSide(color: AppPalette.glassStroke),
@@ -2355,7 +2356,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               OutlinedButton.icon(
                 onPressed: () => _submit(addAnother: true),
                 icon: const Icon(Icons.playlist_add, size: 16),
-                label: const Text('Save & Add Next Line (Ctrl+Enter)'),
+                label: Text(AppLocalizations.of(context).salesSaveAddNextLine),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppPalette.onSurface,
                   backgroundColor: AppPalette.surfaceContainerHigh,
@@ -2376,7 +2377,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                 child: ElevatedButton.icon(
                   onPressed: () => _submit(addAnother: false),
                   icon: const Icon(Icons.done_all, size: 16),
-                  label: const Text('Commit Line Item to Quote (Enter)'),
+                  label: Text(AppLocalizations.of(context).salesCommitLineToQuote),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppPalette.primaryContainer,
                     foregroundColor: AppPalette.onPrimaryContainer,
