@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
@@ -234,7 +235,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
       await _client.inventoryProcurement.upsertReorderLevel(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Par & reorder threshold saved.',
+          feedbackMessage: AppFeedback.parThresholdSaved,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -252,7 +253,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
       await _client.inventoryProcurement.deleteReorderLevel(id);
       emit(
         state.copyWith(
-          feedbackMessage: 'Reorder rule deleted.',
+          feedbackMessage: AppFeedback.reorderRuleDeleted,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

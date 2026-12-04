@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 class MaterialCatalogState extends Equatable {
@@ -111,7 +112,7 @@ class MaterialCatalogCubit extends Cubit<MaterialCatalogState> {
       await _client.inventoryProcurement.createMaterial(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Material ${req.code} registered.',
+          feedbackMessage: AppFeedback.materialRegistered(req.code),
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -129,7 +130,7 @@ class MaterialCatalogCubit extends Cubit<MaterialCatalogState> {
       await _client.inventoryProcurement.updateMaterial(id, req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Material specification updated.',
+          feedbackMessage: AppFeedback.materialUpdated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -147,7 +148,7 @@ class MaterialCatalogCubit extends Cubit<MaterialCatalogState> {
       await _client.inventoryProcurement.deleteMaterial(id);
       emit(
         state.copyWith(
-          feedbackMessage: 'Material removed from catalog.',
+          feedbackMessage: AppFeedback.materialRemoved,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

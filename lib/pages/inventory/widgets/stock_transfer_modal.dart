@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
@@ -29,17 +30,18 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
+        final modalL10n = AppLocalizations.of(ctx);
         final type = ctx.type;
         final qty = int.tryParse(qtyCtrl.text) ?? 0;
         final transferValue = qty * item.weightedAvgCost;
 
         return ObsidianModal(
-          title: 'Inter-Branch Stock Transfer',
+          title: modalL10n.invInterBranchTransfer,
           subtitle: '${item.skuOrQr} • Unreserved Available: ${item.availableQty}',
           icon: Icons.compare_arrows_rounded,
           endpointTag: 'POST /api/stock/transfer',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Execute Transfer',
+          primaryLabel: modalL10n.invExecuteTransfer,
           primaryIcon: Icons.local_shipping_outlined,
           onPrimary: destinations.isEmpty || item.availableQty <= 0
               ? null
@@ -93,8 +95,8 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
                       isExpanded: true,
                       initialValue: toBranchId,
                       dropdownColor: AppPalette.surfaceContainer,
-                      decoration: const InputDecoration(
-                        labelText: 'Destination Branch',
+                      decoration: InputDecoration(
+                        labelText: modalL10n.invDestinationBranch,
                         isDense: true,
                       ),
                       items: destinations

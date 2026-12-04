@@ -99,7 +99,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                   ],
                   actions: [
                     NeonButton(
-                      label: 'Upsert Par Rule',
+                      label: l10n.invUpsertParRule,
                       icon: Icons.add,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -114,7 +114,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                 VitreousKpiGrid(
                   items: [
                     VitreousKpiItem(
-                      label: 'Tripped Alerts',
+                      label: l10n.invTrippedAlerts,
                       value: '${state.alerts.length}',
                       unit: 'SKUS',
                       progress: state.levels.isNotEmpty
@@ -130,7 +130,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                           state.alerts.isNotEmpty ? 'BREACH' : 'NOMINAL',
                     ),
                     VitreousKpiItem(
-                      label: 'Replenishment Req',
+                      label: l10n.invReplenishmentReq,
                       value: '$totalRecommended',
                       unit: 'UNITS',
                       progress: totalRecommended > 0 ? 0.65 : 1.0,
@@ -140,7 +140,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                       footerRight: '1-CLICK PO',
                     ),
                     VitreousKpiItem(
-                      label: 'Configured Par Rules',
+                      label: l10n.invConfiguredParRules,
                       value: '${state.levels.length}',
                       unit: 'RULES',
                       progress: state.levels.isNotEmpty ? 0.88 : 0.0,
@@ -280,10 +280,10 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                                         style: type.sans12.copyWith(
                                           color: AppPalette.onSurface,
                                         ),
-                                        decoration: const InputDecoration(
-                                          hintText: 'Search material SKU...',
+                                        decoration: InputDecoration(
+                                          hintText: l10n.invSearchSkuHint,
                                           prefixIcon:
-                                              Icon(Icons.search, size: 17),
+                                              const Icon(Icons.search, size: 17),
                                           filled: true,
                                           fillColor:
                                               AppPalette.surfaceContainerLowest,
@@ -529,12 +529,12 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Upsert Branch Par & Reorder Rule',
-          subtitle: 'Enforces par_level_qty >= reorder_point_qty',
+          title: AppLocalizations.of(ctx).invUpsertParRuleTitle,
+          subtitle: AppLocalizations.of(ctx).invUpsertParRuleSubtitle,
           icon: Icons.rule_outlined,
           endpointTag: 'POST /api/inventory/reorder-levels',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Save Par Rule',
+          primaryLabel: AppLocalizations.of(ctx).invSaveParRule,
           onPrimary: () async {
             if (branchId == null || materialId == null) return;
             final reorder = int.tryParse(reorderCtrl.text) ?? 0;
@@ -883,7 +883,7 @@ class _AlertCalibrationCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 14),
                 NeonButton(
-                  label: 'Create PO',
+                  label: AppLocalizations.of(context).invCreatePo,
                   icon: Icons.shopping_cart_checkout,
                   variant: NeonButtonVariant.primary,
                   expanded: true,

@@ -154,7 +154,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                   ],
                   actions: [
                     NeonButton(
-                      label: 'Add Stock Item',
+                      label: l10n.invAddStockItem,
                       icon: Icons.add_box_outlined,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -167,7 +167,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
             kpiStrip: VitreousKpiGrid(
               items: [
                 VitreousKpiItem(
-                  label: 'Total On-Hand Units',
+                  label: l10n.invTotalOnHandUnits,
                   value: '$totalOnHand',
                   icon: Icons.layers_outlined,
                   accentColor: AppPalette.onSurface,
@@ -176,7 +176,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                   footerRightColor: AppPalette.statusAvailable,
                 ),
                 VitreousKpiItem(
-                  label: 'Reserved Allocation',
+                  label: l10n.invReservedAllocation,
                   value: '$totalReserved',
                   icon: Icons.lock_clock_outlined,
                   accentColor: AppPalette.statusWarning,
@@ -186,7 +186,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                       : '0.0% Commit',
                 ),
                 VitreousKpiItem(
-                  label: 'QR Remnants Managed',
+                  label: l10n.invQrRemnantsManaged,
                   value: '$remnantsCount',
                   icon: Icons.crop_free,
                   accentColor: AppPalette.secondary,
@@ -194,7 +194,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                   footerRight: '0.75x WAC',
                 ),
                 VitreousKpiItem(
-                  label: 'Global WAC Valuation',
+                  label: l10n.invGlobalWacValuation,
                   value: '\$${totalValuation.toStringAsFixed(0)}',
                   icon: Icons.account_balance_outlined,
                   accentColor: AppPalette.primaryContainer,
@@ -208,7 +208,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ObsidianFilterBar(
-                  searchHint: 'Search SKU, QR code, rack bay (BAY-A2)...',
+                  searchHint: l10n.invSearchStockHint,
                   onSearchChanged: (v) => setState(() => _search = v),
                   onRefresh: () => cubit.load(),
                   filterChips: [
@@ -384,7 +384,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
               runSpacing: 10,
               children: [
                 NeonButton(
-                  label: 'Inter-Branch Transfer',
+                  label: AppLocalizations.of(context).invInterBranchTransfer,
                   icon: Icons.compare_arrows_rounded,
                   variant: NeonButtonVariant.primary,
                   onPressed: item.availableQty <= 0 || branches.length < 2
@@ -413,13 +413,13 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                         },
                 ),
                 NeonButton(
-                  label: 'Adjust Qty / Rack',
+                  label: AppLocalizations.of(context).invAdjustQtyRack,
                   icon: Icons.edit_outlined,
                   variant: NeonButtonVariant.ghost,
                   onPressed: () => _showEditStockModal(context, cubit, item),
                 ),
                 NeonButton(
-                  label: 'Scrap / Delete',
+                  label: AppLocalizations.of(context).invScrapDelete,
                   icon: Icons.delete_outline,
                   variant: NeonButtonVariant.danger,
                   onPressed: () async {
@@ -512,12 +512,12 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Register Stock Item',
-          subtitle: 'Add virgin crate, aluminum bundle, or QR remnant',
+          title: AppLocalizations.of(ctx).invRegisterStockItem,
+          subtitle: AppLocalizations.of(ctx).invRegisterStockSubtitle,
           icon: Icons.add_box_outlined,
           endpointTag: 'POST /api/stock',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Save Stock Item',
+          primaryLabel: AppLocalizations.of(ctx).invSaveStockItem,
           onPrimary: () async {
             if (materialId == null) return;
             final created = await cubit.createStockItem(
@@ -670,12 +670,12 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Adjust Stock Item',
+          title: AppLocalizations.of(ctx).invAdjustStockItem,
           subtitle: item.skuOrQr,
           icon: Icons.edit_outlined,
           endpointTag: 'PUT /api/stock/${item.id}',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Save Adjustment',
+          primaryLabel: AppLocalizations.of(ctx).invSaveAdjustment,
           onPrimary: () async {
             final updated = await cubit.updateStockItem(
               item.id,

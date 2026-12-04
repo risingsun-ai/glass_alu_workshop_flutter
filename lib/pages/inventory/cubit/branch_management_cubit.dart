@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 class BranchManagementState extends Equatable {
@@ -69,7 +70,7 @@ class BranchManagementCubit extends Cubit<BranchManagementState> {
       await _client.inventoryProcurement.createBranch(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Branch ${req.code} created.',
+          feedbackMessage: AppFeedback.branchCreated(req.code),
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -87,7 +88,7 @@ class BranchManagementCubit extends Cubit<BranchManagementState> {
       await _client.inventoryProcurement.updateBranch(id, req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Branch updated.',
+          feedbackMessage: AppFeedback.branchUpdated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -105,7 +106,7 @@ class BranchManagementCubit extends Cubit<BranchManagementState> {
       await _client.inventoryProcurement.deleteBranch(id);
       emit(
         state.copyWith(
-          feedbackMessage: 'Branch deactivated.',
+          feedbackMessage: AppFeedback.branchDeactivated,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/material_catalog_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
@@ -102,7 +103,7 @@ class _MaterialCatalogView extends StatelessWidget {
               const SizedBox(height: 10),
               ObsidianPageHeader(
                 breadcrumb: 'INVENTORY & CATALOG / MULTI-TYPE MATERIAL PHYSICS',
-                title: 'Material Catalog',
+                title: AppLocalizations.of(context).invTabMaterialCatalog,
                 rbacPills: const [
                   ObsidianRbacPill(
                     label: 'WEIGHTED_AVG VALUATION',
@@ -111,7 +112,7 @@ class _MaterialCatalogView extends StatelessWidget {
                 ],
                 actions: [
                   NeonButton(
-                    label: 'Register Material',
+                    label: AppLocalizations.of(context).invRegisterMaterial,
                     icon: Icons.add,
                     variant: NeonButtonVariant.primary,
                     dense: true,
@@ -125,7 +126,7 @@ class _MaterialCatalogView extends StatelessWidget {
               VitreousKpiGrid(
                 items: [
                   VitreousKpiItem(
-                    label: 'Total Catalog SKUs',
+                    label: AppLocalizations.of(context).invTotalCatalogSkus,
                     value: '$total',
                     unit: 'SKUS',
                     progress: total > 0 ? 1.0 : 0.0,
@@ -135,7 +136,7 @@ class _MaterialCatalogView extends StatelessWidget {
                     footerRight: 'WAC ACTIVE',
                   ),
                   VitreousKpiItem(
-                    label: '2D Jumbo Sheets',
+                    label: AppLocalizations.of(context).inv2dJumboSheets,
                     value: '$sheetsCount',
                     unit: 'SHEETS',
                     progress: total > 0 ? sheetsCount / total : 0.0,
@@ -145,7 +146,7 @@ class _MaterialCatalogView extends StatelessWidget {
                     footerRight: 'SHEET_2D',
                   ),
                   VitreousKpiItem(
-                    label: '1D Extrusions',
+                    label: AppLocalizations.of(context).inv1dExtrusions,
                     value: '$profilesCount',
                     unit: 'PROFILES',
                     progress: total > 0 ? profilesCount / total : 0.0,
@@ -155,7 +156,7 @@ class _MaterialCatalogView extends StatelessWidget {
                     footerRight: 'PROFILE_1D',
                   ),
                   VitreousKpiItem(
-                    label: 'Hardware & Consumables',
+                    label: AppLocalizations.of(context).invHardwareConsumables,
                     value: '$hardwareCount',
                     unit: 'UNITS',
                     progress: total > 0 ? hardwareCount / total : 0.0,
@@ -229,9 +230,10 @@ class _MaterialCatalogView extends StatelessWidget {
                             style: type.sans12.copyWith(
                               color: AppPalette.onSurface,
                             ),
-                            decoration: const InputDecoration(
-                              hintText: 'Search SKU, category, name...',
-                              prefixIcon: Icon(Icons.search, size: 17),
+                            decoration: InputDecoration(
+                              hintText:
+                            AppLocalizations.of(context).invSearchMaterialHint,
+                              prefixIcon: const Icon(Icons.search, size: 17),
                               filled: true,
                               fillColor: AppPalette.surfaceContainerLowest,
                               isDense: true,
@@ -240,7 +242,7 @@ class _MaterialCatalogView extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          tooltip: 'Refresh Catalog',
+                          tooltip: AppLocalizations.of(context).invRefreshCatalog,
                           onPressed: cubit.load,
                           icon: const Icon(
                             Icons.refresh,
@@ -469,7 +471,7 @@ class _MaterialCatalogView extends StatelessWidget {
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   NeonButton(
-                                                    label: 'Edit',
+                                                    label: AppLocalizations.of(context).salesEditAction,
                                                     icon: Icons.edit_outlined,
                                                     dense: true,
                                                     onPressed: () =>
@@ -478,7 +480,7 @@ class _MaterialCatalogView extends StatelessWidget {
                                                   ),
                                                   const SizedBox(width: 6),
                                                   IconButton(
-                                                    tooltip: 'Delete Material',
+                                                    tooltip: AppLocalizations.of(context).invDeleteMaterial,
                                                     icon: const Icon(
                                                       Icons.delete_outline,
                                                       size: 18,
@@ -545,8 +547,8 @@ class _MaterialCatalogView extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Register Multi-Type Material',
-          subtitle: 'Define physical cutting constraints & WAC valuation',
+          title: AppLocalizations.of(ctx).invRegisterMaterialTitle,
+          subtitle: AppLocalizations.of(ctx).invRegisterMaterialSubtitle,
           icon: Icons.layers_outlined,
           endpointTag: 'POST /api/materials',
           roleTag: 'SUPERVISOR+',

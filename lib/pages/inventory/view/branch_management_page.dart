@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/cubit/branch_management_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/inventory_subnav_bar.dart';
@@ -107,7 +108,7 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
               VitreousKpiGrid(
                 items: [
                   VitreousKpiItem(
-                    label: 'Total Facility Nodes',
+                    label: AppLocalizations.of(context).invTotalFacilityNodes,
                     value: '$total',
                     unit: 'BRANCHES',
                     progress: total > 0 ? 1.0 : 0.0,
@@ -117,7 +118,7 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
                     footerRight: 'ISOLATED',
                   ),
                   VitreousKpiItem(
-                    label: 'Active Nodes',
+                    label: AppLocalizations.of(context).invActiveNodes,
                     value: '$activeCount',
                     unit: 'ONLINE',
                     progress: total > 0 ? activeCount / total : 0.0,
@@ -127,7 +128,7 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
                     footerRight: 'SYNCED',
                   ),
                   VitreousKpiItem(
-                    label: 'Deactivated Nodes',
+                    label: AppLocalizations.of(context).invDeactivatedNodes,
                     value: '$inactiveCount',
                     unit: 'ARCHIVED',
                     progress: total > 0 ? inactiveCount / total : 0.0,
@@ -209,9 +210,10 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
                             style: type.sans12.copyWith(
                               color: AppPalette.onSurface,
                             ),
-                            decoration: const InputDecoration(
-                              hintText: 'Search branch code, name, address...',
-                              prefixIcon: Icon(Icons.search, size: 17),
+                            decoration: InputDecoration(
+                              hintText:
+                            AppLocalizations.of(context).invSearchBranchHint,
+                              prefixIcon: const Icon(Icons.search, size: 17),
                               filled: true,
                               fillColor: AppPalette.surfaceContainerLowest,
                               isDense: true,
@@ -220,7 +222,8 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          tooltip: 'Refresh Branches',
+                          tooltip:
+                          AppLocalizations.of(context).invRefreshBranches,
                           onPressed: cubit.load,
                           icon: const Icon(
                             Icons.refresh,
@@ -388,7 +391,7 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   NeonButton(
-                                                    label: 'Edit',
+                                                    label: AppLocalizations.of(context).salesEditAction,
                                                     icon: Icons.edit_outlined,
                                                     dense: true,
                                                     onPressed: () =>
@@ -535,7 +538,9 @@ class _BranchManagementViewState extends State<_BranchManagementView> {
             children: [
               TextFormField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Branch Name'),
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(ctx).invBranchName,
+                ),
               ),
               const SizedBox(height: 10),
               TextFormField(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
@@ -20,31 +21,32 @@ class InventorySubnavBar extends StatelessWidget {
 
   final String currentRoute;
 
-  static const _items = [
-    _SubNavItem(
-      route: '/inventory/stock',
-      label: 'Stock & Transfers',
-      icon: Icons.inventory_2_outlined,
-    ),
-    _SubNavItem(
-      route: '/inventory/materials',
-      label: 'Material Catalog',
-      icon: Icons.layers_outlined,
-    ),
-    _SubNavItem(
-      route: '/inventory/branches',
-      label: 'Branch Topology',
-      icon: Icons.hub_outlined,
-    ),
-    _SubNavItem(
-      route: '/inventory/reorder',
-      label: 'Par & Reorder',
-      icon: Icons.rule_outlined,
-    ),
-  ];
+  List<_SubNavItem> _items(AppLocalizations l10n) => [
+        _SubNavItem(
+          route: '/inventory/stock',
+          label: l10n.invTabStockTransfers,
+          icon: Icons.inventory_2_outlined,
+        ),
+        _SubNavItem(
+          route: '/inventory/materials',
+          label: l10n.invTabMaterialCatalog,
+          icon: Icons.layers_outlined,
+        ),
+        _SubNavItem(
+          route: '/inventory/branches',
+          label: l10n.invTabBranchTopology,
+          icon: Icons.hub_outlined,
+        ),
+        _SubNavItem(
+          route: '/inventory/reorder',
+          label: l10n.invTabParReorder,
+          icon: Icons.rule_outlined,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final type = context.type;
 
     return Container(
@@ -57,7 +59,7 @@ class InventorySubnavBar extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: _items.map((item) {
+          children: _items(l10n).map((item) {
             final active = currentRoute.startsWith(item.route);
             return Padding(
               padding: const EdgeInsets.only(right: 6),
