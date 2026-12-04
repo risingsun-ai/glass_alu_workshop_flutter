@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_shadows.dart';
@@ -42,6 +43,7 @@ abstract final class AppSnack {
   ) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    final resolvedMessage = AppFeedback.resolve(context, message);
 
     final type = context.type;
     final radii = context.radii;
@@ -103,7 +105,7 @@ abstract final class AppSnack {
                 SizedBox(width: space.s2),
                 Expanded(
                   child: Text(
-                    message,
+                    resolvedMessage,
                     style: type.mono11.copyWith(color: AppPalette.onSurface),
                   ),
                 ),

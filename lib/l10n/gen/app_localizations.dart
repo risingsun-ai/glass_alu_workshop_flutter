@@ -1345,6 +1345,2850 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SYNCHRONIZING OWNER COMMAND CENTER'**
   String get ownerLoadingTitle;
+
+  /// Auth loading title
+  ///
+  /// In en, this message translates to:
+  /// **'VERIFYING AUTHORIZATION'**
+  String get authVerifyingTitle;
+
+  /// Auth loading subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'REFRESHING SESSION TOKEN'**
+  String get authRefreshingSubtitle;
+
+  /// Auth loading stage 1
+  ///
+  /// In en, this message translates to:
+  /// **'CHECKING TOKEN STORAGE'**
+  String get authStageCheckingToken;
+
+  /// Auth loading stage 2
+  ///
+  /// In en, this message translates to:
+  /// **'VALIDATING SESSION'**
+  String get authStageValidatingSession;
+
+  /// Auth loading stage 3
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING WORKSPACE'**
+  String get authStageLoadingWorkspace;
+
+  /// Sidebar nav item for Sales Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Settings'**
+  String get navSalesSettings;
+
+  /// Sidebar section header for Reports
+  ///
+  /// In en, this message translates to:
+  /// **'REPORTS & ANALYTICS'**
+  String get navSectionReports;
+
+  /// Sidebar section header for Sales
+  ///
+  /// In en, this message translates to:
+  /// **'SALES & ESTIMATING'**
+  String get navSectionSales;
+
+  /// Sidebar section header for Manufacturing
+  ///
+  /// In en, this message translates to:
+  /// **'MANUFACTURING'**
+  String get navSectionManufacturing;
+
+  /// Sidebar section header for Procurement & Stock
+  ///
+  /// In en, this message translates to:
+  /// **'PROCUREMENT & STOCK'**
+  String get navSectionProcurementStock;
+
+  /// Sidebar section header for Admin
+  ///
+  /// In en, this message translates to:
+  /// **'ADMIN & RBAC'**
+  String get navSectionAdmin;
+
+  /// Restricted badge on Admin section
+  ///
+  /// In en, this message translates to:
+  /// **'RESTRICTED'**
+  String get navRestrictedBadge;
+
+  /// Sidebar footer cluster status label
+  ///
+  /// In en, this message translates to:
+  /// **'CLUSTER STATUS'**
+  String get navClusterStatus;
+
+  /// Branch scope dropdown prefix
+  ///
+  /// In en, this message translates to:
+  /// **'BRANCH: {branch}'**
+  String branchScopePrefix(String branch);
+
+  /// Accessibility label for dismissing modal
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss modal'**
+  String get modalDismissLabel;
+
+  /// Footer protocol label in ObsidianModal
+  ///
+  /// In en, this message translates to:
+  /// **'SIGNED COMMITTED PROTOCOL // FAB-SPEC'**
+  String get modalProtocolLabel;
+
+  /// Tooltip for CAD map zoom in
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom In'**
+  String get cadZoomInTooltip;
+
+  /// Tooltip for CAD map zoom out
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom Out'**
+  String get cadZoomOutTooltip;
+
+  /// Tooltip for fitting CAD sheet to screen
+  ///
+  /// In en, this message translates to:
+  /// **'Fit Sheet to Screen'**
+  String get cadFitSheetTooltip;
+
+  /// CMM dialog stylus diameter label
+  ///
+  /// In en, this message translates to:
+  /// **'Stylus Diameter:'**
+  String get cmmStylusDiameter;
+
+  /// CMM dialog datum origin label
+  ///
+  /// In en, this message translates to:
+  /// **'Datum Origin:'**
+  String get cmmDatumOrigin;
+
+  /// CMM dialog probe status label
+  ///
+  /// In en, this message translates to:
+  /// **'Probe Status:'**
+  String get cmmProbeStatus;
+
+  /// CMM dialog calibrated status
+  ///
+  /// In en, this message translates to:
+  /// **'CALIBRATED'**
+  String get cmmProbeCalibrated;
+
+  /// Cancel cutting job modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Cutting Job'**
+  String get optCancelJobTitle;
+
+  /// Cancellation reason field label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation Reason'**
+  String get optCancelReasonLabel;
+
+  /// Button to keep cutting job
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Job'**
+  String get optKeepJobAction;
+
+  /// Button to confirm cancelling cutting job
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Job'**
+  String get optCancelJobAction;
+
+  /// Force cancel conflict modal title
+  ///
+  /// In en, this message translates to:
+  /// **'409 Conflict — Force Override Required'**
+  String get optForceCancelTitle;
+
+  /// Force cancel conflict default body
+  ///
+  /// In en, this message translates to:
+  /// **'This job has active floor reservations or linked stock. Force override to cancel?'**
+  String get optForceCancelDefaultBody;
+
+  /// Abort force cancel action
+  ///
+  /// In en, this message translates to:
+  /// **'Abort'**
+  String get optAbortAction;
+
+  /// Confirm force cancel job action
+  ///
+  /// In en, this message translates to:
+  /// **'Force Cancel Job'**
+  String get optForceCancelAction;
+
+  /// Feedback when PO is approved
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Order approved.'**
+  String get fbPoApproved;
+
+  /// Feedback when PO is cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Order cancelled.'**
+  String get fbPoCancelled;
+
+  /// Feedback when supplier invoice is logged
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier invoice {invoiceNumber} logged.'**
+  String fbSupplierInvoiceLogged(String invoiceNumber);
+
+  /// Feedback when supplier invoice is voided
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier invoice voided.'**
+  String get fbSupplierInvoiceVoided;
+
+  /// Feedback when supplier invoice is approved
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier invoice approved for payment.'**
+  String get fbSupplierInvoiceApproved;
+
+  /// Feedback when supplier invoice payment is settled
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier invoice payment settled.'**
+  String get fbSupplierInvoiceSettled;
+
+  /// Feedback when supplier is registered
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier {name} registered.'**
+  String fbSupplierRegistered(String name);
+
+  /// Feedback when supplier is updated
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier updated.'**
+  String get fbSupplierUpdated;
+
+  /// Feedback when supplier is deactivated
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier deactivated.'**
+  String get fbSupplierDeactivated;
+
+  /// Feedback when sales config is saved
+  ///
+  /// In en, this message translates to:
+  /// **'Branch sales configuration saved.'**
+  String get fbSalesConfigSaved;
+
+  /// Feedback when sales config is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Branch sales configuration deleted.'**
+  String get fbSalesConfigDeleted;
+
+  /// Feedback when pricing rule is created
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing rule created.'**
+  String get fbPricingRuleCreated;
+
+  /// Feedback when pricing rule is updated
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing rule updated.'**
+  String get fbPricingRuleUpdated;
+
+  /// Feedback when pricing rule is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing rule deleted.'**
+  String get fbPricingRuleDeleted;
+
+  /// Feedback when user is locked
+  ///
+  /// In en, this message translates to:
+  /// **'User locked and active sessions revoked.'**
+  String get fbUserLocked;
+
+  /// Feedback when user is unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'User unlocked.'**
+  String get fbUserUnlocked;
+
+  /// Feedback when user RBAC is updated
+  ///
+  /// In en, this message translates to:
+  /// **'User RBAC updated.'**
+  String get fbUserRbacUpdated;
+
+  /// Feedback when user is deactivated
+  ///
+  /// In en, this message translates to:
+  /// **'User deactivated and active sessions revoked.'**
+  String get fbUserDeactivated;
+
+  /// Feedback when role permissions are updated
+  ///
+  /// In en, this message translates to:
+  /// **'Role permissions updated for {role}.'**
+  String fbRolePermissionsUpdated(String role);
+
+  /// Feedback when material is registered
+  ///
+  /// In en, this message translates to:
+  /// **'Material {code} registered.'**
+  String fbMaterialRegistered(String code);
+
+  /// Feedback when material is updated
+  ///
+  /// In en, this message translates to:
+  /// **'Material specification updated.'**
+  String get fbMaterialUpdated;
+
+  /// Feedback when material is removed
+  ///
+  /// In en, this message translates to:
+  /// **'Material removed from catalog.'**
+  String get fbMaterialRemoved;
+
+  /// Feedback when branch is created
+  ///
+  /// In en, this message translates to:
+  /// **'Branch {code} created.'**
+  String fbBranchCreated(String code);
+
+  /// Feedback when branch is updated
+  ///
+  /// In en, this message translates to:
+  /// **'Branch updated.'**
+  String get fbBranchUpdated;
+
+  /// Feedback when branch is deactivated
+  ///
+  /// In en, this message translates to:
+  /// **'Branch deactivated.'**
+  String get fbBranchDeactivated;
+
+  /// Feedback when par & reorder threshold is saved
+  ///
+  /// In en, this message translates to:
+  /// **'Par & reorder threshold saved.'**
+  String get fbParThresholdSaved;
+
+  /// Feedback when reorder rule is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder rule deleted.'**
+  String get fbReorderRuleDeleted;
+
+  /// Sync ledger button label
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Ledger'**
+  String get salesSyncLedger;
+
+  /// Refresh button label
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get salesRefresh;
+
+  /// New customer button label
+  ///
+  /// In en, this message translates to:
+  /// **'New Customer'**
+  String get salesNewCustomer;
+
+  /// Active customers subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Active: {count}'**
+  String salesCustomersActiveCount(int count);
+
+  /// Aggregate credit cap subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Facility Aggregate Cap'**
+  String get salesFacilityAggregateCap;
+
+  /// Trade accounts subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Contract & Trade Accounts'**
+  String get salesContractTradeAccounts;
+
+  /// Customer search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by customer name or code...'**
+  String get salesFilterCustomerHint;
+
+  /// Edit customer dossier button
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Dossier'**
+  String get salesEditDossier;
+
+  /// Deactivate action label
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get salesDeactivate;
+
+  /// Confirm deactivate customer title
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate Customer?'**
+  String get salesDeactivateCustomerTitle;
+
+  /// Authorized credit ceiling label
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized Ceiling'**
+  String get salesAuthorizedCeiling;
+
+  /// Open receivables label
+  ///
+  /// In en, this message translates to:
+  /// **'Open Receivables'**
+  String get salesOpenReceivables;
+
+  /// Credit headroom remaining label
+  ///
+  /// In en, this message translates to:
+  /// **'Headroom Remaining'**
+  String get salesHeadroomRemaining;
+
+  /// Customer modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'SALES CRM DIRECTORY // CREDIT & TERMS GOVERNANCE'**
+  String get salesCrmModalSubtitle;
+
+  /// Customer modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Account Identity & Tier'**
+  String get salesAccountIdentityTier;
+
+  /// Customer code field label
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOMER CODE'**
+  String get salesCustomerCode;
+
+  /// Company name field label
+  ///
+  /// In en, this message translates to:
+  /// **'LEGAL / COMPANY NAME'**
+  String get salesLegalCompanyName;
+
+  /// Commercial tier field label
+  ///
+  /// In en, this message translates to:
+  /// **'COMMERCIAL TIER'**
+  String get salesCommercialTier;
+
+  /// Customer modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'Credit Governance & Payment Terms'**
+  String get salesCreditGovernanceTerms;
+
+  /// Credit limit field label
+  ///
+  /// In en, this message translates to:
+  /// **'CREDIT LIMIT (USD)'**
+  String get salesCreditLimitUsd;
+
+  /// Payment terms field label
+  ///
+  /// In en, this message translates to:
+  /// **'PAYMENT TERMS (DAYS)'**
+  String get salesPaymentTermsDays;
+
+  /// Account active switch label
+  ///
+  /// In en, this message translates to:
+  /// **'Account Active'**
+  String get salesAccountActive;
+
+  /// Customer modal section 3
+  ///
+  /// In en, this message translates to:
+  /// **'Primary Contact (Optional)'**
+  String get salesPrimaryContactOptional;
+
+  /// Contact person field label
+  ///
+  /// In en, this message translates to:
+  /// **'CONTACT PERSON'**
+  String get salesContactPerson;
+
+  /// Phone field label
+  ///
+  /// In en, this message translates to:
+  /// **'PHONE'**
+  String get salesPhone;
+
+  /// Email field label
+  ///
+  /// In en, this message translates to:
+  /// **'EMAIL'**
+  String get salesEmail;
+
+  /// Total billed KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Total Billed'**
+  String get salesTotalBilled;
+
+  /// Cash & transfers KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Transfers'**
+  String get salesCashAndTransfers;
+
+  /// Open A/R exposure KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Open A/R Exposure'**
+  String get salesOpenArExposure;
+
+  /// Cleared invoices KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared Invoices'**
+  String get salesClearedInvoices;
+
+  /// Empty invoice detail prompt
+  ///
+  /// In en, this message translates to:
+  /// **'Select an invoice'**
+  String get salesSelectInvoice;
+
+  /// Record customer payment modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Record Customer Payment'**
+  String get salesRecordPaymentTitle;
+
+  /// Record payment modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'TARGET: {invoiceNumber} // BALANCE DUE \${balance}'**
+  String salesRecordPaymentSubtitle(String invoiceNumber, String balance);
+
+  /// Primary button to commit payment
+  ///
+  /// In en, this message translates to:
+  /// **'Commit Payment & Generate Receipt'**
+  String get salesCommitPaymentReceipt;
+
+  /// Payment modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Voucher & Tender Type'**
+  String get salesPaymentVoucherTender;
+
+  /// Payment voucher number field
+  ///
+  /// In en, this message translates to:
+  /// **'PAYMENT VOUCHER NUMBER'**
+  String get salesPaymentVoucherNumber;
+
+  /// Payment tender type dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'PAYMENT TENDER TYPE'**
+  String get salesPaymentTenderType;
+
+  /// Cash tender option
+  ///
+  /// In en, this message translates to:
+  /// **'CASH (POS)'**
+  String get salesTenderCash;
+
+  /// Bank transfer tender option
+  ///
+  /// In en, this message translates to:
+  /// **'BANK_TRANSFER'**
+  String get salesTenderBankTransfer;
+
+  /// Mobile money tender option
+  ///
+  /// In en, this message translates to:
+  /// **'MOBILE_MONEY'**
+  String get salesTenderMobileMoney;
+
+  /// Cheque tender option
+  ///
+  /// In en, this message translates to:
+  /// **'CHEQUE / DRAFT'**
+  String get salesTenderCheque;
+
+  /// Payment modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'Amount & Ledger Simulation'**
+  String get salesAmountLedgerSim;
+
+  /// Wire reference field label
+  ///
+  /// In en, this message translates to:
+  /// **'WIRE REFERENCE / CHEQUE / TRX NO'**
+  String get salesWireReference;
+
+  /// Void invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Void Invoice'**
+  String get salesVoidInvoice;
+
+  /// Record payment button
+  ///
+  /// In en, this message translates to:
+  /// **'Record Payment'**
+  String get salesRecordPayment;
+
+  /// Invoice total label
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice Total'**
+  String get salesInvoiceTotal;
+
+  /// Paid amount label
+  ///
+  /// In en, this message translates to:
+  /// **'Paid Amount'**
+  String get salesPaidAmount;
+
+  /// Balance due label
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Due'**
+  String get salesBalanceDue;
+
+  /// Cost of goods sold label
+  ///
+  /// In en, this message translates to:
+  /// **'COGS'**
+  String get salesCogs;
+
+  /// Margin shortfall label
+  ///
+  /// In en, this message translates to:
+  /// **'Shortfall: {pct}%'**
+  String salesMarginShortfall(String pct);
+
+  /// Review lines button
+  ///
+  /// In en, this message translates to:
+  /// **'Review Lines'**
+  String get salesReviewLines;
+
+  /// Acknowledge and view quotes button
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge & View Quotes'**
+  String get salesAcknowledgeViewQuotes;
+
+  /// Draft line item button
+  ///
+  /// In en, this message translates to:
+  /// **'Draft Line Item'**
+  String get salesDraftLineItem;
+
+  /// Review breakdown button
+  ///
+  /// In en, this message translates to:
+  /// **'Review Breakdown'**
+  String get salesReviewBreakdown;
+
+  /// Open quotes ledger button
+  ///
+  /// In en, this message translates to:
+  /// **'Open Quotes Ledger'**
+  String get salesOpenQuotesLedger;
+
+  /// Quote number field label
+  ///
+  /// In en, this message translates to:
+  /// **'QUOTE NUMBER'**
+  String get salesQuoteNumber;
+
+  /// Tooltip to generate quote number
+  ///
+  /// In en, this message translates to:
+  /// **'Generate New Quote Number'**
+  String get salesGenerateQuoteNumber;
+
+  /// Valid until field label
+  ///
+  /// In en, this message translates to:
+  /// **'VALID UNTIL'**
+  String get salesValidUntil;
+
+  /// Fabrication branch field label
+  ///
+  /// In en, this message translates to:
+  /// **'FABRICATION BRANCH'**
+  String get salesFabricationBranch;
+
+  /// Customer account field label
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOMER ACCOUNT'**
+  String get salesCustomerAccount;
+
+  /// Estimator notes field label
+  ///
+  /// In en, this message translates to:
+  /// **'ESTIMATOR / PRODUCTION NOTES'**
+  String get salesEstimatorNotes;
+
+  /// Estimator notes hint
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery instructions, edge polish, site access...'**
+  String get salesEstimatorNotesHint;
+
+  /// Launch interactive drafting modal button
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Interactive Drafting Modal'**
+  String get salesLaunchDraftingModal;
+
+  /// Tooltip to duplicate quote line
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate line'**
+  String get salesDuplicateLine;
+
+  /// Tooltip to remove quote line
+  ///
+  /// In en, this message translates to:
+  /// **'Remove line'**
+  String get salesRemoveLine;
+
+  /// Quotes ledger button
+  ///
+  /// In en, this message translates to:
+  /// **'Quotes Ledger'**
+  String get salesQuotesLedger;
+
+  /// Sync CNC queue button
+  ///
+  /// In en, this message translates to:
+  /// **'Sync CNC Queue'**
+  String get salesSyncCncQueue;
+
+  /// Orders KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'USD • Active Commitments'**
+  String get salesUsdActiveCommitments;
+
+  /// Active fabrication KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Active Fabrication'**
+  String get salesActiveFabrication;
+
+  /// Target margin floor subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Target Floor: 25.00%'**
+  String get salesTargetFloorPct;
+
+  /// Linked workshop batches subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Linked Workshop Batches'**
+  String get salesLinkedWorkshopBatches;
+
+  /// Order search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by order #, client...'**
+  String get salesFilterOrderHint;
+
+  /// Tooltip to clear date filter
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date filter'**
+  String get salesClearDateFilter;
+
+  /// Empty order detail prompt
+  ///
+  /// In en, this message translates to:
+  /// **'Select a sales order'**
+  String get salesSelectOrder;
+
+  /// Update sales order modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Update Sales Order // {orderNumber}'**
+  String salesUpdateOrderTitle(String orderNumber);
+
+  /// Update sales order modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'STATUS TRANSITION & DELIVERY SCHEDULE'**
+  String get salesUpdateOrderSubtitle;
+
+  /// Save order update button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Order Update'**
+  String get salesSaveOrderUpdate;
+
+  /// Order modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Order Status & Requested Delivery Date'**
+  String get salesOrderStatusDeliverySection;
+
+  /// Order status dropdown label
+  ///
+  /// In en, this message translates to:
+  /// **'ORDER STATUS'**
+  String get salesOrderStatusLabel;
+
+  /// Requested delivery date field
+  ///
+  /// In en, this message translates to:
+  /// **'REQUESTED DELIVERY DATE (YYYY-MM-DD)'**
+  String get salesRequestedDeliveryDate;
+
+  /// Dispatch notes field
+  ///
+  /// In en, this message translates to:
+  /// **'DISPATCH / PRODUCTION NOTES (OPTIONAL)'**
+  String get salesDispatchNotesOptional;
+
+  /// Issue customer invoice modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Customer Invoice'**
+  String get salesIssueCustomerInvoice;
+
+  /// Issue invoice modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'ORDER: {orderNumber} // A/R BILLING & DIRECT STOCK'**
+  String salesIssueInvoiceSubtitle(String orderNumber);
+
+  /// Issue tax invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Tax Invoice'**
+  String get salesIssueTaxInvoice;
+
+  /// Invoice modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice Document Metadata'**
+  String get salesInvoiceMetadataSection;
+
+  /// Invoice number field
+  ///
+  /// In en, this message translates to:
+  /// **'INVOICE NUMBER'**
+  String get salesInvoiceNumber;
+
+  /// Invoice type dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'INVOICE TYPE'**
+  String get salesInvoiceType;
+
+  /// Invoice modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory Deduction'**
+  String get salesInventoryDeductionSection;
+
+  /// Deduct direct stock switch
+  ///
+  /// In en, this message translates to:
+  /// **'Deduct Direct Stock Items'**
+  String get salesDeductDirectStock;
+
+  /// Originating quote chip
+  ///
+  /// In en, this message translates to:
+  /// **'Originating Quote'**
+  String get salesOriginatingQuote;
+
+  /// Gross profit badge
+  ///
+  /// In en, this message translates to:
+  /// **'\${amount} Profit'**
+  String salesProfitAmount(String amount);
+
+  /// Line table column TYPE / SKU
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE / SKU'**
+  String get salesColTypeSku;
+
+  /// Line table column SPECIFICATION
+  ///
+  /// In en, this message translates to:
+  /// **'SPECIFICATION'**
+  String get salesColSpecification;
+
+  /// Line table column UNIT COGS
+  ///
+  /// In en, this message translates to:
+  /// **'UNIT COGS'**
+  String get salesColUnitCogs;
+
+  /// Line table column UNIT SELL
+  ///
+  /// In en, this message translates to:
+  /// **'UNIT SELL'**
+  String get salesColUnitSell;
+
+  /// Line table column SUBTOTAL
+  ///
+  /// In en, this message translates to:
+  /// **'SUBTOTAL'**
+  String get salesColSubtotal;
+
+  /// Line table column CNC
+  ///
+  /// In en, this message translates to:
+  /// **'CNC'**
+  String get salesColCnc;
+
+  /// Optimize button
+  ///
+  /// In en, this message translates to:
+  /// **'Optimize'**
+  String get salesOptimize;
+
+  /// Update order button
+  ///
+  /// In en, this message translates to:
+  /// **'Update Order'**
+  String get salesUpdateOrder;
+
+  /// Start production button
+  ///
+  /// In en, this message translates to:
+  /// **'Start Production'**
+  String get salesStartProduction;
+
+  /// Mark ready for dispatch button
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Ready for Dispatch'**
+  String get salesMarkReadyDispatch;
+
+  /// Mark delivered button
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Delivered'**
+  String get salesMarkDelivered;
+
+  /// Edit quote modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Quote // {quoteNumber}'**
+  String salesEditQuoteTitle(String quoteNumber);
+
+  /// Edit quote modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'COMMERCIAL STATUS & ESTIMATOR NOTES'**
+  String get salesEditQuoteSubtitle;
+
+  /// Save quote updates button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Quote Updates'**
+  String get salesSaveQuoteUpdates;
+
+  /// Edit quote section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Commercial Status Transition'**
+  String get salesCommercialStatusSection;
+
+  /// Quote status dropdown label
+  ///
+  /// In en, this message translates to:
+  /// **'QUOTE STATUS (SENT | ACCEPTED)'**
+  String get salesQuoteStatusLabel;
+
+  /// Internal production notes field
+  ///
+  /// In en, this message translates to:
+  /// **'INTERNAL PRODUCTION / ESTIMATOR NOTES'**
+  String get salesInternalProductionNotes;
+
+  /// Sales rules button
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Rules'**
+  String get salesRules;
+
+  /// Create new quote button
+  ///
+  /// In en, this message translates to:
+  /// **'+ Create New Quote'**
+  String get salesCreateNewQuote;
+
+  /// Quotes KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'USD • Directory Ledger'**
+  String get salesUsdDirectoryLedger;
+
+  /// Direct material & fab subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Material & Fab'**
+  String get salesDirectMaterialFab;
+
+  /// Floor 25% subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Floor: 25.00%'**
+  String get salesFloor25;
+
+  /// Autorun enforced subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'AUTORUN ENFORCED'**
+  String get salesAutorunEnforced;
+
+  /// Quote search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by quote #, client...'**
+  String get salesFilterQuoteHint;
+
+  /// Branch filter dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'Branch (branch_id)'**
+  String get salesBranchFilterLabel;
+
+  /// All customers filter option
+  ///
+  /// In en, this message translates to:
+  /// **'All Customers'**
+  String get salesAllCustomers;
+
+  /// Customer filter dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'Customer (customer_id)'**
+  String get salesCustomerFilterLabel;
+
+  /// Empty quote detail prompt
+  ///
+  /// In en, this message translates to:
+  /// **'Select a quote to inspect'**
+  String get salesSelectQuoteInspect;
+
+  /// Notes / Status button
+  ///
+  /// In en, this message translates to:
+  /// **'Notes / Status'**
+  String get salesNotesStatus;
+
+  /// Delete quote tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Quote'**
+  String get salesDeleteQuote;
+
+  /// Branch minimum margin label
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Min: {pct}%'**
+  String salesBranchMinPct(String pct);
+
+  /// Branch identifier label
+  ///
+  /// In en, this message translates to:
+  /// **'Branch {id}'**
+  String salesBranchLabel(String id);
+
+  /// Quote line table dimensions column
+  ///
+  /// In en, this message translates to:
+  /// **'DIMENSIONS & FABRICATION SPECS'**
+  String get salesColDimensionsSpecs;
+
+  /// Quote line table margin column
+  ///
+  /// In en, this message translates to:
+  /// **'MARGIN %'**
+  String get salesColMarginPct;
+
+  /// Edit quote status & notes button
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Quote Status & Notes'**
+  String get salesEditQuoteStatusNotes;
+
+  /// Convert to sales order button
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to Sales Order'**
+  String get salesConvertToOrder;
+
+  /// Sales settings page title
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Sales Governance & Pricing Rules'**
+  String get salesGovernanceTitle;
+
+  /// Branch sales configs tab
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Sales Configs'**
+  String get salesBranchConfigsTab;
+
+  /// Pricing & margin rules tab
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing & Margin Rules'**
+  String get salesPricingRulesTab;
+
+  /// Sales settings KPI subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Regional Policy Nodes'**
+  String get salesRegionalPolicyNodes;
+
+  /// Across configured hubs subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Across Configured Hubs'**
+  String get salesAcrossConfiguredHubs;
+
+  /// Approval lockout threshold subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Approval Lockout Threshold'**
+  String get salesApprovalLockoutThreshold;
+
+  /// Total pricing rules subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Total Rules: {count}'**
+  String salesTotalRulesCount(int count);
+
+  /// Edit button label
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get salesEditAction;
+
+  /// Delete config tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Config'**
+  String get salesDeleteConfigTooltip;
+
+  /// Delete button label
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get salesDeleteAction;
+
+  /// Edit rule tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Rule'**
+  String get salesEditRuleTooltip;
+
+  /// Delete rule tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Rule'**
+  String get salesDeleteRuleTooltip;
+
+  /// Confirm deactivate pricing rule title
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate Pricing Rule?'**
+  String get salesDeactivateRuleTitle;
+
+  /// Branch policy modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'SALES GOVERNANCE // MARKUP, TAX & FLOOR THRESHOLDS'**
+  String get salesBranchPolicySubtitle;
+
+  /// Save branch policy button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Branch Policy'**
+  String get salesSaveBranchPolicy;
+
+  /// Branch policy modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Branch & Currency Scope'**
+  String get salesBranchCurrencyScope;
+
+  /// Branch field label
+  ///
+  /// In en, this message translates to:
+  /// **'BRANCH'**
+  String get salesBranchFieldLabel;
+
+  /// Default currency field label
+  ///
+  /// In en, this message translates to:
+  /// **'DEFAULT CURRENCY'**
+  String get salesDefaultCurrencyLabel;
+
+  /// Quote validity days field
+  ///
+  /// In en, this message translates to:
+  /// **'QUOTE VALIDITY (DAYS)'**
+  String get salesQuoteValidityDays;
+
+  /// Branch policy modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'Markup, Tax & Margin Floor'**
+  String get salesMarkupTaxFloorSection;
+
+  /// Default markup % field
+  ///
+  /// In en, this message translates to:
+  /// **'DEFAULT MARKUP %'**
+  String get salesDefaultMarkupPct;
+
+  /// Default tax % field
+  ///
+  /// In en, this message translates to:
+  /// **'DEFAULT TAX %'**
+  String get salesDefaultTaxPct;
+
+  /// Min margin floor % field
+  ///
+  /// In en, this message translates to:
+  /// **'MIN MARGIN FLOOR %'**
+  String get salesMinMarginFloorPct;
+
+  /// Branch policy modal section 3
+  ///
+  /// In en, this message translates to:
+  /// **'Automation & Stock Guardrails'**
+  String get salesAutomationGuardrailsSection;
+
+  /// Allow negative stock switch
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Negative Stock Allocation'**
+  String get salesAllowNegativeStock;
+
+  /// Auto-spawn CNC jobs switch
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Spawn 2D CNC Cutting Jobs'**
+  String get salesAutoSpawnCnc;
+
+  /// Pricing rule modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'PRICING HEURISTICS // TIER & MATERIAL ADJUSTMENTS'**
+  String get salesPricingHeuristicsSubtitle;
+
+  /// Pricing rule modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'Rule Identity & Scope'**
+  String get salesRuleIdentityScope;
+
+  /// Rule code field
+  ///
+  /// In en, this message translates to:
+  /// **'RULE CODE'**
+  String get salesRuleCode;
+
+  /// Rule name field
+  ///
+  /// In en, this message translates to:
+  /// **'RULE NAME'**
+  String get salesRuleName;
+
+  /// Rule type field
+  ///
+  /// In en, this message translates to:
+  /// **'RULE TYPE'**
+  String get salesRuleType;
+
+  /// Customer tier field
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOMER TIER'**
+  String get salesCustomerTier;
+
+  /// Pricing rule modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment & Priority'**
+  String get salesAdjustmentPrioritySection;
+
+  /// Adjustment % field
+  ///
+  /// In en, this message translates to:
+  /// **'ADJUSTMENT %'**
+  String get salesAdjustmentPct;
+
+  /// Flat fee per unit field
+  ///
+  /// In en, this message translates to:
+  /// **'FLAT FEE / UNIT'**
+  String get salesFlatFeeUnit;
+
+  /// Priority field
+  ///
+  /// In en, this message translates to:
+  /// **'PRIORITY'**
+  String get salesPriority;
+
+  /// Rule active switch
+  ///
+  /// In en, this message translates to:
+  /// **'Rule Active'**
+  String get salesRuleActive;
+
+  /// Barrier label for add line modal
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss drafting lines modal'**
+  String get salesDismissDraftingModal;
+
+  /// Width X axis field
+  ///
+  /// In en, this message translates to:
+  /// **'WIDTH (X AXIS)'**
+  String get salesWidthXAxis;
+
+  /// Height Y axis field
+  ///
+  /// In en, this message translates to:
+  /// **'HEIGHT (Y AXIS)'**
+  String get salesHeightYAxis;
+
+  /// Length mm field
+  ///
+  /// In en, this message translates to:
+  /// **'LENGTH (MM)'**
+  String get salesLengthMm;
+
+  /// Harvest remnant checkbox/label
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest Remnant'**
+  String get salesHarvestRemnant;
+
+  /// Cancel with ESC shortcut
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel (ESC)'**
+  String get salesCancelEsc;
+
+  /// Save and add next line button
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Add Next Line (Ctrl+Enter)'**
+  String get salesSaveAddNextLine;
+
+  /// Commit line item to quote button
+  ///
+  /// In en, this message translates to:
+  /// **'Commit Line Item to Quote (Enter)'**
+  String get salesCommitLineToQuote;
+
+  /// Barrier label for convert quote modal
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss convert modal'**
+  String get salesDismissConvertModal;
+
+  /// View sales order button
+  ///
+  /// In en, this message translates to:
+  /// **'View Sales Order {orderNumber}'**
+  String salesViewSalesOrder(String orderNumber);
+
+  /// ESC close button
+  ///
+  /// In en, this message translates to:
+  /// **'ESC Close'**
+  String get salesEscClose;
+
+  /// Confirm quote conversion button
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Execute Conversion (Enter)'**
+  String get salesConfirmExecuteConversion;
+
+  /// Inventory subnav tab 1
+  ///
+  /// In en, this message translates to:
+  /// **'Stock & Transfers'**
+  String get invTabStockTransfers;
+
+  /// Inventory subnav tab 2
+  ///
+  /// In en, this message translates to:
+  /// **'Material Catalog'**
+  String get invTabMaterialCatalog;
+
+  /// Inventory subnav tab 3
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Topology'**
+  String get invTabBranchTopology;
+
+  /// Inventory subnav tab 4
+  ///
+  /// In en, this message translates to:
+  /// **'Par & Reorder'**
+  String get invTabParReorder;
+
+  /// Create branch button
+  ///
+  /// In en, this message translates to:
+  /// **'Create Branch'**
+  String get invCreateBranch;
+
+  /// Total facility nodes KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total Facility Nodes'**
+  String get invTotalFacilityNodes;
+
+  /// Active nodes KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Active Nodes'**
+  String get invActiveNodes;
+
+  /// Deactivated nodes KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated Nodes'**
+  String get invDeactivatedNodes;
+
+  /// Branch search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search branch code, name, address...'**
+  String get invSearchBranchHint;
+
+  /// Refresh branches tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Branches'**
+  String get invRefreshBranches;
+
+  /// Create branch modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Add a fabrication plant or retail glazing showroom'**
+  String get invCreateBranchSubtitle;
+
+  /// Branch code field label
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Code (e.g. HQ-MAIN)'**
+  String get invBranchCodeHint;
+
+  /// Branch name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Name'**
+  String get invBranchName;
+
+  /// Branch address optional field
+  ///
+  /// In en, this message translates to:
+  /// **'Address (Optional)'**
+  String get invBranchAddressOptional;
+
+  /// Edit branch modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Branch'**
+  String get invEditBranch;
+
+  /// Save branch button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Branch'**
+  String get invSaveBranch;
+
+  /// Address field label
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get invAddress;
+
+  /// Active branch switch
+  ///
+  /// In en, this message translates to:
+  /// **'Active Branch'**
+  String get invActiveBranch;
+
+  /// Register material button
+  ///
+  /// In en, this message translates to:
+  /// **'Register Material'**
+  String get invRegisterMaterial;
+
+  /// Total catalog SKUs KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total Catalog SKUs'**
+  String get invTotalCatalogSkus;
+
+  /// 2D Jumbo Sheets KPI
+  ///
+  /// In en, this message translates to:
+  /// **'2D Jumbo Sheets'**
+  String get inv2dJumboSheets;
+
+  /// 1D Extrusions KPI
+  ///
+  /// In en, this message translates to:
+  /// **'1D Extrusions'**
+  String get inv1dExtrusions;
+
+  /// Hardware & Consumables KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware & Consumables'**
+  String get invHardwareConsumables;
+
+  /// Material search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search SKU, category, name...'**
+  String get invSearchMaterialHint;
+
+  /// Refresh catalog tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Catalog'**
+  String get invRefreshCatalog;
+
+  /// Delete material tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Material'**
+  String get invDeleteMaterial;
+
+  /// Register material modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Register Multi-Type Material'**
+  String get invRegisterMaterialTitle;
+
+  /// Register material modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Define physical cutting constraints & WAC valuation'**
+  String get invRegisterMaterialSubtitle;
+
+  /// SKU code field
+  ///
+  /// In en, this message translates to:
+  /// **'SKU Code'**
+  String get invSkuCode;
+
+  /// Stock unit type field
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Unit Type'**
+  String get invStockUnitType;
+
+  /// Material name field
+  ///
+  /// In en, this message translates to:
+  /// **'Material Name'**
+  String get invMaterialName;
+
+  /// Category field
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get invCategory;
+
+  /// Unit cost per sqm field
+  ///
+  /// In en, this message translates to:
+  /// **'Unit Cost / m²'**
+  String get invUnitCostSqm;
+
+  /// Valuation method field
+  ///
+  /// In en, this message translates to:
+  /// **'Valuation Method'**
+  String get invValuationMethod;
+
+  /// Thickness mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness (mm)'**
+  String get invThicknessMm;
+
+  /// Default length mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Default Length (mm)'**
+  String get invDefaultLengthMm;
+
+  /// Profile height mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Height (mm)'**
+  String get invProfileHeightMm;
+
+  /// Default kerf mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Default Kerf (mm)'**
+  String get invDefaultKerfMm;
+
+  /// Default b_min mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Default b_min (mm)'**
+  String get invDefaultBMinMm;
+
+  /// Directional coating switch
+  ///
+  /// In en, this message translates to:
+  /// **'Directional Coating (Lock 90° Rotation)'**
+  String get invDirectionalCoating;
+
+  /// Edit material modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Material'**
+  String get invEditMaterial;
+
+  /// Save changes button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get invSaveChanges;
+
+  /// Leave blank to keep hint
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to keep'**
+  String get invLeaveBlankToKeep;
+
+  /// Upsert par rule button
+  ///
+  /// In en, this message translates to:
+  /// **'Upsert Par Rule'**
+  String get invUpsertParRule;
+
+  /// Tripped alerts KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Tripped Alerts'**
+  String get invTrippedAlerts;
+
+  /// Replenishment required KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Replenishment Req'**
+  String get invReplenishmentReq;
+
+  /// Configured par rules KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Configured Par Rules'**
+  String get invConfiguredParRules;
+
+  /// Search material SKU hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search material SKU...'**
+  String get invSearchSkuHint;
+
+  /// Upsert par rule modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Upsert Branch Par & Reorder Rule'**
+  String get invUpsertParRuleTitle;
+
+  /// Upsert par rule modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Enforces par_level_qty >= reorder_point_qty'**
+  String get invUpsertParRuleSubtitle;
+
+  /// Save par rule button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Par Rule'**
+  String get invSaveParRule;
+
+  /// Branch field
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get invBranch;
+
+  /// Material field
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get invMaterial;
+
+  /// Preferred supplier field
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred Supplier (Optional)'**
+  String get invPreferredSupplierOptional;
+
+  /// None option
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get invNone;
+
+  /// Safety stock field
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Stock'**
+  String get invSafetyStock;
+
+  /// Reorder point field
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder Point'**
+  String get invReorderPoint;
+
+  /// Par level field
+  ///
+  /// In en, this message translates to:
+  /// **'Par Level'**
+  String get invParLevel;
+
+  /// Create PO button
+  ///
+  /// In en, this message translates to:
+  /// **'Create PO'**
+  String get invCreatePo;
+
+  /// Add stock item button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Stock Item'**
+  String get invAddStockItem;
+
+  /// Total on-hand units KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total On-Hand Units'**
+  String get invTotalOnHandUnits;
+
+  /// Reserved allocation KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved Allocation'**
+  String get invReservedAllocation;
+
+  /// QR remnants managed KPI
+  ///
+  /// In en, this message translates to:
+  /// **'QR Remnants Managed'**
+  String get invQrRemnantsManaged;
+
+  /// Global WAC valuation KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Global WAC Valuation'**
+  String get invGlobalWacValuation;
+
+  /// Stock search hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search SKU, QR code, rack bay (BAY-A2)...'**
+  String get invSearchStockHint;
+
+  /// Inter-branch transfer button
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-Branch Transfer'**
+  String get invInterBranchTransfer;
+
+  /// Adjust qty or rack button
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust Qty / Rack'**
+  String get invAdjustQtyRack;
+
+  /// Scrap / delete stock button
+  ///
+  /// In en, this message translates to:
+  /// **'Scrap / Delete'**
+  String get invScrapDelete;
+
+  /// Delete stock confirm title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Stock Item?'**
+  String get invDeleteStockTitle;
+
+  /// Register stock item modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Register Stock Item'**
+  String get invRegisterStockItem;
+
+  /// Register stock item modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Add virgin crate, aluminum bundle, or QR remnant'**
+  String get invRegisterStockSubtitle;
+
+  /// Save stock item button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Stock Item'**
+  String get invSaveStockItem;
+
+  /// SKU / QR field
+  ///
+  /// In en, this message translates to:
+  /// **'SKU / QR'**
+  String get invSkuOrQr;
+
+  /// Rack bay field
+  ///
+  /// In en, this message translates to:
+  /// **'Rack Bay'**
+  String get invRackBay;
+
+  /// Width mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Width (mm)'**
+  String get invWidthMm;
+
+  /// Height mm field
+  ///
+  /// In en, this message translates to:
+  /// **'Height (mm)'**
+  String get invHeightMm;
+
+  /// Qty on-hand field
+  ///
+  /// In en, this message translates to:
+  /// **'Qty On-Hand'**
+  String get invQtyOnHand;
+
+  /// Unit cost field
+  ///
+  /// In en, this message translates to:
+  /// **'Unit Cost (\$)'**
+  String get invUnitCostUsd;
+
+  /// Mark as QR remnant switch
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as QR Remnant Offcut'**
+  String get invMarkAsQrRemnant;
+
+  /// Adjust stock item modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust Stock Item'**
+  String get invAdjustStockItem;
+
+  /// Save adjustment button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Adjustment'**
+  String get invSaveAdjustment;
+
+  /// Quantity on-hand field
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity On-Hand'**
+  String get invQuantityOnHand;
+
+  /// Execute transfer button
+  ///
+  /// In en, this message translates to:
+  /// **'Execute Transfer'**
+  String get invExecuteTransfer;
+
+  /// Destination branch field
+  ///
+  /// In en, this message translates to:
+  /// **'Destination Branch'**
+  String get invDestinationBranch;
+
+  /// Procurement subnav tab 1
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Orders'**
+  String get procTabPurchaseOrders;
+
+  /// Procurement subnav tab 2
+  ///
+  /// In en, this message translates to:
+  /// **'GRN Receiving Dock'**
+  String get procTabGrnDock;
+
+  /// Procurement subnav tab 3
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry Express'**
+  String get procTabCashCarry;
+
+  /// Procurement subnav tab 4
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get procTabSuppliers;
+
+  /// Procurement subnav tab 5
+  ///
+  /// In en, this message translates to:
+  /// **'AP Invoices'**
+  String get procTabApInvoices;
+
+  /// Cash & carry page title
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry Express Terminal'**
+  String get procCashCarryTitle;
+
+  /// New cash & carry tab
+  ///
+  /// In en, this message translates to:
+  /// **'New Cash & Carry'**
+  String get procNewCashCarry;
+
+  /// Submitted receipts tab
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted Receipts'**
+  String get procSubmittedReceipts;
+
+  /// New tender / reset button
+  ///
+  /// In en, this message translates to:
+  /// **'New Tender / Reset'**
+  String get procNewTenderReset;
+
+  /// Cash tender ref field
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Tender Ref'**
+  String get procCashTenderRef;
+
+  /// Receiving branch field
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving Branch'**
+  String get procReceivingBranch;
+
+  /// Cash vendor / market field
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Vendor / Market'**
+  String get procCashVendorMarket;
+
+  /// Counter pickup notes field
+  ///
+  /// In en, this message translates to:
+  /// **'Counter Pickup Notes'**
+  String get procCounterPickupNotes;
+
+  /// Tax % field
+  ///
+  /// In en, this message translates to:
+  /// **'Tax %'**
+  String get procTaxPct;
+
+  /// Add item button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Item'**
+  String get procAddItem;
+
+  /// Quantity field
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get procQty;
+
+  /// Cash price field
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Price'**
+  String get procCashPrice;
+
+  /// GRN receiving dock title
+  ///
+  /// In en, this message translates to:
+  /// **'GRN Receiving Dock'**
+  String get procGrnTitle;
+
+  /// Receive delivery tab
+  ///
+  /// In en, this message translates to:
+  /// **'Receive Delivery'**
+  String get procReceiveDelivery;
+
+  /// GRN history tab
+  ///
+  /// In en, this message translates to:
+  /// **'GRN History'**
+  String get procGrnHistory;
+
+  /// Purchase order field
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Order'**
+  String get procPurchaseOrder;
+
+  /// GRN number field
+  ///
+  /// In en, this message translates to:
+  /// **'GRN Number'**
+  String get procGrnNumber;
+
+  /// Delivery note / waybill ref field
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Note / Waybill Ref'**
+  String get procDeliveryNoteRef;
+
+  /// Auto-generate AP invoice switch
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Generate Matched AP Invoice'**
+  String get procAutoGenerateAp;
+
+  /// Supplier invoice # field
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier Invoice #'**
+  String get procSupplierInvoiceHash;
+
+  /// Accepted qty field
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted Qty'**
+  String get procAcceptedQty;
+
+  /// Rejected qty field
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected Qty'**
+  String get procRejectedQty;
+
+  /// New PO page title
+  ///
+  /// In en, this message translates to:
+  /// **'New Purchase Order'**
+  String get procNewPoTitle;
+
+  /// Back to hub button
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Hub'**
+  String get procBackToHub;
+
+  /// PO number field
+  ///
+  /// In en, this message translates to:
+  /// **'PO Number'**
+  String get procPoNumber;
+
+  /// Supplier field
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get procSupplier;
+
+  /// Delivery / dock notes field
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery / Dock Notes'**
+  String get procDeliveryDockNotes;
+
+  /// Auto-approve PO switch
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Approve PO'**
+  String get procAutoApprovePo;
+
+  /// Add line button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Line'**
+  String get procAddLine;
+
+  /// SKU / Batch field
+  ///
+  /// In en, this message translates to:
+  /// **'SKU / Batch'**
+  String get procSkuBatch;
+
+  /// Cash & Carry button
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry'**
+  String get procCashAndCarry;
+
+  /// Open POs KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Open POs'**
+  String get procOpenPos;
+
+  /// GRN Receipts KPI
+  ///
+  /// In en, this message translates to:
+  /// **'GRN Receipts'**
+  String get procGrnReceipts;
+
+  /// Total PO volume KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total PO Volume'**
+  String get procTotalPoVolume;
+
+  /// Open AP balance KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Open AP Balance'**
+  String get procOpenApBalance;
+
+  /// Search PO hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search PO number or supplier...'**
+  String get procSearchPoHint;
+
+  /// Approve PO button
+  ///
+  /// In en, this message translates to:
+  /// **'Approve PO'**
+  String get procApprovePo;
+
+  /// Receive at GRN dock button
+  ///
+  /// In en, this message translates to:
+  /// **'Receive at GRN Dock'**
+  String get procReceiveAtGrn;
+
+  /// Cancel PO button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel PO'**
+  String get procCancelPo;
+
+  /// Cancel PO confirm title
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Purchase Order?'**
+  String get procCancelPoTitle;
+
+  /// Suppliers directory title
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers Directory'**
+  String get procSuppliersDirectory;
+
+  /// Register supplier button
+  ///
+  /// In en, this message translates to:
+  /// **'Register Supplier'**
+  String get procRegisterSupplier;
+
+  /// Total suppliers KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total Suppliers'**
+  String get procTotalSuppliers;
+
+  /// Cash & carry vendors KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry Vendors'**
+  String get procCashCarryVendors;
+
+  /// Search supplier hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search supplier code, name, contact...'**
+  String get procSearchSupplierHint;
+
+  /// All vendors filter
+  ///
+  /// In en, this message translates to:
+  /// **'All Vendors'**
+  String get procAllVendors;
+
+  /// Cash & carry only filter
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry Only'**
+  String get procCashCarryOnly;
+
+  /// Deactivate supplier confirm title
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate Supplier?'**
+  String get procDeactivateSupplierTitle;
+
+  /// Register supplier modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Add glass/aluminum mill or local cash-and-carry vendor'**
+  String get procRegisterSupplierSubtitle;
+
+  /// Save supplier button
+  ///
+  /// In en, this message translates to:
+  /// **'Save Supplier'**
+  String get procSaveSupplier;
+
+  /// Supplier code field
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier Code'**
+  String get procSupplierCode;
+
+  /// Payment terms days field
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Terms (Days)'**
+  String get procPaymentTermsDays;
+
+  /// Supplier name field
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier Name'**
+  String get procSupplierName;
+
+  /// Contact person field
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Person'**
+  String get procContactPerson;
+
+  /// Phone field
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get procPhone;
+
+  /// Cash & carry market vendor switch
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Carry Market Vendor'**
+  String get procCashCarryMarketVendor;
+
+  /// Edit supplier modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Supplier'**
+  String get procEditSupplier;
+
+  /// Log manual invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Log Manual Invoice'**
+  String get procLogManualInvoice;
+
+  /// Total AP billed KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total AP Billed'**
+  String get procTotalApBilled;
+
+  /// Settled / paid KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Settled / Paid'**
+  String get procSettledPaid;
+
+  /// Outstanding balance KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding Balance'**
+  String get procOutstandingBalance;
+
+  /// Search supplier invoice hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search supplier invoice number...'**
+  String get procSearchInvoiceHint;
+
+  /// Approve invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Approve Invoice (SUPERVISOR+)'**
+  String get procApproveInvoiceSupervisor;
+
+  /// Void supplier invoice confirm title
+  ///
+  /// In en, this message translates to:
+  /// **'Void Supplier Invoice?'**
+  String get procVoidSupplierInvoiceTitle;
+
+  /// Void action label
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get procVoidAction;
+
+  /// Settle supplier invoice modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Settle Supplier Invoice'**
+  String get procSettleSupplierInvoice;
+
+  /// Confirm settlement button
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Settlement'**
+  String get procConfirmSettlement;
+
+  /// Settlement amount field
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement Amount (\$)'**
+  String get procSettlementAmountUsd;
+
+  /// Log supplier invoice modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Log Supplier Invoice'**
+  String get procLogSupplierInvoice;
+
+  /// Log supplier invoice modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Create manual AP bill (CREDIT_AP)'**
+  String get procLogSupplierInvoiceSubtitle;
+
+  /// Create invoice button
+  ///
+  /// In en, this message translates to:
+  /// **'Create Invoice'**
+  String get procCreateInvoice;
+
+  /// Invoice number field
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice Number'**
+  String get procInvoiceNumber;
+
+  /// Subtotal field
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal (\$)'**
+  String get procSubtotalUsd;
+
+  /// Tax field
+  ///
+  /// In en, this message translates to:
+  /// **'Tax (\$)'**
+  String get procTaxUsd;
+
+  /// Admin users tab 1
+  ///
+  /// In en, this message translates to:
+  /// **'User Directory & Account Status'**
+  String get adminUserDirTab;
+
+  /// Admin users tab 2
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic RBAC & Permission Matrix'**
+  String get adminRbacMatrixTab;
+
+  /// Add permission scope button
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add Permission Scope'**
+  String get adminAddPermissionScope;
+
+  /// Create workshop account button
+  ///
+  /// In en, this message translates to:
+  /// **'Create Workshop Account'**
+  String get adminCreateWorkshopAccount;
+
+  /// Total identities KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Total Identities'**
+  String get adminTotalIdentities;
+
+  /// Active sessions KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Active Sessions'**
+  String get adminActiveSessions;
+
+  /// Locked accounts KPI
+  ///
+  /// In en, this message translates to:
+  /// **'Locked Accounts'**
+  String get adminLockedAccounts;
+
+  /// RBAC overrides KPI
+  ///
+  /// In en, this message translates to:
+  /// **'RBAC Overrides'**
+  String get adminRbacOverrides;
+
+  /// Lock account modal title
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Workshop Account'**
+  String get adminLockAccountTitle;
+
+  /// Lock account modal subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'@{username} • Revokes active tokens'**
+  String adminLockAccountSubtitle(String username);
+
+  /// Lock account button
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Account'**
+  String get adminLockAccountAction;
+
+  /// Audit reason field
+  ///
+  /// In en, this message translates to:
+  /// **'Audit Reason'**
+  String get adminAuditReason;
+
+  /// Deactivate user confirm title
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate {username}?'**
+  String adminDeactivateUserTitle(String username);
+
+  /// Primary role field
+  ///
+  /// In en, this message translates to:
+  /// **'Primary Role'**
+  String get adminPrimaryRole;
+
+  /// Save RBAC overrides button
+  ///
+  /// In en, this message translates to:
+  /// **'Save RBAC Overrides'**
+  String get adminSaveRbacOverrides;
+
+  /// Refresh directory tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Directory'**
+  String get adminRefreshDirectory;
+
+  /// Edit RBAC button
+  ///
+  /// In en, this message translates to:
+  /// **'Edit RBAC'**
+  String get adminEditRbac;
+
+  /// Unlock user button
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get adminUnlock;
+
+  /// Timed lock button
+  ///
+  /// In en, this message translates to:
+  /// **'Timed Lock'**
+  String get adminTimedLock;
+
+  /// Deactivate account tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate Account'**
+  String get adminDeactivateAccount;
+
+  /// Lock button
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get adminLock;
+
+  /// Empty role permissions message
+  ///
+  /// In en, this message translates to:
+  /// **'No role permissions loaded.'**
+  String get adminNoRolePermissions;
+
+  /// Explicit permission badge
+  ///
+  /// In en, this message translates to:
+  /// **'Explicit'**
+  String get adminExplicit;
+
+  /// Inherited permission badge
+  ///
+  /// In en, this message translates to:
+  /// **'Inherited'**
+  String get adminInherited;
+
+  /// Add scope button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Scope'**
+  String get adminAddScope;
+
+  /// Filter scopes hint
+  ///
+  /// In en, this message translates to:
+  /// **'Filter scopes by key...'**
+  String get adminFilterScopesHint;
+
+  /// Cancel ESC button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel  [ESC]'**
+  String get adminCancelEscKey;
+
+  /// Create user modal section 1
+  ///
+  /// In en, this message translates to:
+  /// **'01. Credentials & Identity'**
+  String get adminSectionCredentials;
+
+  /// Full name field
+  ///
+  /// In en, this message translates to:
+  /// **'FULL NAME'**
+  String get adminFullName;
+
+  /// Username handle field
+  ///
+  /// In en, this message translates to:
+  /// **'USERNAME HANDLE'**
+  String get adminUsernameHandle;
+
+  /// Organization email field
+  ///
+  /// In en, this message translates to:
+  /// **'ORGANIZATION EMAIL'**
+  String get adminOrgEmail;
+
+  /// Create user modal section 2
+  ///
+  /// In en, this message translates to:
+  /// **'02. Workshop Branch & Bay Assignment'**
+  String get adminSectionBranchBay;
+
+  /// Assigned branch facility field
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Branch Facility'**
+  String get adminAssignedBranchFacility;
+
+  /// Create user modal section 3
+  ///
+  /// In en, this message translates to:
+  /// **'03. Initial Role Tier Threshold'**
+  String get adminSectionRoleTier;
+
+  /// Create user modal section 4
+  ///
+  /// In en, this message translates to:
+  /// **'04. Security & Activation Flags'**
+  String get adminSectionSecurityFlags;
+
+  /// Job number field
+  ///
+  /// In en, this message translates to:
+  /// **'Job Number'**
+  String get cutJobNumber;
+
+  /// Customer name field
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Name'**
+  String get cutCustomerName;
+
+  /// Part code field
+  ///
+  /// In en, this message translates to:
+  /// **'Part Code'**
+  String get cutPartCode;
+
+  /// Add part button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Part'**
+  String get cutAddPart;
+
+  /// Cutting jobs column JOB #
+  ///
+  /// In en, this message translates to:
+  /// **'JOB #'**
+  String get cutColJobHash;
+
+  /// Cutting jobs column CUSTOMER
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOMER'**
+  String get cutColCustomer;
+
+  /// Cutting jobs column STATUS
+  ///
+  /// In en, this message translates to:
+  /// **'STATUS'**
+  String get cutColStatus;
+
+  /// Cutting jobs column UTIL %
+  ///
+  /// In en, this message translates to:
+  /// **'UTIL %'**
+  String get cutColUtilPct;
+
+  /// Cutting jobs column SHEET COST
+  ///
+  /// In en, this message translates to:
+  /// **'SHEET COST'**
+  String get cutColSheetCost;
+
+  /// Floor scanner terminal title
+  ///
+  /// In en, this message translates to:
+  /// **'BARCODE INPUT TERMINAL // USB-HID'**
+  String get floorBarcodeTerminal;
+
+  /// Floor scanner SCAN button
+  ///
+  /// In en, this message translates to:
+  /// **'SCAN'**
+  String get floorScanAction;
+
+  /// Inventory audit WAC valuation tab
+  ///
+  /// In en, this message translates to:
+  /// **'WAC Valuation'**
+  String get repWacValuationTab;
+
+  /// Inventory audit movement audit tab
+  ///
+  /// In en, this message translates to:
+  /// **'Movement Audit'**
+  String get repMovementAuditTab;
+
+  /// Sales analytics executive summary tab
+  ///
+  /// In en, this message translates to:
+  /// **'Executive Summary'**
+  String get repExecSummaryTab;
+
+  /// Sales analytics full-spectrum tab
+  ///
+  /// In en, this message translates to:
+  /// **'Full-Spectrum Breakdown'**
+  String get repFullSpectrumTab;
+
+  /// Sales analytics AR aging tab
+  ///
+  /// In en, this message translates to:
+  /// **'AR Aging & Credit Exposure'**
+  String get repArAgingTab;
+
+  /// Period daily
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get repPeriodDaily;
+
+  /// Period weekly
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get repPeriodWeekly;
+
+  /// Period monthly
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get repPeriodMonthly;
+
+  /// Period quarterly
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter'**
+  String get repPeriodQuarterly;
+
+  /// Period yearly
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get repPeriodYearly;
+
+  /// Net profit subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Net Profit: {amount}'**
+  String repNetProfitSubtitle(String amount);
+
+  /// Open AR subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Open AR: {amount}'**
+  String repOpenArSubtitle(String amount);
+
+  /// Job traveler PDF button
+  ///
+  /// In en, this message translates to:
+  /// **'Job Traveler PDF'**
+  String get optJobTravelerPdf;
+
+  /// Sheet cut-map PDF button
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet Cut-Map PDF'**
+  String get optSheetCutMapPdf;
+
+  /// Thermal piece labels button
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal Piece Labels (A4)'**
+  String get optThermalLabelsA4;
+
+  /// Back to cutting jobs tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Cutting Jobs'**
+  String get optBackToCuttingJobs;
+
+  /// Reserve job button
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve'**
+  String get optReserve;
+
+  /// Release job button
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get optRelease;
+
+  /// Receipt & PDFs button
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt & PDFs'**
+  String get optReceiptPdfs;
+
+  /// Stage 1 primary rip cut
+  ///
+  /// In en, this message translates to:
+  /// **'STAGE 1: Primary Rip Cut'**
+  String get optStage1Rip;
+
+  /// Stage 2 horizontal crosscut
+  ///
+  /// In en, this message translates to:
+  /// **'STAGE 2: Horizontal Crosscut'**
+  String get optStage2Crosscut;
+
+  /// Stage 3 vertical subcut
+  ///
+  /// In en, this message translates to:
+  /// **'STAGE 3: Vertical Subcut'**
+  String get optStage3Subcut;
+
+  /// Stage 4 perimeter trim & breakout
+  ///
+  /// In en, this message translates to:
+  /// **'STAGE 4: Perimeter Trim & Breakout'**
+  String get optStage4Trim;
+
+  /// Completed status
+  ///
+  /// In en, this message translates to:
+  /// **'COMPLETED'**
+  String get optStatusCompleted;
+
+  /// Active cut status
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE CUT'**
+  String get optStatusActiveCut;
+
+  /// Queued next stage status
+  ///
+  /// In en, this message translates to:
+  /// **'QUEUED / NEXT STAGE'**
+  String get optStatusQueuedNext;
+
+  /// In progress status
+  ///
+  /// In en, this message translates to:
+  /// **'IN PROGRESS'**
+  String get optStatusInProgress;
+
+  /// Queued status
+  ///
+  /// In en, this message translates to:
+  /// **'QUEUED'**
+  String get optStatusQueued;
+
+  /// CMM deflection compensation label
+  ///
+  /// In en, this message translates to:
+  /// **'Deflection Compensation:'**
+  String get cmmDeflectionComp;
+
+  /// CMM wheel contact angle label
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel Contact Angle:'**
+  String get cmmWheelContactAngle;
+
+  /// CMM optical OSNAP status label
+  ///
+  /// In en, this message translates to:
+  /// **'Optical OSNAP Status:'**
+  String get cmmOpticalOsnapStatus;
 }
 
 class _AppLocalizationsDelegate
