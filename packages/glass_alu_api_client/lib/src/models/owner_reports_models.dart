@@ -208,8 +208,12 @@ class YieldAndScrapReportDto {
 
 class AgingRemnantItemDto {
   final String id;
+  final String branchId;
   final String branchCode;
+  final String branchName;
+  final String materialId;
   final String materialCode;
+  final String materialName;
   final String skuOrQr;
   final double widthMm;
   final double heightMm;
@@ -221,8 +225,12 @@ class AgingRemnantItemDto {
 
   const AgingRemnantItemDto({
     required this.id,
+    this.branchId = '',
     required this.branchCode,
+    this.branchName = '',
+    this.materialId = '',
     required this.materialCode,
+    this.materialName = '',
     required this.skuOrQr,
     required this.widthMm,
     required this.heightMm,
@@ -236,8 +244,12 @@ class AgingRemnantItemDto {
   factory AgingRemnantItemDto.fromJson(Map<String, dynamic> json) =>
       AgingRemnantItemDto(
         id: (json['id'] ?? '').toString(),
+        branchId: (json['branch_id'] ?? '').toString(),
         branchCode: (json['branch_code'] ?? '') as String,
+        branchName: (json['branch_name'] ?? '') as String,
+        materialId: (json['material_id'] ?? '').toString(),
         materialCode: (json['material_code'] ?? '') as String,
+        materialName: (json['material_name'] ?? '') as String,
         skuOrQr: (json['sku_or_qr'] ?? '') as String,
         widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
         heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
@@ -389,7 +401,10 @@ class LeadTimesAndSlaReportDto {
 class AtRiskOrderDto {
   final String orderId;
   final String orderNumber;
+  final String branchId;
   final String branchCode;
+  final String branchName;
+  final String customerId;
   final String customerName;
   final String status;
   final double totalAmount;
@@ -400,7 +415,10 @@ class AtRiskOrderDto {
   const AtRiskOrderDto({
     required this.orderId,
     required this.orderNumber,
+    this.branchId = '',
     required this.branchCode,
+    this.branchName = '',
+    this.customerId = '',
     required this.customerName,
     required this.status,
     required this.totalAmount,
@@ -412,7 +430,10 @@ class AtRiskOrderDto {
   factory AtRiskOrderDto.fromJson(Map<String, dynamic> json) => AtRiskOrderDto(
         orderId: (json['order_id'] ?? '').toString(),
         orderNumber: (json['order_number'] ?? '') as String,
+        branchId: (json['branch_id'] ?? '').toString(),
         branchCode: (json['branch_code'] ?? '') as String,
+        branchName: (json['branch_name'] ?? '') as String,
+        customerId: (json['customer_id'] ?? '').toString(),
         customerName: (json['customer_name'] ?? '') as String,
         status: (json['status'] ?? '') as String,
         totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
@@ -567,6 +588,7 @@ class AuditLedgerEntryDto {
   final double totalValueDelta;
   final String? referenceDoc;
   final String? operatorId;
+  final String? operatorName;
   final String createdAt;
 
   const AuditLedgerEntryDto({
@@ -580,6 +602,7 @@ class AuditLedgerEntryDto {
     required this.totalValueDelta,
     this.referenceDoc,
     this.operatorId,
+    this.operatorName,
     required this.createdAt,
   });
 
@@ -595,7 +618,8 @@ class AuditLedgerEntryDto {
         totalValueDelta:
             (json['total_value_delta'] as num?)?.toDouble() ?? 0.0,
         referenceDoc: json['reference_doc'] as String?,
-        operatorId: json['operator_id'] as String?,
+        operatorId: json['operator_id']?.toString(),
+        operatorName: json['operator_name'] as String?,
         createdAt: (json['created_at'] ?? '') as String,
       );
 }

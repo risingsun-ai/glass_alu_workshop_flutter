@@ -77,7 +77,7 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     required String toBranchId,
     required String stockItemId,
     required int quantity,
-    required String operatorId,
+    String? operatorId,
   }) async {
     try {
       final resp = await _client.inventoryProcurement.transferStock(

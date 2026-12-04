@@ -194,11 +194,15 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                   final c = state.configs[i];
                                   final branchId =
                                       c['branch_id']?.toString() ?? '';
-                                  final branchName = state.branches
-                                          .where((b) => b.id == branchId)
-                                          .firstOrNull
-                                          ?.name ??
-                                      branchId;
+                                  final cfgBranchName =
+                                      c['branch_name']?.toString() ?? '';
+                                  final branchName = cfgBranchName.isNotEmpty
+                                      ? cfgBranchName
+                                      : state.branches
+                                              .where((b) => b.id == branchId)
+                                              .firstOrNull
+                                              ?.name ??
+                                          branchId;
                                   return ObsidianSectionCard(
                                     padding: const EdgeInsets.all(16),
                                     child: Wrap(

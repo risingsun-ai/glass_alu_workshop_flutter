@@ -388,21 +388,28 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                                                 ),
                                               ],
                                               rows: filteredRules.map((r) {
-                                                final branchCode = state
-                                                        .branches
-                                                        .where((b) =>
-                                                            b.id == r.branchId)
-                                                        .map((b) => b.code)
-                                                        .firstOrNull ??
-                                                    r.branchId;
-                                                final matLabel = state.materials
-                                                        .where((m) =>
-                                                            m.id ==
-                                                            r.materialId)
-                                                        .map((m) =>
-                                                            '${m.code} — ${m.name}')
-                                                        .firstOrNull ??
-                                                    r.materialId;
+                                                final branchLabel =
+                                                    r.branchName.isNotEmpty
+                                                        ? r.branchName
+                                                        : state.branches
+                                                                .where((b) =>
+                                                                    b.id ==
+                                                                    r.branchId)
+                                                                .map((b) =>
+                                                                    b.code)
+                                                                .firstOrNull ??
+                                                            r.branchId;
+                                                final matLabel =
+                                                    r.materialCode.isNotEmpty
+                                                        ? '${r.materialCode} — ${r.materialName}'
+                                                        : state.materials
+                                                                .where((m) =>
+                                                                    m.id ==
+                                                                    r.materialId)
+                                                                .map((m) =>
+                                                                    '${m.code} — ${m.name}')
+                                                                .firstOrNull ??
+                                                            r.materialId;
                                                 return DataRow(
                                                   cells: [
                                                     DataCell(
@@ -411,7 +418,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                                                             MainAxisSize.min,
                                                         children: [
                                                           StatusBadge(
-                                                            label: branchCode,
+                                                            label: branchLabel,
                                                             tone:
                                                                 StatusTone.cyan,
                                                           ),

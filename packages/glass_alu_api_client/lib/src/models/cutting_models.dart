@@ -93,8 +93,13 @@ class CuttingJobSummaryDto {
   final String jobNumber;
   final String? customerName;
   final String materialId;
+  final String materialCode;
+  final String materialName;
   final String branchId;
+  final String branchCode;
+  final String branchName;
   final String? salesOrderId;
+  final String? salesOrderNumber;
   final String status;
   final int priority;
   final double totalSheetCost;
@@ -107,8 +112,13 @@ class CuttingJobSummaryDto {
     required this.jobNumber,
     this.customerName,
     required this.materialId,
+    this.materialCode = '',
+    this.materialName = '',
     required this.branchId,
+    this.branchCode = '',
+    this.branchName = '',
     this.salesOrderId,
+    this.salesOrderNumber,
     required this.status,
     required this.priority,
     required this.totalSheetCost,
@@ -122,8 +132,13 @@ class CuttingJobSummaryDto {
         jobNumber: (json['job_number'] ?? '') as String,
         customerName: json['customer_name'] as String?,
         materialId: (json['material_id'] ?? '').toString(),
+        materialCode: (json['material_code'] ?? '') as String,
+        materialName: (json['material_name'] ?? '') as String,
         branchId: (json['branch_id'] ?? '').toString(),
+        branchCode: (json['branch_code'] ?? '') as String,
+        branchName: (json['branch_name'] ?? '') as String,
         salesOrderId: json['sales_order_id']?.toString(),
+        salesOrderNumber: json['sales_order_number'] as String?,
         status: (json['status'] ?? 'DRAFT') as String,
         priority: (json['priority'] as num?)?.toInt() ?? 50,
         totalSheetCost: (json['total_sheet_cost'] as num?)?.toDouble() ?? 0.0,
@@ -399,8 +414,13 @@ class CuttingJobDetailDto {
   final String jobNumber;
   final String? customerName;
   final String materialId;
+  final String materialCode;
+  final String materialName;
   final String branchId;
+  final String branchCode;
+  final String branchName;
   final String? salesOrderId;
+  final String? salesOrderNumber;
   final String status;
   final int priority;
   final double totalSheetCost;
@@ -418,8 +438,13 @@ class CuttingJobDetailDto {
     required this.jobNumber,
     this.customerName,
     required this.materialId,
+    this.materialCode = '',
+    this.materialName = '',
     required this.branchId,
+    this.branchCode = '',
+    this.branchName = '',
     this.salesOrderId,
+    this.salesOrderNumber,
     required this.status,
     required this.priority,
     required this.totalSheetCost,
@@ -438,8 +463,13 @@ class CuttingJobDetailDto {
         jobNumber: (json['job_number'] ?? '') as String,
         customerName: json['customer_name'] as String?,
         materialId: (json['material_id'] ?? '').toString(),
+        materialCode: (json['material_code'] ?? '') as String,
+        materialName: (json['material_name'] ?? '') as String,
         branchId: (json['branch_id'] ?? '').toString(),
+        branchCode: (json['branch_code'] ?? '') as String,
+        branchName: (json['branch_name'] ?? '') as String,
         salesOrderId: json['sales_order_id']?.toString(),
+        salesOrderNumber: json['sales_order_number'] as String?,
         status: (json['status'] ?? 'DRAFT') as String,
         priority: (json['priority'] as num?)?.toInt() ?? 50,
         totalSheetCost: (json['total_sheet_cost'] as num?)?.toDouble() ?? 0.0,

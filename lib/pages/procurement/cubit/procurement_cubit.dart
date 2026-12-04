@@ -365,7 +365,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
 
   Future<void> paySupplierInvoice(
     String invoiceId, {
-    required String operatorId,
+    String? operatorId,
     required double amount,
   }) async {
     try {

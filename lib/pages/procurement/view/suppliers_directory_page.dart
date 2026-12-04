@@ -328,6 +328,9 @@ class _SuppliersDirectoryView extends StatelessWidget {
     final nameCtrl = TextEditingController(text: s.name);
     final contactCtrl = TextEditingController(text: s.contactPerson ?? '');
     final phoneCtrl = TextEditingController(text: s.phone ?? '');
+    final emailCtrl = TextEditingController(text: s.email ?? '');
+    final taxIdCtrl = TextEditingController(text: s.taxId ?? '');
+    final addressCtrl = TextEditingController(text: s.address ?? '');
     final termsCtrl = TextEditingController(text: '${s.paymentTermsDays}');
 
     await showObsidianModal<void>(
@@ -344,11 +347,19 @@ class _SuppliersDirectoryView extends StatelessWidget {
             s.id,
             UpdateSupplierReq(
               name: nameCtrl.text.trim(),
+              taxId: taxIdCtrl.text.trim().isEmpty
+                  ? null
+                  : taxIdCtrl.text.trim(),
               contactPerson: contactCtrl.text.trim().isEmpty
                   ? null
                   : contactCtrl.text.trim(),
               phone:
                   phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
+              email:
+                  emailCtrl.text.trim().isEmpty ? null : emailCtrl.text.trim(),
+              address: addressCtrl.text.trim().isEmpty
+                  ? null
+                  : addressCtrl.text.trim(),
               paymentTermsDays: int.tryParse(termsCtrl.text),
             ),
           );
@@ -379,6 +390,29 @@ class _SuppliersDirectoryView extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: emailCtrl,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    controller: taxIdCtrl,
+                    decoration: const InputDecoration(labelText: 'Tax ID'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: addressCtrl,
+              decoration: const InputDecoration(labelText: 'Address'),
             ),
             const SizedBox(height: 10),
             TextFormField(

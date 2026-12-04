@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
-import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
@@ -120,17 +119,12 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
       );
       return;
     }
-    final auth = context.read<AuthBloc>().state;
-    final operatorId =
-        auth is AuthAuthenticated ? auth.user.id : 'supervisor';
-
     setState(() => _submitting = true);
     final receipt = await cubit.processCashAndCarry(
       CashAndCarryTenderReq(
         tenderRef: _tenderRefCtrl.text.trim(),
         branchId: _branchId!,
         supplierId: _supplierId!,
-        operatorId: operatorId,
         taxRatePct: double.tryParse(_taxCtrl.text),
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         items: _items
@@ -708,7 +702,7 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                       ),
                     ),
                     Text(
-                      'Operator: ${g.receivedBy} • ${g.receivedAt}',
+                      'Operator: ${g.receivedByName.isNotEmpty ? g.receivedByName : g.receivedBy} • ${g.receivedAt}',
                       style: type.mono11.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),

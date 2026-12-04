@@ -1025,7 +1025,9 @@ class _QuoteDetailPane extends StatelessWidget {
                       context,
                       eyebrow: 'CLIENT ACCOUNT & CREDIT',
                       title: quote.customerName ?? quote.customerId,
-                      sub: 'ID: ${quote.customerId}',
+                      sub: quote.customerCode.isNotEmpty
+                          ? quote.customerCode
+                          : 'ID: ${quote.customerId}',
                     ),
                     const SizedBox(height: 8),
                     _metaCard(
@@ -1039,7 +1041,9 @@ class _QuoteDetailPane extends StatelessWidget {
                     _metaCard(
                       context,
                       eyebrow: 'FAB ROUTING & NOTES',
-                      title: 'Branch ${quote.branchId}',
+                      title: quote.branchName.isNotEmpty
+                          ? quote.branchName
+                          : 'Branch ${quote.branchId}',
                       sub: (quote.notes != null && quote.notes!.isNotEmpty)
                           ? quote.notes!
                           : 'No estimator notes attached',
@@ -1054,7 +1058,9 @@ class _QuoteDetailPane extends StatelessWidget {
                       context,
                       eyebrow: 'CLIENT ACCOUNT & CREDIT',
                       title: quote.customerName ?? quote.customerId,
-                      sub: 'ID: ${quote.customerId}',
+                      sub: quote.customerCode.isNotEmpty
+                          ? quote.customerCode
+                          : 'ID: ${quote.customerId}',
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1072,7 +1078,9 @@ class _QuoteDetailPane extends StatelessWidget {
                     child: _metaCard(
                       context,
                       eyebrow: 'FAB ROUTING & NOTES',
-                      title: 'Branch ${quote.branchId}',
+                      title: quote.branchName.isNotEmpty
+                          ? quote.branchName
+                          : 'Branch ${quote.branchId}',
                       sub: (quote.notes != null && quote.notes!.isNotEmpty)
                           ? quote.notes!
                           : 'No estimator notes attached',

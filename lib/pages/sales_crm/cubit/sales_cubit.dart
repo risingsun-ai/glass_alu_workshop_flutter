@@ -31,9 +31,12 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
                       id: s.id,
                       quoteNumber: s.quoteNumber,
                       branchId: s.branchId,
+                      branchName: s.branchName,
                       customerId: s.customerId,
+                      customerCode: s.customerCode,
                       customerName: s.customerName,
                       salespersonId: s.salespersonId,
+                      salespersonName: s.salespersonName,
                       status: s.status,
                       validUntil: s.validUntil ?? '',
                       totalAmount: s.totalAmount,
@@ -41,6 +44,7 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
                       estimatedMarginPct: s.estimatedMarginPct,
                       minGrossMarginPct: s.minGrossMarginPct,
                       marginWarning: s.marginWarning,
+                      createdAt: s.createdAt,
                     ),
                   )
                   .toList(),
@@ -188,9 +192,12 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
                       orderNumber: s.orderNumber,
                       quoteId: s.quoteId,
                       branchId: s.branchId,
+                      branchName: s.branchName,
                       customerId: s.customerId,
+                      customerCode: s.customerCode,
                       customerName: s.customerName,
                       salespersonId: s.salespersonId,
+                      salespersonName: s.salespersonName,
                       status: s.status,
                       fulfillmentMode: s.fulfillmentMode,
                       totalAmount: s.totalAmount,
@@ -200,6 +207,7 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
                       actualCogs: s.actualCogs,
                       grossMarginAmount: s.grossMarginAmount,
                       grossMarginPct: s.grossMarginPct,
+                      requestedDeliveryDate: s.requestedDeliveryDate,
                     ),
                   )
                   .toList(),
@@ -346,6 +354,7 @@ class CrmCustomersCubit extends PaginatedResourceCubit<CustomerDto> {
       : super(
           fetcher: (query, filters) => _client.salesCrm.listCustomers(
             page: query,
+            isActive: filters['is_active'] as bool?,
           ),
         );
 
@@ -391,9 +400,14 @@ class CrmCustomersCubit extends PaginatedResourceCubit<CustomerDto> {
           customerTier: body['customer_tier'] as String?,
           creditLimit: (body['credit_limit'] as num?)?.toDouble(),
           paymentTermsDays: (body['payment_terms_days'] as num?)?.toInt(),
+          taxId: body['tax_id'] as String?,
           contactPerson: body['contact_person'] as String?,
           phone: body['phone'] as String?,
           email: body['email'] as String?,
+          billingAddress: body['billing_address'] as String?,
+          shippingAddress: body['shipping_address'] as String?,
+          defaultBranchId: body['default_branch_id'] as String?,
+          customFieldsJson: body['custom_fields_json'],
           isActive: body['is_active'] as bool?,
         ),
       );

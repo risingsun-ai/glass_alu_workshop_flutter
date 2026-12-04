@@ -125,6 +125,7 @@ class _CuttingJobsQueueView extends StatelessWidget {
                   columns: const [
                     DataColumn(label: Text('JOB #')),
                     DataColumn(label: Text('CUSTOMER')),
+                    DataColumn(label: Text('MATERIAL')),
                     DataColumn(label: Text('STATUS')),
                     DataColumn(label: Text('UTIL %')),
                     DataColumn(label: Text('SHEET COST')),
@@ -132,6 +133,7 @@ class _CuttingJobsQueueView extends StatelessWidget {
                   rowBuilder: (j) => [
                     DataCell(Text(j.jobNumber)),
                     DataCell(Text(j.customerName ?? '-')),
+                    DataCell(Text(j.materialCode.isNotEmpty ? j.materialCode : '-')),
                     DataCell(
                       StatusBadge(label: j.status, tone: _toneFor(j.status)),
                     ),

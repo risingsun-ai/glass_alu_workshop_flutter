@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
-import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
@@ -152,9 +151,6 @@ class _PoCreatePageState extends State<PoCreatePage> {
       );
       return;
     }
-    final auth = context.read<AuthBloc>().state;
-    final createdBy = auth is AuthAuthenticated ? auth.user.id : 'supervisor';
-
     setState(() => _saving = true);
     try {
       final resp = await widget.client.inventoryProcurement.createPurchaseOrder(
@@ -162,7 +158,6 @@ class _PoCreatePageState extends State<PoCreatePage> {
           poNumber: _poCtrl.text.trim(),
           branchId: _branchId!,
           supplierId: _supplierId!,
-          createdBy: createdBy,
           autoApprove: _autoApprove,
           notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           lines: _lines

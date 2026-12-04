@@ -1461,7 +1461,8 @@ class _AuditTrailTab extends StatelessWidget {
                 DataCell(
                   MatrixMetricCell(
                     primary: 'Branch: ${e.branchCode}',
-                    secondary: 'Operator: ${e.operatorId ?? 'SYSTEM'}',
+                    secondary:
+                        'Operator: ${e.operatorName ?? e.operatorId ?? 'SYSTEM'}',
                   ),
                 ),
                 DataCell(
@@ -1491,7 +1492,7 @@ class _AuditTrailTab extends StatelessWidget {
                 tag: e.eventType,
                 title: '${e.materialCode} · ${e.branchCode}',
                 subtitle:
-                    'Op: ${e.operatorId ?? 'SYSTEM'} · Ref: ${e.referenceDoc ?? '—'}',
+                    'Op: ${e.operatorName ?? e.operatorId ?? 'SYSTEM'} · Ref: ${e.referenceDoc ?? '—'}',
                 trailingPrimary: '${positive ? '+' : ''}${e.quantityDelta}',
                 trailingSecondary: currency.format(e.totalValueDelta),
                 trailingColor: accent,

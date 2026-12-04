@@ -853,8 +853,12 @@ class _UserDirectoryTab extends StatelessWidget {
     final username = u['username']?.toString() ?? '';
     final email = u['email']?.toString() ?? '';
     final role = u['role']?.toString() ?? 'OPERATOR';
-    final branch =
-        u['branch_name']?.toString() ?? u['branch_id']?.toString() ?? 'All Branches';
+    final branchName = u['branch_name']?.toString() ?? '';
+    final branchCode = u['branch_code']?.toString() ?? '';
+    final branchId = u['branch_id']?.toString() ?? '';
+    final branch = branchName.isNotEmpty
+        ? (branchCode.isNotEmpty ? '$branchCode — $branchName' : branchName)
+        : (branchId.isNotEmpty ? branchId : 'All Branches');
     final isActive = u['is_active'] != false;
     final lockedUntil = u['locked_until']?.toString();
     final isLocked = lockedUntil != null && lockedUntil.isNotEmpty;

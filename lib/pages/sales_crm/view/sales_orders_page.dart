@@ -1091,13 +1091,16 @@ class _OrderDetailPane extends StatelessWidget {
                   context,
                   eyebrow: 'CLIENT ACCOUNT',
                   title: order.customerName ?? order.customerId,
-                  sub: 'ID: ${order.customerId}',
+                  sub: order.customerCode.isNotEmpty
+                      ? order.customerCode
+                      : 'ID: ${order.customerId}',
                 ),
                 _metaCard(
                   context,
                   eyebrow: 'FULFILLMENT & BRANCH',
                   title: order.fulfillmentMode,
-                  sub: 'Branch: ${order.branchId}',
+                  sub:
+                      'Branch: ${order.branchName.isNotEmpty ? order.branchName : order.branchId}',
                 ),
                 _metaCard(
                   context,

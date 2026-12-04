@@ -46,6 +46,7 @@ abstract class SalesCrmApiService {
     PageFilterQuery? page,
     String? customerTier,
     String? branchId,
+    bool? isActive,
   });
 
   Future<ApiEnvelope<CustomerDto>> getCustomerById(String id);
@@ -235,10 +236,12 @@ class _SalesCrmApiService implements SalesCrmApiService {
     PageFilterQuery? page,
     String? customerTier,
     String? branchId,
+    bool? isActive,
   }) async {
     final qp = (page ?? const PageFilterQuery()).toQueryParameters({
       'customer_tier': customerTier,
       'branch_id': branchId,
+      if (isActive != null) 'is_active': isActive,
     });
     final resp = await _dio.get<Map<String, dynamic>>(
         '/api/sales/customers', queryParameters: qp);

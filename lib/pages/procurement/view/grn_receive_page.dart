@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
-import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
@@ -110,10 +109,6 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
       );
       return;
     }
-    final auth = context.read<AuthBloc>().state;
-    final operatorId =
-        auth is AuthAuthenticated ? auth.user.id : 'supervisor';
-
     final inputs = _lineDrafts
         .map(
           (d) => GrnLineInput(
@@ -141,7 +136,6 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
       ReceiveGrnReq(
         grnNumber: _grnCtrl.text.trim(),
         poId: _selectedPoId!,
-        receivedBy: operatorId,
         deliveryNoteRef: _deliveryRefCtrl.text.trim().isEmpty
             ? null
             : _deliveryRefCtrl.text.trim(),
@@ -529,7 +523,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                       ),
                     ),
                     Text(
-                      'Received by: ${g.receivedBy} • ${g.receivedAt}',
+                      'Received by: ${g.receivedByName.isNotEmpty ? g.receivedByName : g.receivedBy} • ${g.receivedAt}',
                       style: type.mono11.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),

@@ -271,23 +271,27 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                                   const SizedBox(height: 8),
                               itemBuilder: (_, idx) {
                                 final po = pos[idx];
-                                final supName = state.suppliers
-                                        .where((s) => s.id == po.supplierId)
-                                        .map((s) => s.name)
-                                        .firstOrNull ??
-                                    po.supplierId;
-                                final branchCode = state.branches
-                                        .where((b) => b.id == po.branchId)
-                                        .map((b) => b.code)
-                                        .firstOrNull ??
-                                    po.branchId;
+                                final supName = po.supplierName.isNotEmpty
+                                    ? po.supplierName
+                                    : state.suppliers
+                                            .where((s) => s.id == po.supplierId)
+                                            .map((s) => s.name)
+                                            .firstOrNull ??
+                                        po.supplierId;
+                                final branchLabel = po.branchName.isNotEmpty
+                                    ? po.branchName
+                                    : state.branches
+                                            .where((b) => b.id == po.branchId)
+                                            .map((b) => b.code)
+                                            .firstOrNull ??
+                                        po.branchId;
 
                                 return VitreousSelectableCard(
                                   selected: _selectedPo?.id == po.id,
                                   accentColor: _statusAccent(po.status),
                                   onTap: () => _selectPo(cubit, po),
                                   primaryCode: po.poNumber,
-                                  branchPill: branchCode,
+                                  branchPill: branchLabel,
                                   title: supName,
                                   trailingValue:
                                       '\$${po.totalAmount.toStringAsFixed(2)}',
@@ -321,11 +325,13 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
     final type = context.type;
     final detail =
         state.selectedPoDetail?.id == po.id ? state.selectedPoDetail : null;
-    final supName = state.suppliers
-            .where((s) => s.id == po.supplierId)
-            .map((s) => s.name)
-            .firstOrNull ??
-        po.supplierId;
+    final supName = po.supplierName.isNotEmpty
+        ? po.supplierName
+        : state.suppliers
+                .where((s) => s.id == po.supplierId)
+                .map((s) => s.name)
+                .firstOrNull ??
+            po.supplierId;
     final canApprove = po.status == 'DRAFT';
     final canReceive = po.status == 'APPROVED' ||
         po.status == 'PARTIAL' ||
@@ -352,7 +358,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$supName • Mode: ${po.procurementMode}',
+                      '$supName • Mode: ${po.procurementMode}${po.createdByName.isNotEmpty ? ' • By: ${po.createdByName}' : ''}',
                       style: type.mono11.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),
@@ -392,11 +398,13 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (_, idx) {
                           final line = detail.lines[idx];
-                          final matName = state.materials
-                                  .where((m) => m.id == line.materialId)
-                                  .map((m) => '${m.code} — ${m.name}')
-                                  .firstOrNull ??
-                              line.skuOrQr;
+                          final matName = line.materialCode.isNotEmpty
+                              ? '${line.materialCode} — ${line.materialName}'
+                              : state.materials
+                                      .where((m) => m.id == line.materialId)
+                                      .map((m) => '${m.code} — ${m.name}')
+                                      .firstOrNull ??
+                                  line.skuOrQr;
                           final pct = line.orderedQty > 0
                               ? (line.receivedQty / line.orderedQty)
                                   .clamp(0.0, 1.0)

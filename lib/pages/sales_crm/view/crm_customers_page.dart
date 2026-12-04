@@ -429,6 +429,88 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                             ],
                           ),
                         ),
+                        if (_selected!.contactPerson != null ||
+                            _selected!.phone != null ||
+                            _selected!.email != null ||
+                            _selected!.taxId != null ||
+                            _selected!.billingAddress != null ||
+                            _selected!.shippingAddress != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppPalette.surfaceContainerLowest,
+                              borderRadius: radii.defaultBorder,
+                              border: Border.all(color: AppPalette.glassStroke),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CONTACT & BILLING DOSSIER',
+                                  style: type.mono9Bold.copyWith(
+                                    color: AppPalette.outline,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 18,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (_selected!.contactPerson != null &&
+                                        _selected!.contactPerson!.isNotEmpty)
+                                      Text(
+                                        'Contact: ${_selected!.contactPerson}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurface,
+                                        ),
+                                      ),
+                                    if (_selected!.phone != null &&
+                                        _selected!.phone!.isNotEmpty)
+                                      Text(
+                                        'Phone: ${_selected!.phone}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurface,
+                                        ),
+                                      ),
+                                    if (_selected!.email != null &&
+                                        _selected!.email!.isNotEmpty)
+                                      Text(
+                                        'Email: ${_selected!.email}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurface,
+                                        ),
+                                      ),
+                                    if (_selected!.taxId != null &&
+                                        _selected!.taxId!.isNotEmpty)
+                                      Text(
+                                        'Tax ID: ${_selected!.taxId}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurface,
+                                        ),
+                                      ),
+                                    if (_selected!.billingAddress != null &&
+                                        _selected!.billingAddress!.isNotEmpty)
+                                      Text(
+                                        'Billing: ${_selected!.billingAddress}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    if (_selected!.shippingAddress != null &&
+                                        _selected!.shippingAddress!.isNotEmpty)
+                                      Text(
+                                        'Shipping: ${_selected!.shippingAddress}',
+                                        style: type.mono11.copyWith(
+                                          color: AppPalette.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -454,9 +536,15 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
     final termsCtrl = TextEditingController(
       text: '${existing?.paymentTermsDays ?? 30}',
     );
-    final contactCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
+    final contactCtrl =
+        TextEditingController(text: existing?.contactPerson ?? '');
+    final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
+    final emailCtrl = TextEditingController(text: existing?.email ?? '');
+    final taxIdCtrl = TextEditingController(text: existing?.taxId ?? '');
+    final billingCtrl =
+        TextEditingController(text: existing?.billingAddress ?? '');
+    final shippingCtrl =
+        TextEditingController(text: existing?.shippingAddress ?? '');
     var tier = existing?.customerTier.toUpperCase() ?? 'CONTRACTOR';
     final tierOptions = <String>[
       'RETAIL',
@@ -619,6 +707,23 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: taxIdCtrl,
+                        decoration: const InputDecoration(labelText: 'Tax ID'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: billingCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'Billing Address'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: shippingCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'Shipping Address'),
+                      ),
                     ],
                   ),
                 ),
@@ -640,6 +745,11 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
           'contact_person': contactCtrl.text.trim(),
         if (phoneCtrl.text.trim().isNotEmpty) 'phone': phoneCtrl.text.trim(),
         if (emailCtrl.text.trim().isNotEmpty) 'email': emailCtrl.text.trim(),
+        if (taxIdCtrl.text.trim().isNotEmpty) 'tax_id': taxIdCtrl.text.trim(),
+        if (billingCtrl.text.trim().isNotEmpty)
+          'billing_address': billingCtrl.text.trim(),
+        if (shippingCtrl.text.trim().isNotEmpty)
+          'shipping_address': shippingCtrl.text.trim(),
         if (existing != null) 'is_active': isActive,
       };
       final saved = existing == null

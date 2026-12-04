@@ -6,6 +6,8 @@ class UserProfileDto {
   final String email;
   final String fullName;
   final String? branchId;
+  final String? branchCode;
+  final String? branchName;
   final WorkshopRole role;
   final List<String> roles;
   final List<String> permissions;
@@ -16,6 +18,8 @@ class UserProfileDto {
     required this.email,
     required this.fullName,
     this.branchId,
+    this.branchCode,
+    this.branchName,
     required this.role,
     required this.roles,
     required this.permissions,
@@ -28,6 +32,8 @@ class UserProfileDto {
       email: (json['email'] ?? '') as String,
       fullName: (json['full_name'] ?? json['fullName'] ?? '') as String,
       branchId: (json['branch_id'] ?? json['branchId'])?.toString(),
+      branchCode: (json['branch_code'] ?? json['branchCode']) as String?,
+      branchName: (json['branch_name'] ?? json['branchName']) as String?,
       role: WorkshopRole.fromString((json['role'] ?? 'VIEWER') as String),
       roles: ((json['roles'] as List<dynamic>?) ?? const []).map((e) => e.toString()).toList(),
       permissions:
@@ -41,6 +47,8 @@ class UserProfileDto {
         'email': email,
         'full_name': fullName,
         'branch_id': branchId,
+        'branch_code': branchCode,
+        'branch_name': branchName,
         'role': role.value,
         'roles': roles,
         'permissions': permissions,
@@ -343,6 +351,8 @@ class UserAdminDto {
   final String email;
   final String fullName;
   final String? branchId;
+  final String? branchCode;
+  final String? branchName;
   final String role;
   final bool isActive;
   final List<String> extraPermissions;
@@ -351,7 +361,9 @@ class UserAdminDto {
   final String? lockedUntil;
   final String? lockReason;
   final String? lockedBy;
+  final String? lastLoginAt;
   final String createdAt;
+  final String updatedAt;
 
   const UserAdminDto({
     required this.id,
@@ -359,6 +371,8 @@ class UserAdminDto {
     required this.email,
     required this.fullName,
     this.branchId,
+    this.branchCode,
+    this.branchName,
     required this.role,
     required this.isActive,
     this.extraPermissions = const [],
@@ -367,7 +381,9 @@ class UserAdminDto {
     this.lockedUntil,
     this.lockReason,
     this.lockedBy,
+    this.lastLoginAt,
     required this.createdAt,
+    this.updatedAt = '',
   });
 
   factory UserAdminDto.fromJson(Map<String, dynamic> json) {
@@ -377,6 +393,8 @@ class UserAdminDto {
       email: (json['email'] ?? '') as String,
       fullName: (json['full_name'] ?? '') as String,
       branchId: json['branch_id']?.toString(),
+      branchCode: json['branch_code'] as String?,
+      branchName: json['branch_name'] as String?,
       role: (json['role'] ?? 'VIEWER') as String,
       isActive: (json['is_active'] as bool?) ?? true,
       extraPermissions: ((json['extra_permissions'] as List<dynamic>?) ?? const [])
@@ -389,7 +407,9 @@ class UserAdminDto {
       lockedUntil: json['locked_until'] as String?,
       lockReason: json['lock_reason'] as String?,
       lockedBy: json['locked_by'] as String?,
+      lastLoginAt: json['last_login_at'] as String?,
       createdAt: (json['created_at'] ?? '') as String,
+      updatedAt: (json['updated_at'] ?? '') as String,
     );
   }
 
@@ -399,6 +419,8 @@ class UserAdminDto {
         'email': email,
         'full_name': fullName,
         'branch_id': branchId,
+        'branch_code': branchCode,
+        'branch_name': branchName,
         'role': role,
         'is_active': isActive,
         'extra_permissions': extraPermissions,
@@ -407,7 +429,9 @@ class UserAdminDto {
         'locked_until': lockedUntil,
         'lock_reason': lockReason,
         'locked_by': lockedBy,
+        'last_login_at': lastLoginAt,
         'created_at': createdAt,
+        'updated_at': updatedAt,
       };
 }
 
@@ -415,6 +439,8 @@ class CreatedUserDto {
   final String id;
   final String username;
   final String email;
+  final String fullName;
+  final String? branchId;
   final WorkshopRole role;
   final bool isActive;
 
@@ -422,6 +448,8 @@ class CreatedUserDto {
     required this.id,
     required this.username,
     required this.email,
+    this.fullName = '',
+    this.branchId,
     required this.role,
     required this.isActive,
   });
@@ -431,6 +459,8 @@ class CreatedUserDto {
       id: (json['id'] ?? '').toString(),
       username: (json['username'] ?? '') as String,
       email: (json['email'] ?? '') as String,
+      fullName: (json['full_name'] ?? '') as String,
+      branchId: json['branch_id']?.toString(),
       role: WorkshopRole.fromString((json['role'] ?? 'VIEWER') as String),
       isActive: (json['is_active'] as bool?) ?? true,
     );

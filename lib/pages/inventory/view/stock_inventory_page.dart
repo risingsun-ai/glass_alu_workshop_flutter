@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
-import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
@@ -262,11 +261,13 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                               itemBuilder: (_, idx) {
                                 final item = items[idx];
                                 final selected = _selected?.id == item.id;
-                                final branchCode = branches
-                                        .where((b) => b.id == item.branchId)
-                                        .map((b) => b.code)
-                                        .firstOrNull ??
-                                    item.branchId;
+                                final branchCode = item.branchCode.isNotEmpty
+                                    ? item.branchCode
+                                    : branches
+                                            .where((b) => b.id == item.branchId)
+                                            .map((b) => b.code)
+                                            .firstOrNull ??
+                                        item.branchId;
 
                                 final ratio = item.quantityOnHand > 0
                                     ? (item.availableQty / item.quantityOnHand)
@@ -280,7 +281,7 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                                   primaryCode: item.skuOrQr,
                                   branchPill: branchCode,
                                   title:
-                                      'Rack: ${item.rackLocation ?? 'UNASSIGNED'}${item.widthMm > 0 ? ' • ${item.widthMm.toStringAsFixed(0)}×${item.heightMm.toStringAsFixed(0)} mm' : ''}',
+                                      'Rack: ${item.rackLocation ?? 'UNASSIGNED'}${item.widthMm > 0 ? ' • ${item.widthMm.toStringAsFixed(0)}×${item.heightMm.toStringAsFixed(0)} mm' : item.lengthMm > 0 ? ' • ${item.lengthMm.toStringAsFixed(0)} mm' : ''}',
                                   trailingValue:
                                       '\$${item.weightedAvgCost.toStringAsFixed(2)}',
                                   statusBadge: StatusBadge(
@@ -317,14 +318,18 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
     List<BranchDto> branches,
   ) {
     final type = context.type;
-    final auth = context.read<AuthBloc>().state;
-    final operatorId =
-        auth is AuthAuthenticated ? auth.user.id : 'supervisor';
-    final branchName = branches
-            .where((b) => b.id == item.branchId)
-            .map((b) => '${b.code} — ${b.name}')
-            .firstOrNull ??
-        item.branchId;
+    final branchName = item.branchName.isNotEmpty
+        ? (item.branchCode.isNotEmpty
+            ? '${item.branchCode} — ${item.branchName}'
+            : item.branchName)
+        : branches
+                .where((b) => b.id == item.branchId)
+                .map((b) => '${b.code} — ${b.name}')
+                .firstOrNull ??
+            item.branchId;
+    final materialLabel = item.materialCode.isNotEmpty
+        ? '${item.materialCode}${item.materialName.isNotEmpty ? ' — ${item.materialName}' : ''}'
+        : item.materialId;
 
     return GlassPanel(
       padding: const EdgeInsets.all(18),
@@ -376,7 +381,11 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                 'Total Line Value',
                 '\$${(item.quantityOnHand * item.weightedAvgCost).toStringAsFixed(2)}'
               ),
-              ('Material ID', item.materialId),
+              ('Material', materialLabel),
+              if (item.materialCategory.isNotEmpty)
+                ('Category', item.materialCategory),
+              if (item.lengthMm > 0)
+                ('Length', '${item.lengthMm.toStringAsFixed(0)} mm'),
             ]),
             const SizedBox(height: 18),
             Wrap(
@@ -401,7 +410,6 @@ class _StockInventoryViewState extends State<_StockInventoryView> {
                             toBranchId: res.toBranchId,
                             stockItemId: item.id,
                             quantity: res.quantity,
-                            operatorId: operatorId,
                           );
                           if (receipt != null && context.mounted) {
                             AppSnack.show(

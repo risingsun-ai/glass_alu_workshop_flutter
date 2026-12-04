@@ -33,7 +33,10 @@ class AuthTokenInterceptor extends Interceptor {
         _logger = logger;
 
   bool _isPublicAuthPath(String path) {
-    return path.startsWith('/oauth/token') ||
+    return path.startsWith('/api/oauth/token') ||
+        path.startsWith('/api/oauth/authorize') ||
+        path.startsWith('/api/auth/login') ||
+        path.startsWith('/oauth/token') ||
         path.startsWith('/oauth/authorize') ||
         path.startsWith('/auth/login') ||
         path.startsWith('/.well-known/jwks.json') ||

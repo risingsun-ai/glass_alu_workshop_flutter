@@ -432,7 +432,7 @@ class _MaterialCatalogView extends StatelessWidget {
                                                     ),
                                                   ),
                                                   Text(
-                                                    'Category: ${m.category}',
+                                                    'Category: ${m.category} • Kerf: ${m.defaultKerfMm} mm • B-min: ${m.defaultBMinMm} mm${m.isDirectional ? ' • Directional' : ''}',
                                                     style: type.mono10.copyWith(
                                                       color: AppPalette
                                                           .onSurfaceVariant,
@@ -731,9 +731,13 @@ class _MaterialCatalogView extends StatelessWidget {
     final nameCtrl = TextEditingController(text: m.name);
     final costCtrl =
         TextEditingController(text: m.unitCostPerM2.toStringAsFixed(2));
-    final kerfCtrl = TextEditingController();
-    final bMinCtrl = TextEditingController();
-    bool isDirectional = false;
+    final kerfCtrl = TextEditingController(
+      text: m.defaultKerfMm > 0 ? m.defaultKerfMm.toStringAsFixed(1) : '',
+    );
+    final bMinCtrl = TextEditingController(
+      text: m.defaultBMinMm > 0 ? m.defaultBMinMm.toStringAsFixed(1) : '',
+    );
+    bool isDirectional = m.isDirectional;
 
     await showObsidianModal<void>(
       context: context,

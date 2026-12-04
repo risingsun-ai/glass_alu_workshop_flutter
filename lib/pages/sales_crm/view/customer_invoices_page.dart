@@ -487,7 +487,7 @@ class _InvoiceDetailPane extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${invoice.invoiceType} • Order ${invoice.salesOrderId}',
+                    '${invoice.invoiceType} • Order ${invoice.orderNumber.isNotEmpty ? invoice.orderNumber : invoice.salesOrderId}${invoice.customerName.isNotEmpty ? ' • ${invoice.customerName}' : ''}',
                     style: type.mono10.copyWith(
                       color: AppPalette.onSurfaceVariant,
                     ),
@@ -600,7 +600,7 @@ class _InvoiceDetailPane extends StatelessWidget {
                           ),
                         ),
                         subtitle: Text(
-                          'Ref: ${p['reference_no'] ?? '-'} • ${p['created_at'] ?? ''}',
+                          'Ref: ${p['reference_no'] ?? '-'}${(p['received_by_name'] ?? '').toString().isNotEmpty ? ' • By: ${p['received_by_name']}' : ''} • ${p['received_at'] ?? p['created_at'] ?? ''}',
                           style: type.mono10.copyWith(
                             color: AppPalette.onSurfaceVariant,
                           ),

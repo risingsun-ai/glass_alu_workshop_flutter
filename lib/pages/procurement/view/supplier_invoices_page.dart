@@ -260,8 +260,6 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
     final auth = context.watch<AuthBloc>().state;
     final isAdmin =
         auth is AuthAuthenticated && auth.hasRole(WorkshopRole.admin);
-    final operatorId =
-        auth is AuthAuthenticated ? auth.user.id : 'admin';
     final balance = (inv.totalAmount - inv.paidAmount).clamp(0.0, double.infinity);
 
     return GlassPanel(
@@ -283,7 +281,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       ),
                     ),
                     Text(
-                      'Method: ${inv.paymentMethod} • ${inv.createdAt}',
+                      '${inv.supplierName.isNotEmpty ? '${inv.supplierName} • ' : ''}Method: ${inv.paymentMethod} • ${inv.createdAt}',
                       style: type.mono11.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),
@@ -305,6 +303,17 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   context, 'Paid Amount', '\$${inv.paidAmount.toStringAsFixed(2)}'),
               _metricTile(context, 'Balance Due',
                   '\$${balance.toStringAsFixed(2)}'),
+              if (inv.subtotalAmount > 0)
+                _metricTile(context, 'Subtotal / Tax',
+                    '\$${inv.subtotalAmount.toStringAsFixed(2)} / \$${inv.taxAmount.toStringAsFixed(2)}'),
+              if (inv.poNumber != null && inv.poNumber!.isNotEmpty)
+                _metricTile(context, 'PO Reference', inv.poNumber!),
+              if (inv.grnNumber != null && inv.grnNumber!.isNotEmpty)
+                _metricTile(context, 'GRN Reference', inv.grnNumber!),
+              if (inv.dueDate != null && inv.dueDate!.isNotEmpty)
+                _metricTile(context, 'Due Date', inv.dueDate!),
+              if (inv.approvedByName != null && inv.approvedByName!.isNotEmpty)
+                _metricTile(context, 'Approved By', inv.approvedByName!),
             ],
           ),
           const Spacer(),
@@ -327,8 +336,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   icon: isAdmin ? Icons.payments_outlined : Icons.lock_outline,
                   variant: NeonButtonVariant.primary,
                   onPressed: isAdmin
-                      ? () => _showPayModal(
-                          context, cubit, inv, operatorId, balance)
+                      ? () => _showPayModal(context, cubit, inv, balance)
                       : null,
                 ),
               if (inv.status != 'PAID' && inv.status != 'VOID')
@@ -381,7 +389,6 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
     BuildContext context,
     ProcurementCubit cubit,
     InvoiceDto inv,
-    String operatorId,
     double balance,
   ) async {
     final amtCtrl = TextEditingController(text: balance.toStringAsFixed(2));
@@ -399,7 +406,6 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
           if (amt <= 0) return;
           await cubit.paySupplierInvoice(
             inv.id,
-            operatorId: operatorId,
             amount: amt,
           );
           if (ctx.mounted) Navigator.of(ctx).pop();

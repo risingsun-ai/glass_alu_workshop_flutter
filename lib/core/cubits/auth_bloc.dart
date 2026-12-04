@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
@@ -219,8 +220,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           ..headers['Authorization'] = 'Bearer $bearer';
         final streamed = await req.send();
         final loc = streamed.headers['location'];
-        final code =
+        var code =
             loc == null ? null : Uri.tryParse(loc)?.queryParameters['code'];
+        if ((code == null || code.isEmpty) &&
+            streamed.statusCode >= 200 &&
+            streamed.statusCode < 300) {
+          final raw = await streamed.stream.bytesToString();
+          if (raw.trim().isNotEmpty) {
+            final decoded = jsonDecode(raw);
+            if (decoded is Map<String, dynamic>) {
+              code = OobAuthorizeResponseDto.fromJson(decoded).code;
+            }
+          }
+        }
         if (code != null && code.isNotEmpty) {
           final tokenResp =
               await _client.authSession.exchangePkceCode(code: code);
@@ -229,6 +241,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
               user: tokenResp.user,
               primaryRole: tokenResp.primaryRole,
               permissions: tokenResp.permissions,
+            ),
+          );
+          return;
+        }
+        if (streamed.statusCode >= 400) {
+          final body = await streamed.stream.bytesToString();
+          emit(
+            AuthUnauthenticated(
+              errorMessage: body.isNotEmpty
+                  ? 'SSO authorization failed (HTTP ${streamed.statusCode}): $body'
+                  : 'SSO authorization failed (HTTP ${streamed.statusCode}).',
             ),
           );
           return;

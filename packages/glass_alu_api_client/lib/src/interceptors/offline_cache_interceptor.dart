@@ -38,7 +38,10 @@ class OfflineCacheInterceptor extends Interceptor {
   CachePolicy _resolvePolicy(RequestOptions options) {
     final override = options.extra['cachePolicy'];
     if (override is CachePolicy) return override;
-    if (options.path.startsWith('/oauth/') || options.path.startsWith('/auth/')) {
+    if (options.path.startsWith('/api/oauth/') ||
+        options.path.startsWith('/api/auth/') ||
+        options.path.startsWith('/oauth/') ||
+        options.path.startsWith('/auth/')) {
       return CachePolicy.networkOnly;
     }
     return _config.defaultCachePolicy;
@@ -58,7 +61,9 @@ class OfflineCacheInterceptor extends Interceptor {
   bool _shouldSkipOfflineQueue(RequestOptions options, String method) {
     if (options.extra['skipOfflineQueue'] == true) return true;
     final path = options.path;
-    if (path.startsWith('/oauth/') ||
+    if (path.startsWith('/api/oauth/') ||
+        path.startsWith('/api/auth/') ||
+        path.startsWith('/oauth/') ||
         path.startsWith('/auth/') ||
         path.endsWith('/optimize')) {
       return true;
