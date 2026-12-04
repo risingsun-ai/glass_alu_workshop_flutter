@@ -76,7 +76,7 @@ class _GlassAluWorkshopAppState extends State<GlassAluWorkshopApp> {
         child: BlocBuilder<LocaleCubit, Locale>(
           builder: (context, locale) {
             return MaterialApp.router(
-              title: 'Glass & Aluminum Workshop CAD/MES',
+              onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
               debugShowCheckedModeBanner: false,
               theme: AppTheme.dark(),
               locale: locale,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/admin_users/view/admin_users_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/auth/view/login_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/cutting_jobs/view/create_cutting_job_page.dart';
@@ -91,16 +92,21 @@ GoRouter createAppRouter({
     routes: [
       GoRoute(
         path: '/auth-loading',
-        builder: (_, __) => const Scaffold(
-          body: WorkbenchLoadingView(
-            title: 'VERIFYING AUTHORIZATION',
-            subtitle: 'REFRESHING SESSION TOKEN',
-            stages: [
-              'CHECKING TOKEN STORAGE',
-              'VALIDATING SESSION',
-              'LOADING WORKSPACE',
-            ],
-          ),
+        builder: (_, __) => Builder(
+          builder: (context) {
+            final l10n = AppLocalizations.of(context);
+            return Scaffold(
+              body: WorkbenchLoadingView(
+                title: l10n.authVerifyingTitle,
+                subtitle: l10n.authRefreshingSubtitle,
+                stages: [
+                  l10n.authStageCheckingToken,
+                  l10n.authStageValidatingSession,
+                  l10n.authStageLoadingWorkspace,
+                ],
+              ),
+            );
+          },
         ),
       ),
       GoRoute(

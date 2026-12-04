@@ -2114,7 +2114,6 @@ class _OrthogonalCutLinesPainter extends CustomPainter {
       final p1 = _toPx(cut.x1Mm, cut.y1Mm);
       final p2 = _toPx(cut.x2Mm, cut.y2Mm);
       final isLatest = i == count - 1;
-      const isAnimated = true;
       final baseStroke = _stageStrokeWidth(cut.stage);
 
       // Blinking outer neon glow on active / stage cuts
@@ -2122,10 +2121,8 @@ class _OrthogonalCutLinesPainter extends CustomPainter {
         p1,
         p2,
         Paint()
-          ..color = reddishCutColor.withValues(
-            alpha: isAnimated ? blinkAlpha * 0.72 : 0.32,
-          )
-          ..strokeWidth = isAnimated ? baseStroke * 2.4 : baseStroke * 1.5
+          ..color = reddishCutColor.withValues(alpha: blinkAlpha * 0.72)
+          ..strokeWidth = baseStroke * 2.4
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
       );
 
@@ -2133,10 +2130,8 @@ class _OrthogonalCutLinesPainter extends CustomPainter {
         p1,
         p2,
         Paint()
-          ..color = isAnimated
-              ? reddishCutColor.withValues(alpha: blinkAlpha)
-              : reddishCutColor
-          ..strokeWidth = isAnimated ? baseStroke * 1.25 : baseStroke
+          ..color = reddishCutColor.withValues(alpha: blinkAlpha)
+          ..strokeWidth = baseStroke * 1.25
           ..strokeCap = StrokeCap.butt,
       );
 

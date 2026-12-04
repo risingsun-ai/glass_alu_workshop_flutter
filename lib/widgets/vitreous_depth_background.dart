@@ -31,15 +31,15 @@ class VitreousDepthBackground extends StatelessWidget {
                         left: w * 0.16,
                         width: 460,
                         height: 220,
-                        child: const DecoratedBox(
+                        child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: RadialGradient(
                               colors: [
-                                Color(0x1F00F0FF),
-                                Color(0x0A00F0FF),
+                                AppPalette.a(AppPalette.primaryContainer, 0.12),
+                                AppPalette.a(AppPalette.primaryContainer, 0.04),
                                 Colors.transparent,
                               ],
-                              stops: [0.0, 0.45, 1.0],
+                              stops: const [0.0, 0.45, 1.0],
                             ),
                           ),
                         ),
@@ -50,15 +50,15 @@ class VitreousDepthBackground extends StatelessWidget {
                         right: w * 0.16,
                         width: 420,
                         height: 220,
-                        child: const DecoratedBox(
+                        child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: RadialGradient(
                               colors: [
-                                Color(0x26B600F8),
-                                Color(0x0DB600F8),
+                                AppPalette.a(AppPalette.secondaryContainer, 0.15),
+                                AppPalette.a(AppPalette.secondaryContainer, 0.05),
                                 Colors.transparent,
                               ],
-                              stops: [0.0, 0.45, 1.0],
+                              stops: const [0.0, 0.45, 1.0],
                             ),
                           ),
                         ),

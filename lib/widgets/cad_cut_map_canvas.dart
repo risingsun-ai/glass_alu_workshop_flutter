@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import '../models/optimization_models.dart';
 
 /// Interactive CAD Viewport with Google Maps-style focal zoom, pan, hit-testing,
@@ -310,7 +310,7 @@ class _CadCutMapCanvasState extends State<CadCutMapCanvas>
                     children: [
                       _MapControlButton(
                         icon: Icons.add,
-                        tooltip: 'Zoom In',
+                        tooltip: AppLocalizations.of(context).cadZoomInTooltip,
                         onPressed: () => _zoomAtFocalPoint(
                           1.45,
                           Offset(_viewportSize.width / 2, _viewportSize.height / 2),
@@ -320,7 +320,7 @@ class _CadCutMapCanvasState extends State<CadCutMapCanvas>
                       const SizedBox(height: 6),
                       _MapControlButton(
                         icon: Icons.remove,
-                        tooltip: 'Zoom Out',
+                        tooltip: AppLocalizations.of(context).cadZoomOutTooltip,
                         onPressed: () => _zoomAtFocalPoint(
                           1 / 1.45,
                           Offset(_viewportSize.width / 2, _viewportSize.height / 2),
@@ -330,7 +330,7 @@ class _CadCutMapCanvasState extends State<CadCutMapCanvas>
                       const SizedBox(height: 6),
                       _MapControlButton(
                         icon: Icons.crop_free,
-                        tooltip: 'Fit Sheet to Screen',
+                        tooltip: AppLocalizations.of(context).cadFitSheetTooltip,
                         onPressed: () => _fitSheetToViewport(_viewportSize, animate: true),
                       ),
                     ],

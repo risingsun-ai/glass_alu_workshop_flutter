@@ -67,12 +67,12 @@ class ObsidianGlassContainer extends StatelessWidget {
       decoration = glassTheme.glowingPrimaryCard.copyWith(borderRadius: effectiveRadius);
     } else if (glowColor != null) {
       decoration = BoxDecoration(
-        color: glowColor!.withOpacity(0.12),
+        color: AppPalette.a(glowColor!, 0.12),
         borderRadius: effectiveRadius,
         border: Border.all(color: glowColor!, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: glowColor!.withOpacity(0.25),
+            color: AppPalette.a(glowColor!, 0.25),
             blurRadius: 10.0,
             spreadRadius: 0.5,
           ),

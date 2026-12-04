@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_blur.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_shadows.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_spacing.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 
 /// Displays an Obsidian Neon modal matching Stitch screen `618899d281ff4d58a2e25f347c87f481`
@@ -15,7 +17,7 @@ Future<T?> showObsidianModal<T>({
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    barrierLabel: 'Dismiss modal',
+    barrierLabel: AppLocalizations.of(context).modalDismissLabel,
     barrierColor: AppPalette.a(AppPalette.obsidianBase, 0.72),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder: (ctx, _, __) => BackdropFilter(
@@ -42,10 +44,10 @@ class ObsidianModal extends StatelessWidget {
     required this.onPrimary,
     this.endpointTag,
     this.roleTag,
-    this.protocolLabel = 'SIGNED COMMITTED PROTOCOL // FAB-SPEC',
+    this.protocolLabel,
     this.primaryIcon = Icons.check,
     this.primaryColor = AppPalette.primaryContainer,
-    this.cancelLabel = 'Cancel',
+    this.cancelLabel,
     this.width = 640,
     this.isSubmitting = false,
   });
@@ -58,25 +60,30 @@ class ObsidianModal extends StatelessWidget {
   final VoidCallback? onPrimary;
   final String? endpointTag;
   final String? roleTag;
-  final String protocolLabel;
+  final String? protocolLabel;
   final IconData primaryIcon;
   final Color primaryColor;
-  final String cancelLabel;
+  final String? cancelLabel;
   final double width;
   final bool isSubmitting;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final type = context.type;
     final radii = context.radii;
+    final space = context.space;
+    final effectiveProtocol = protocolLabel ?? l10n.modalProtocolLabel;
+    final effectiveCancel = cancelLabel ?? l10n.actionCancel;
     final maxH = MediaQuery.of(context).size.height * 0.88;
-    final maxW = (MediaQuery.of(context).size.width - 32).clamp(300.0, width);
+    final maxW =
+        (MediaQuery.of(context).size.width - space.s8).clamp(300.0, width);
 
     return Container(
       width: maxW,
       constraints: BoxConstraints(maxHeight: maxH),
       decoration: BoxDecoration(
-        color: const Color(0xFF121218),
+        color: AppPalette.surfaceContainerLowest,
         borderRadius: radii.lgBorder,
         border: Border.all(color: AppPalette.a(AppPalette.outline, 0.28)),
         boxShadow: [
@@ -252,7 +259,7 @@ class ObsidianModal extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      protocolLabel,
+                      effectiveProtocol,
                       style: type.mono9.copyWith(color: AppPalette.outline),
                     ),
                   ],
@@ -270,7 +277,7 @@ class ObsidianModal extends StatelessWidget {
                         side: const BorderSide(color: AppPalette.glassStroke),
                         backgroundColor: AppPalette.surfaceContainer,
                       ),
-                      child: Text(cancelLabel, style: type.sans12Semi),
+                      child: Text(effectiveCancel, style: type.sans12Semi),
                     ),
                     const SizedBox(width: 10),
                     Container(

@@ -51,98 +51,98 @@ class ObsidianScaffold extends StatelessWidget {
         icon: Icons.dashboard_customize_outlined,
         label: l10n.navOwnerCommandCenter,
         minRole: WorkshopRole.viewer,
-        section: 'REPORTS & ANALYTICS',
+        section: l10n.navSectionReports,
       ),
       _NavDest(
         route: '/reports/sales',
         icon: Icons.analytics_outlined,
         label: l10n.navSalesDashboard,
         minRole: WorkshopRole.viewer,
-        section: 'REPORTS & ANALYTICS',
+        section: l10n.navSectionReports,
       ),
       _NavDest(
         route: '/reports/inventory',
         icon: Icons.assessment_outlined,
         label: l10n.navReportsInventory,
         minRole: WorkshopRole.supervisor,
-        section: 'REPORTS & ANALYTICS',
+        section: l10n.navSectionReports,
       ),
       _NavDest(
         route: '/sales/quotes',
         icon: Icons.request_quote_outlined,
         label: l10n.navSalesQuotes,
         minRole: WorkshopRole.viewer,
-        section: 'SALES & ESTIMATING',
+        section: l10n.navSectionSales,
       ),
       _NavDest(
         route: '/sales/orders',
         icon: Icons.receipt_long_outlined,
         label: l10n.navSalesOrders,
         minRole: WorkshopRole.viewer,
-        section: 'SALES & ESTIMATING',
+        section: l10n.navSectionSales,
       ),
       _NavDest(
         route: '/sales/customers',
         icon: Icons.groups_outlined,
         label: l10n.navSalesCustomers,
         minRole: WorkshopRole.viewer,
-        section: 'SALES & ESTIMATING',
+        section: l10n.navSectionSales,
       ),
       _NavDest(
         route: '/sales/invoices',
         icon: Icons.payments_outlined,
         label: l10n.navSalesInvoices,
         minRole: WorkshopRole.viewer,
-        section: 'SALES & ESTIMATING',
+        section: l10n.navSectionSales,
       ),
       _NavDest(
         route: '/sales/settings',
         icon: Icons.tune_outlined,
-        label: 'Sales Settings',
+        label: l10n.navSalesSettings,
         minRole: WorkshopRole.supervisor,
-        section: 'SALES & ESTIMATING',
+        section: l10n.navSectionSales,
       ),
       _NavDest(
         route: '/cutting/jobs',
         icon: Icons.content_cut,
         label: l10n.navCuttingJobs,
         minRole: WorkshopRole.viewer,
-        section: 'MANUFACTURING',
+        section: l10n.navSectionManufacturing,
       ),
       _NavDest(
         route: '/floor/scanner',
         icon: Icons.qr_code_scanner,
         label: l10n.navFloorScanner,
         minRole: WorkshopRole.operator,
-        section: 'MANUFACTURING',
+        section: l10n.navSectionManufacturing,
       ),
       _NavDest(
         route: '/inventory/stock',
         icon: Icons.inventory_2_outlined,
         label: l10n.navInventoryStock,
         minRole: WorkshopRole.viewer,
-        section: 'PROCUREMENT & STOCK',
+        section: l10n.navSectionProcurementStock,
       ),
       _NavDest(
         route: '/inventory/reorder',
         icon: Icons.rule_outlined,
         label: l10n.navInventoryReorder,
         minRole: WorkshopRole.viewer,
-        section: 'PROCUREMENT & STOCK',
+        section: l10n.navSectionProcurementStock,
       ),
       _NavDest(
         route: '/procurement',
         icon: Icons.local_shipping_outlined,
         label: l10n.navProcurement,
         minRole: WorkshopRole.supervisor,
-        section: 'PROCUREMENT & STOCK',
+        section: l10n.navSectionProcurementStock,
       ),
       _NavDest(
         route: '/admin/users',
         icon: Icons.admin_panel_settings_outlined,
         label: l10n.navAdminUsers,
         minRole: WorkshopRole.admin,
-        section: 'ADMIN & RBAC',
+        section: l10n.navSectionAdmin,
       ),
     ];
     if (auth == null) return all;
@@ -310,7 +310,7 @@ class ObsidianScaffold extends StatelessWidget {
                     ),
                     style: type.mono10.copyWith(color: AppPalette.onSurface),
                     hint: Text(
-                      'BRANCH: ${l10n.allBranchesLabel}',
+                      l10n.branchScopePrefix(l10n.allBranchesLabel),
                       style: type.mono10.copyWith(
                         color: AppPalette.primaryContainer,
                       ),
@@ -319,7 +319,7 @@ class ObsidianScaffold extends StatelessWidget {
                       if (!branchState.isLockedToUserBranch)
                         DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('BRANCH: ${l10n.allBranchesLabel}'),
+                          child: Text(l10n.branchScopePrefix(l10n.allBranchesLabel)),
                         ),
                       for (final b in branchState.branches)
                         DropdownMenuItem<String?>(
@@ -327,7 +327,7 @@ class ObsidianScaffold extends StatelessWidget {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 200),
                             child: Text(
-                              'BRANCH: ${b.name}',
+                              l10n.branchScopePrefix(b.name),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -546,7 +546,7 @@ class _SidebarContent extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (entry.key == 'ADMIN & RBAC')
+                        if (entry.key == AppLocalizations.of(context).navSectionAdmin)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -558,7 +558,7 @@ class _SidebarContent extends StatelessWidget {
                               borderRadius: radii.smBorder,
                             ),
                             child: Text(
-                              'RESTRICTED',
+                              AppLocalizations.of(context).navRestrictedBadge,
                               style: type.mono8Bold.copyWith(
                                 color: AppPalette.secondary,
                               ),
@@ -596,7 +596,7 @@ class _SidebarContent extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'CLUSTER STATUS',
+                      AppLocalizations.of(context).navClusterStatus,
                       style: type.mono8Bold.copyWith(color: AppPalette.outline),
                     ),
                     Text(
