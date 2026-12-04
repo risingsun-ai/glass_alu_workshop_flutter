@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
@@ -213,7 +214,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                 const SizedBox(height: 10),
                 ObsidianPageHeader(
                   breadcrumb: 'PROCUREMENT / TRUCK UNLOADING & GRN DOCK',
-                  title: 'GRN Receiving Dock',
+                  title: AppLocalizations.of(context).procGrnTitle,
                   rbacPills: const [
                     ObsidianRbacPill(
                       label: 'MOVING WAC + LEDGER ATOMIC',
@@ -222,12 +223,12 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   ],
                   tabs: [
                     ObsidianTabItem(
-                      label: 'Receive Delivery',
+                      label: AppLocalizations.of(context).procReceiveDelivery,
                       count: openPos.length,
                       icon: Icons.local_shipping_outlined,
                     ),
                     ObsidianTabItem(
-                      label: 'GRN History',
+                      label: AppLocalizations.of(context).procGrnHistory,
                       count: state.grns.length,
                       icon: Icons.history,
                     ),
@@ -281,8 +282,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                     isExpanded: true,
                     initialValue: _selectedPoId,
                     dropdownColor: AppPalette.surfaceContainer,
-                    decoration: const InputDecoration(
-                      labelText: 'Purchase Order',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).procPurchaseOrder,
                     ),
                     items: openPos
                         .map(
@@ -310,15 +311,17 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   width: 200,
                   child: TextFormField(
                     controller: _grnCtrl,
-                    decoration: const InputDecoration(labelText: 'GRN Number'),
+                    decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).procGrnNumber,
+          ),
                   ),
                 ),
                 SizedBox(
                   width: 220,
                   child: TextFormField(
                     controller: _deliveryRefCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Delivery Note / Waybill Ref',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).procDeliveryNoteRef,
                     ),
                   ),
                 ),
@@ -334,7 +337,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   width: 300,
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Auto-Generate Matched AP Invoice'),
+                    title: Text(AppLocalizations.of(context).procAutoGenerateAp),
                     value: _autoInvoice,
                     onChanged: (v) => setState(() => _autoInvoice = v),
                   ),
@@ -344,8 +347,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                     width: 200,
                     child: TextFormField(
                       controller: _invoiceCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Supplier Invoice #',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).procSupplierInvoiceHash,
                         isDense: true,
                       ),
                     ),
@@ -355,8 +358,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                     child: TextFormField(
                       controller: _taxCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Tax %',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).procTaxPct,
                         isDense: true,
                       ),
                     ),
@@ -452,8 +455,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
             child: TextFormField(
               controller: d.acceptedCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Accepted Qty',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).procAcceptedQty,
                 isDense: true,
               ),
             ),
@@ -463,8 +466,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
             child: TextFormField(
               controller: d.rejectedCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Rejected Qty',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).procRejectedQty,
                 isDense: true,
               ),
             ),
@@ -473,8 +476,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
             width: 130,
             child: TextFormField(
               controller: d.rackCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Rack Bay',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).invRackBay,
                 isDense: true,
               ),
             ),

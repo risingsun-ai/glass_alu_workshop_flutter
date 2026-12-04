@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
@@ -191,7 +192,7 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
               const SizedBox(height: 10),
               ObsidianPageHeader(
                 breadcrumb: 'PROCUREMENT / 1-STEP LOCAL MARKET PICKUP',
-                title: 'Cash & Carry Express Terminal',
+                title: AppLocalizations.of(context).procCashCarryTitle,
                 rbacPills: const [
                   ObsidianRbacPill(
                     label: 'POST /api/procurement/cash-and-carry',
@@ -199,12 +200,12 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                   ),
                 ],
                 tabs: [
-                  const ObsidianTabItem(
-                    label: 'New Cash & Carry',
+                  ObsidianTabItem(
+                    label: AppLocalizations.of(context).procNewCashCarry,
                     icon: Icons.bolt,
                   ),
                   ObsidianTabItem(
-                    label: 'Submitted Receipts',
+                    label: AppLocalizations.of(context).procSubmittedReceipts,
                     count: state.grns.where((g) => g.isCashAndCarry).length,
                     icon: Icons.receipt_long_outlined,
                   ),
@@ -213,7 +214,7 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                 onTabChanged: (v) => setState(() => _tab = v),
                 actions: [
                   NeonButton(
-                    label: 'New Tender / Reset',
+                    label: AppLocalizations.of(context).procNewTenderReset,
                     icon: Icons.refresh,
                     variant: NeonButtonVariant.ghost,
                     dense: true,
@@ -304,8 +305,8 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                       width: colW,
                       child: TextFormField(
                         controller: _tenderRefCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Cash Tender Ref',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procCashTenderRef,
                         ),
                       ),
                     ),
@@ -315,8 +316,8 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                         isExpanded: true,
                         initialValue: _branchId,
                         dropdownColor: AppPalette.surfaceContainer,
-                        decoration: const InputDecoration(
-                          labelText: 'Receiving Branch',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procReceivingBranch,
                         ),
                         items: state.branches
                             .map(
@@ -338,8 +339,8 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                         isExpanded: true,
                         initialValue: _supplierId,
                         dropdownColor: AppPalette.surfaceContainer,
-                        decoration: const InputDecoration(
-                          labelText: 'Cash Vendor / Market',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procCashVendorMarket,
                         ),
                         items: state.suppliers
                             .map(
@@ -368,16 +369,16 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                     children: [
                       TextFormField(
                         controller: _notesCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Counter Pickup Notes',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procCounterPickupNotes,
                         ),
                       ),
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _taxCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Tax %',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procTaxPct,
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -389,8 +390,8 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                     Expanded(
                       child: TextFormField(
                         controller: _notesCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Counter Pickup Notes',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procCounterPickupNotes,
                         ),
                       ),
                     ),
@@ -400,8 +401,8 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                       child: TextFormField(
                         controller: _taxCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Tax %',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).procTaxPct,
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -502,7 +503,7 @@ class _CashAndCarryViewState extends State<_CashAndCarryView> {
                   ),
                 ),
                 NeonButton(
-                  label: 'Add Item',
+                  label: AppLocalizations.of(context).procAddItem,
                   icon: Icons.add,
                   variant: NeonButtonVariant.ghost,
                   dense: true,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_grid.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
@@ -65,7 +66,7 @@ class _SuppliersDirectoryView extends StatelessWidget {
               const SizedBox(height: 10),
               ObsidianPageHeader(
                 breadcrumb: 'PROCUREMENT / VENDOR & CREDIT TERMS DIRECTORY',
-                title: 'Suppliers Directory',
+                title: AppLocalizations.of(context).procSuppliersDirectory,
                 rbacPills: const [
                   ObsidianRbacPill(
                     label: 'GET/POST/PUT/DELETE /api/suppliers',
@@ -74,7 +75,7 @@ class _SuppliersDirectoryView extends StatelessWidget {
                 ],
                 actions: [
                   NeonButton(
-                    label: 'Register Supplier',
+                    label: AppLocalizations.of(context).procRegisterSupplier,
                     icon: Icons.add_business_outlined,
                     variant: NeonButtonVariant.primary,
                     dense: true,
@@ -86,7 +87,7 @@ class _SuppliersDirectoryView extends StatelessWidget {
               VitreousKpiGrid(
                 items: [
                   VitreousKpiItem(
-                    label: 'Total Suppliers',
+                    label: AppLocalizations.of(context).procTotalSuppliers,
                     value: '${state.suppliers.length}',
                     icon: Icons.storefront_outlined,
                     accentColor: AppPalette.primaryContainer,
@@ -94,7 +95,7 @@ class _SuppliersDirectoryView extends StatelessWidget {
                     footerRight: 'VERIFIED',
                   ),
                   VitreousKpiItem(
-                    label: 'Cash & Carry Vendors',
+                    label: AppLocalizations.of(context).procCashCarryVendors,
                     value: '$cashVendors',
                     icon: Icons.flash_on_outlined,
                     accentColor: AppPalette.statusWarning,
@@ -105,18 +106,18 @@ class _SuppliersDirectoryView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ObsidianFilterBar(
-                searchHint: 'Search supplier code, name, contact...',
+                searchHint: AppLocalizations.of(context).procSearchSupplierHint,
                 onSearchChanged: cubit.setSearchQuery,
                 onRefresh: cubit.load,
                 filterChips: [
                   ChipBadge(
-                    label: 'All Vendors',
+                    label: AppLocalizations.of(context).procAllVendors,
                     tone: StatusTone.cyan,
                     selected: !state.cashVendorOnly,
                     onTap: () => cubit.toggleCashVendorOnly(false),
                   ),
                   ChipBadge(
-                    label: 'Cash & Carry Only',
+                    label: AppLocalizations.of(context).procCashCarryOnly,
                     tone: StatusTone.warning,
                     selected: state.cashVendorOnly,
                     onTap: () => cubit.toggleCashVendorOnly(true),
@@ -235,12 +236,12 @@ class _SuppliersDirectoryView extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Register Supplier',
-          subtitle: 'Add glass/aluminum mill or local cash-and-carry vendor',
+          title: AppLocalizations.of(ctx).procRegisterSupplier,
+          subtitle: AppLocalizations.of(ctx).procRegisterSupplierSubtitle,
           icon: Icons.storefront_outlined,
           endpointTag: 'POST /api/suppliers',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Save Supplier',
+          primaryLabel: AppLocalizations.of(ctx).procSaveSupplier,
           onPrimary: () async {
             final ok = await cubit.createSupplier(
               CreateSupplierReq(

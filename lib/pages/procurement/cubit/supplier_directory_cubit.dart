@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 class SupplierDirectoryState extends Equatable {
@@ -99,7 +100,7 @@ class SupplierDirectoryCubit extends Cubit<SupplierDirectoryState> {
       await _client.inventoryProcurement.createSupplier(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier ${req.name} registered.',
+          feedbackMessage: AppFeedback.supplierRegistered(req.name),
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -117,7 +118,7 @@ class SupplierDirectoryCubit extends Cubit<SupplierDirectoryState> {
       await _client.inventoryProcurement.updateSupplier(id, req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier updated.',
+          feedbackMessage: AppFeedback.supplierUpdated,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -135,7 +136,7 @@ class SupplierDirectoryCubit extends Cubit<SupplierDirectoryState> {
       await _client.inventoryProcurement.deleteSupplier(id);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier deactivated.',
+          feedbackMessage: AppFeedback.supplierDeactivated,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

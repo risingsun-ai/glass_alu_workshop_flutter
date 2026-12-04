@@ -137,7 +137,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   ],
                   actions: [
                     NeonButton(
-                      label: 'Log Manual Invoice',
+                      label: l10n.procLogManualInvoice,
                       icon: Icons.post_add,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -151,7 +151,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
             kpiStrip: VitreousKpiGrid(
               items: [
                 VitreousKpiItem(
-                  label: 'Total AP Billed',
+                  label: l10n.procTotalApBilled,
                   value: '\$${totalAp.toStringAsFixed(0)}',
                   icon: Icons.receipt_outlined,
                   accentColor: AppPalette.primaryContainer,
@@ -159,7 +159,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   footerRight: '3-WAY MATCH',
                 ),
                 VitreousKpiItem(
-                  label: 'Settled / Paid',
+                  label: l10n.procSettledPaid,
                   value: '\$${totalPaid.toStringAsFixed(0)}',
                   icon: Icons.check_circle_outline,
                   accentColor: AppPalette.statusAvailable,
@@ -167,7 +167,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   footerRight: 'VERIFIED',
                 ),
                 VitreousKpiItem(
-                  label: 'Outstanding Balance',
+                  label: l10n.procOutstandingBalance,
                   value: '\$${outstanding.toStringAsFixed(0)}',
                   icon: Icons.pending_actions,
                   accentColor: outstanding > 0
@@ -182,7 +182,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ObsidianFilterBar(
-                  searchHint: 'Search supplier invoice number...',
+                  searchHint: l10n.procSearchInvoiceHint,
                   onSearchChanged: (v) => setState(() => _search = v),
                   onRefresh: () => cubit.load(branchId: state.activeBranchId),
                   filterChips: [
@@ -333,7 +333,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 ),
               if (inv.status != 'PAID' && inv.status != 'VOID')
                 NeonButton(
-                  label: 'Void Invoice',
+                  label: AppLocalizations.of(context).salesVoidInvoice,
                   icon: Icons.delete_outline,
                   variant: NeonButtonVariant.danger,
                   onPressed: () async {
@@ -432,12 +432,12 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => ObsidianModal(
-          title: 'Log Supplier Invoice',
-          subtitle: 'Create manual AP bill (CREDIT_AP)',
+          title: AppLocalizations.of(ctx).procLogSupplierInvoice,
+          subtitle: AppLocalizations.of(ctx).procLogSupplierInvoiceSubtitle,
           icon: Icons.post_add,
           endpointTag: 'POST /api/invoices',
           roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Create Invoice',
+          primaryLabel: AppLocalizations.of(ctx).procCreateInvoice,
           onPrimary: () async {
             if (branchId == null || supplierId == null) return;
             final created = await cubit.createSupplierInvoice(

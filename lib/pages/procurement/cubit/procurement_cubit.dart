@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
+import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 class ProcurementState extends Equatable {
@@ -243,7 +244,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Purchase Order approved.',
+          feedbackMessage: AppFeedback.poApproved,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -260,7 +261,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       await _client.inventoryProcurement.cancelPurchaseOrder(poId);
       emit(
         state.copyWith(
-          feedbackMessage: 'Purchase Order cancelled.',
+          feedbackMessage: AppFeedback.poCancelled,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
@@ -317,7 +318,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           await _client.inventoryProcurement.createSupplierInvoice(req);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice ${req.invoiceNumber} logged.',
+          feedbackMessage: AppFeedback.supplierInvoiceLogged(req.invoiceNumber),
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -335,7 +336,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       await _client.inventoryProcurement.voidSupplierInvoice(invoiceId);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice voided.',
+          feedbackMessage: AppFeedback.supplierInvoiceVoided,
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );
@@ -351,7 +352,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       await _client.inventoryProcurement.approveSupplierInvoice(invoiceId);
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice approved for payment.',
+          feedbackMessage: AppFeedback.supplierInvoiceApproved,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );
@@ -374,7 +375,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
       );
       emit(
         state.copyWith(
-          feedbackMessage: 'Supplier invoice payment settled.',
+          feedbackMessage: AppFeedback.supplierInvoiceSettled,
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );

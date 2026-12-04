@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
@@ -20,33 +21,33 @@ class ProcurementSubnavBar extends StatelessWidget {
 
   final String currentRoute;
 
-  static const _items = [
-    _ProcNavItem(
-      route: '/procurement',
-      label: 'Purchase Orders',
-      icon: Icons.description_outlined,
-    ),
-    _ProcNavItem(
-      route: '/procurement/grn/receive',
-      label: 'GRN Receiving Dock',
-      icon: Icons.local_shipping_outlined,
-    ),
-    _ProcNavItem(
-      route: '/procurement/cash-and-carry',
-      label: 'Cash & Carry Express',
-      icon: Icons.bolt,
-    ),
-    _ProcNavItem(
-      route: '/procurement/suppliers',
-      label: 'Suppliers',
-      icon: Icons.storefront_outlined,
-    ),
-    _ProcNavItem(
-      route: '/procurement/invoices',
-      label: 'AP Invoices',
-      icon: Icons.account_balance_wallet_outlined,
-    ),
-  ];
+  List<_ProcNavItem> _items(AppLocalizations l10n) => [
+        _ProcNavItem(
+          route: '/procurement',
+          label: l10n.procTabPurchaseOrders,
+          icon: Icons.description_outlined,
+        ),
+        _ProcNavItem(
+          route: '/procurement/grn/receive',
+          label: l10n.procTabGrnDock,
+          icon: Icons.local_shipping_outlined,
+        ),
+        _ProcNavItem(
+          route: '/procurement/cash-and-carry',
+          label: l10n.procTabCashCarry,
+          icon: Icons.bolt,
+        ),
+        _ProcNavItem(
+          route: '/procurement/suppliers',
+          label: l10n.procTabSuppliers,
+          icon: Icons.storefront_outlined,
+        ),
+        _ProcNavItem(
+          route: '/procurement/invoices',
+          label: l10n.procTabApInvoices,
+          icon: Icons.account_balance_wallet_outlined,
+        ),
+      ];
 
   bool _isActive(String itemRoute) {
     if (itemRoute == '/procurement') {
@@ -58,6 +59,7 @@ class ProcurementSubnavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final type = context.type;
 
     return Container(
@@ -70,7 +72,7 @@ class ProcurementSubnavBar extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: _items.map((item) {
+          children: _items(l10n).map((item) {
             final active = _isActive(item.route);
             return Padding(
               padding: const EdgeInsets.only(right: 6),

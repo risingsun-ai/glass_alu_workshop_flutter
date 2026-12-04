@@ -169,7 +169,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                   ],
                   actions: [
                     NeonButton(
-                      label: 'Cash & Carry',
+                      label: l10n.procCashAndCarry,
                       icon: Icons.flash_on_outlined,
                       variant: NeonButtonVariant.ghost,
                       dense: true,
@@ -177,7 +177,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                           context.go('/procurement/cash-and-carry'),
                     ),
                     NeonButton(
-                      label: 'New Purchase Order',
+                      label: l10n.procNewPoTitle,
                       icon: Icons.add,
                       variant: NeonButtonVariant.primary,
                       dense: true,
@@ -190,7 +190,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
             kpiStrip: VitreousKpiGrid(
               items: [
                 VitreousKpiItem(
-                  label: 'Open POs',
+                  label: l10n.procOpenPos,
                   value: '$openCount',
                   icon: Icons.inventory_2_outlined,
                   accentColor: AppPalette.primary,
@@ -199,7 +199,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                   footerRightColor: AppPalette.primaryContainer,
                 ),
                 VitreousKpiItem(
-                  label: 'GRN Receipts',
+                  label: l10n.procGrnReceipts,
                   value: '${state.grns.length}',
                   icon: Icons.local_shipping_outlined,
                   accentColor: AppPalette.statusWarning,
@@ -207,7 +207,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                   footerRight: 'BAY SYNCED',
                 ),
                 VitreousKpiItem(
-                  label: 'Total PO Volume',
+                  label: l10n.procTotalPoVolume,
                   value: '\$${totalValue.toStringAsFixed(0)}',
                   icon: Icons.fact_check_outlined,
                   accentColor: AppPalette.secondary,
@@ -215,7 +215,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                   footerRight: '3-WAY MATCH',
                 ),
                 VitreousKpiItem(
-                  label: 'Open AP Balance',
+                  label: l10n.procOpenApBalance,
                   value: '\$${pendingAp.toStringAsFixed(0)}',
                   icon: Icons.verified_outlined,
                   accentColor: pendingAp > 0
@@ -230,7 +230,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ObsidianFilterBar(
-                  searchHint: 'Search PO number or supplier...',
+                  searchHint: l10n.procSearchPoHint,
                   onSearchChanged: (v) => setState(() => _search = v),
                   onRefresh: () => cubit.load(branchId: state.activeBranchId),
                   filterChips: [
@@ -466,14 +466,14 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
             children: [
               if (canApprove)
                 NeonButton(
-                  label: 'Approve PO',
+                  label: AppLocalizations.of(context).procApprovePo,
                   icon: Icons.verified_outlined,
                   variant: NeonButtonVariant.primary,
                   onPressed: () => cubit.approvePo(po.id),
                 ),
               if (canReceive)
                 NeonButton(
-                  label: 'Receive at GRN Dock',
+                  label: AppLocalizations.of(context).procReceiveAtGrn,
                   icon: Icons.local_shipping_outlined,
                   variant: NeonButtonVariant.primary,
                   onPressed: () =>
@@ -481,7 +481,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                 ),
               if (canCancel)
                 NeonButton(
-                  label: 'Cancel PO',
+                  label: AppLocalizations.of(context).procCancelPo,
                   icon: Icons.cancel_outlined,
                   variant: NeonButtonVariant.danger,
                   onPressed: () async {

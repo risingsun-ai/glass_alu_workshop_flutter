@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
+import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
 import 'package:glass_alu_workshop_flutter/core/api_error_mapper.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
@@ -240,8 +241,8 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                 width: 220,
                                 child: TextFormField(
                                   controller: _poCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'PO Number',
+                                  decoration: InputDecoration(
+                                    labelText: AppLocalizations.of(context).procPoNumber,
                                   ),
                                 ),
                               ),
@@ -251,8 +252,8 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                   isExpanded: true,
                                   initialValue: _branchId,
                                   dropdownColor: AppPalette.surfaceContainer,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Destination Branch',
+                                  decoration: InputDecoration(
+                                    labelText: AppLocalizations.of(context).invDestinationBranch,
                                   ),
                                   items: _branches
                                       .map(
@@ -275,8 +276,8 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                   isExpanded: true,
                                   initialValue: _supplierId,
                                   dropdownColor: AppPalette.surfaceContainer,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Supplier',
+                                  decoration: InputDecoration(
+                                    labelText: AppLocalizations.of(context).procSupplier,
                                   ),
                                   items: _suppliers
                                       .map(
@@ -301,8 +302,8 @@ class _PoCreatePageState extends State<PoCreatePage> {
                               Expanded(
                                 child: TextFormField(
                                   controller: _notesCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Delivery / Dock Notes',
+                                  decoration: InputDecoration(
+                                    labelText: AppLocalizations.of(context).procDeliveryDockNotes,
                                   ),
                                 ),
                               ),
@@ -311,7 +312,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                 width: 240,
                                 child: SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  title: const Text('Auto-Approve PO'),
+                                  title: Text(AppLocalizations.of(context).procAutoApprovePo),
                                   value: _autoApprove,
                                   onChanged: (v) =>
                                       setState(() => _autoApprove = v),
@@ -331,7 +332,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
                                 ),
                               ),
                               NeonButton(
-                                label: 'Add Line',
+                                label: AppLocalizations.of(context).procAddLine,
                                 icon: Icons.add,
                                 variant: NeonButtonVariant.ghost,
                                 dense: true,
