@@ -166,6 +166,23 @@ class PaginatedResourceCubit<T> extends Cubit<PaginatedState<T>> {
     load(page: 1);
   }
 
+  void setSort(String? sortBy, String? sortOrder) {
+    emit(
+      state.copyWith(
+        query: PageFilterQuery(
+          page: 1,
+          limit: state.query.limit,
+          sortBy: sortBy,
+          sortOrder: sortOrder,
+          startDate: state.query.startDate,
+          endDate: state.query.endDate,
+          search: state.query.search,
+        ),
+      ),
+    );
+    load(page: 1);
+  }
+
   void clearError() => emit(state.copyWith(clearError: true));
 
   @override

@@ -13,7 +13,6 @@ import 'package:glass_alu_workshop_flutter/pages/inventory/view/material_catalog
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/reorder_governance_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/inventory/view/stock_inventory_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/view/optimization_page.dart';
-import 'package:glass_alu_workshop_flutter/pages/procurement/view/cash_and_carry_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/grn_receive_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/po_create_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/procurement_hub_page.dart';
@@ -228,7 +227,7 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/procurement/cash-and-carry',
-            builder: (_, __) => CashAndCarryPage(client: client),
+            redirect: (_, __) => '/procurement',
           ),
           GoRoute(
             path: '/procurement/suppliers',

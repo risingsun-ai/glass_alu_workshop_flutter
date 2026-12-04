@@ -103,7 +103,7 @@ void main() {
 
       expect(find.text('Purchase Orders'), findsOneWidget);
       expect(find.text('GRN Receiving Dock'), findsOneWidget);
-      expect(find.text('Cash & Carry Express'), findsOneWidget);
+      expect(find.text('Cash & Carry Express'), findsNothing);
       expect(find.text('Suppliers'), findsOneWidget);
       expect(find.text('AP Invoices'), findsOneWidget);
     });

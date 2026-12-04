@@ -33,11 +33,6 @@ class ProcurementSubnavBar extends StatelessWidget {
           icon: Icons.local_shipping_outlined,
         ),
         _ProcNavItem(
-          route: '/procurement/cash-and-carry',
-          label: l10n.procTabCashCarry,
-          icon: Icons.bolt,
-        ),
-        _ProcNavItem(
           route: '/procurement/suppliers',
           label: l10n.procTabSuppliers,
           icon: Icons.storefront_outlined,

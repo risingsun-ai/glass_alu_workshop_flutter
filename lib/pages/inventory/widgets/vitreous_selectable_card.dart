@@ -85,19 +85,22 @@ class VitreousSelectableCard extends StatelessWidget {
                         ),
                         if (branchPill != null) ...[
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppPalette.surfaceContainerLowest,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              branchPill!,
-                              style: type.mono10Bold.copyWith(
-                                color: AppPalette.primaryFixed,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.surfaceContainerLowest,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                branchPill!,
+                                overflow: TextOverflow.ellipsis,
+                                style: type.mono10Bold.copyWith(
+                                  color: AppPalette.primaryFixed,
+                                ),
                               ),
                             ),
                           ),
@@ -138,16 +141,24 @@ class VitreousSelectableCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        progressLeft ?? '',
-                        style: type.mono10.copyWith(
-                          color: AppPalette.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          progressLeft ?? '',
+                          overflow: TextOverflow.ellipsis,
+                          style: type.mono10.copyWith(
+                            color: AppPalette.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                      Text(
-                        progressRight ?? '',
-                        style: type.mono10Bold.copyWith(
-                          color: accentColor,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          progressRight ?? '',
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: type.mono10Bold.copyWith(
+                            color: accentColor,
+                          ),
                         ),
                       ),
                     ],
