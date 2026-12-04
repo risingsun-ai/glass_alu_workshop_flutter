@@ -1027,6 +1027,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Remake Job in Optimizer'**
   String get openRemakeJob;
+
+  /// Sidebar nav item for Owner Command Center
+  ///
+  /// In en, this message translates to:
+  /// **'Command Center'**
+  String get navOwnerCommandCenter;
+
+  /// Breadcrumb for Owner Command Center
+  ///
+  /// In en, this message translates to:
+  /// **'REPORTS & ANALYTICS / OWNER COMMAND CENTER'**
+  String get ownerCommandCenterBreadcrumb;
+
+  /// Page title for Owner Command Center
+  ///
+  /// In en, this message translates to:
+  /// **'Owner Command Center & Operations'**
+  String get ownerCommandCenterTitle;
+
+  /// Tab 1 label
+  ///
+  /// In en, this message translates to:
+  /// **'Executive Pulse'**
+  String get ownerTabExecutivePulse;
+
+  /// Tab 2 label
+  ///
+  /// In en, this message translates to:
+  /// **'Yield & Scrap'**
+  String get ownerTabYieldScrap;
+
+  /// Tab 3 label
+  ///
+  /// In en, this message translates to:
+  /// **'Quality & SLA'**
+  String get ownerTabQualitySla;
+
+  /// Tab 4 label
+  ///
+  /// In en, this message translates to:
+  /// **'Cash & Vendors'**
+  String get ownerTabCashVendors;
+
+  /// Tab 5 label
+  ///
+  /// In en, this message translates to:
+  /// **'Audit Trail'**
+  String get ownerTabAuditTrail;
+
+  /// Daily period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get ownerPeriodDaily;
+
+  /// Weekly period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get ownerPeriodWeekly;
+
+  /// Monthly period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get ownerPeriodMonthly;
+
+  /// Quarterly period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter'**
+  String get ownerPeriodQuarterly;
+
+  /// Yearly period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get ownerPeriodYearly;
+
+  /// Custom date range period filter
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get ownerPeriodCustom;
+
+  /// Button to pick YYYY-MM-DD date range
+  ///
+  /// In en, this message translates to:
+  /// **'Date Range'**
+  String get ownerPickDateRange;
+
+  /// Refresh button label
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get ownerRefresh;
+
+  /// Offline cache status pill
+  ///
+  /// In en, this message translates to:
+  /// **'OFFLINE CACHE'**
+  String get ownerOfflineCachePill;
+
+  /// KPI label for net revenue
+  ///
+  /// In en, this message translates to:
+  /// **'Net Revenue (Ex-Tax)'**
+  String get ownerKpiNetRevenue;
+
+  /// KPI label for gross profit
+  ///
+  /// In en, this message translates to:
+  /// **'True Gross Profit'**
+  String get ownerKpiGrossProfit;
+
+  /// KPI label for net cash flow
+  ///
+  /// In en, this message translates to:
+  /// **'Net Operating Cash Flow'**
+  String get ownerKpiNetCashFlow;
+
+  /// KPI label for sheet yield
+  ///
+  /// In en, this message translates to:
+  /// **'2D Guillotine Sheet Yield'**
+  String get ownerKpiSheetYield;
+
+  /// KPI label for breakage rate
+  ///
+  /// In en, this message translates to:
+  /// **'Shop-Floor Breakage Rate'**
+  String get ownerKpiBreakageRate;
+
+  /// KPI label for OTD
+  ///
+  /// In en, this message translates to:
+  /// **'On-Time Delivery (OTD)'**
+  String get ownerKpiOnTimeDelivery;
+
+  /// KPI label for warehouse valuation
+  ///
+  /// In en, this message translates to:
+  /// **'Live Warehouse Valuation'**
+  String get ownerKpiWarehouseValuation;
+
+  /// KPI label for open AR vs AP
+  ///
+  /// In en, this message translates to:
+  /// **'Open AR vs. AP'**
+  String get ownerKpiOpenArAp;
+
+  /// Yield section header
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet Nesting Yield vs. Irrecoverable Scrap'**
+  String get ownerYieldSectionTitle;
+
+  /// Empty yield message
+  ///
+  /// In en, this message translates to:
+  /// **'No released cutting jobs in selected window.'**
+  String get ownerYieldNoJobs;
+
+  /// Aging remnants table title
+  ///
+  /// In en, this message translates to:
+  /// **'Aging Offcut & Remnant Rack Inventory'**
+  String get ownerAgingRemnantsTitle;
+
+  /// Empty aging remnants message
+  ///
+  /// In en, this message translates to:
+  /// **'No aging remnants exceeding threshold.'**
+  String get ownerAgingRemnantsEmpty;
+
+  /// Min age 0 days filter
+  ///
+  /// In en, this message translates to:
+  /// **'All Ages (0+ d)'**
+  String get ownerAgeAll;
+
+  /// Min age 15 days filter
+  ///
+  /// In en, this message translates to:
+  /// **'15+ Days'**
+  String get ownerAge15;
+
+  /// Min age 30 days filter
+  ///
+  /// In en, this message translates to:
+  /// **'30+ Days'**
+  String get ownerAge30;
+
+  /// Min age 60 days filter
+  ///
+  /// In en, this message translates to:
+  /// **'60+ Days'**
+  String get ownerAge60;
+
+  /// SLA cycle times section title
+  ///
+  /// In en, this message translates to:
+  /// **'Stage-by-Stage Production Cycle Times & WIP Load'**
+  String get ownerSlaCycleTitle;
+
+  /// SLA stage 1
+  ///
+  /// In en, this message translates to:
+  /// **'Quote → Order'**
+  String get ownerStageQuoteToOrder;
+
+  /// SLA stage 2
+  ///
+  /// In en, this message translates to:
+  /// **'Queue → Floor Release'**
+  String get ownerStageQueueToRelease;
+
+  /// SLA stage 3
+  ///
+  /// In en, this message translates to:
+  /// **'CNC Cut → Complete'**
+  String get ownerStageCutToComplete;
+
+  /// SLA stage 4
+  ///
+  /// In en, this message translates to:
+  /// **'Order → Delivery'**
+  String get ownerStageOrderToDelivery;
+
+  /// SLA WIP pieces
+  ///
+  /// In en, this message translates to:
+  /// **'WIP Pending Pieces'**
+  String get ownerStageWipPieces;
+
+  /// Breakage by operator section title
+  ///
+  /// In en, this message translates to:
+  /// **'Breakage by Operator'**
+  String get ownerBreakageByOpTitle;
+
+  /// Empty breakage message
+  ///
+  /// In en, this message translates to:
+  /// **'No scanned floor pieces recorded in this window.'**
+  String get ownerBreakageEmpty;
+
+  /// At-risk orders table title
+  ///
+  /// In en, this message translates to:
+  /// **'Open & At-Risk Delivery Orders'**
+  String get ownerAtRiskOrdersTitle;
+
+  /// Empty at-risk orders message
+  ///
+  /// In en, this message translates to:
+  /// **'All open sales orders are on schedule.'**
+  String get ownerAtRiskOrdersEmpty;
+
+  /// Cashflow and AP aging section title
+  ///
+  /// In en, this message translates to:
+  /// **'Operating Cash Flow & Supplier AP Aging'**
+  String get ownerCashflowTitle;
+
+  /// Empty AP aging message
+  ///
+  /// In en, this message translates to:
+  /// **'Zero overdue or open supplier AP balances.'**
+  String get ownerCashflowEmptyAp;
+
+  /// RBAC notice for cashflow
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow & Supplier AP Aging requires SUPERVISOR or ADMIN role.'**
+  String get ownerCashflowRbacNotice;
+
+  /// Supplier scorecard table title
+  ///
+  /// In en, this message translates to:
+  /// **'Procurement & Supplier Performance Scorecard'**
+  String get ownerSupplierScorecardTitle;
+
+  /// Empty supplier scorecard message
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier activity recorded.'**
+  String get ownerSupplierScorecardEmpty;
+
+  /// Audit ledger table title
+  ///
+  /// In en, this message translates to:
+  /// **'Immutable Stock & Floor Audit Ledger'**
+  String get ownerAuditLedgerTitle;
+
+  /// Empty audit ledger message
+  ///
+  /// In en, this message translates to:
+  /// **'No audit ledger entries match the active filters.'**
+  String get ownerAuditLedgerEmpty;
+
+  /// RBAC notice for audit ledger
+  ///
+  /// In en, this message translates to:
+  /// **'Audit Ledger requires SUPERVISOR or ADMIN privileges.'**
+  String get ownerAuditRbacNotice;
+
+  /// Audit event type filter: all
+  ///
+  /// In en, this message translates to:
+  /// **'All Events'**
+  String get ownerAuditAllEvents;
+
+  /// Loading view title
+  ///
+  /// In en, this message translates to:
+  /// **'SYNCHRONIZING OWNER COMMAND CENTER'**
+  String get ownerLoadingTitle;
 }
 
 class _AppLocalizationsDelegate

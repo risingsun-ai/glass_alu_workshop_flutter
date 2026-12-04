@@ -75,40 +75,61 @@ class ObsidianDataTable<T> extends StatelessWidget {
                 )
               : Container(
                   decoration: BoxDecoration(
-                    color: AppPalette.glassFill,
-                    borderRadius: BorderRadius.circular(4),
+                    color: AppPalette.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppPalette.glassStroke),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: SingleChildScrollView(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        headingRowColor: WidgetStateProperty.all(
-                          AppPalette.surfaceContainerLowest,
-                        ),
-                        dataRowColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.hovered)) {
-                            return AppPalette.a(
-                                AppPalette.surfaceContainerHigh, 0.55);
-                          }
-                          return Colors.transparent;
-                        }),
-                        dividerThickness: 1,
-                        headingTextStyle: type.mono10Bold
-                            .copyWith(color: AppPalette.outline),
-                        dataTextStyle:
-                            type.mono11.copyWith(color: AppPalette.onSurface),
-                        columns: columns,
-                        rows: [
-                          for (final item in items)
-                            DataRow(
-                              onSelectChanged: onRowTap == null
-                                  ? null
-                                  : (_) => onRowTap!(item),
-                              cells: rowBuilder(item),
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minWidth: box.maxWidth),
+                          child: DataTable(
+                            headingRowColor: WidgetStateProperty.all(
+                              AppPalette.surfaceContainerLowest,
                             ),
-                        ],
+                            dataRowColor:
+                                WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.hovered)) {
+                                return AppPalette.a(
+                                  AppPalette.primaryContainer,
+                                  0.05,
+                                );
+                              }
+                              return Colors.transparent;
+                            }),
+                            dataRowMinHeight: 68,
+                            dataRowMaxHeight: 80,
+                            horizontalMargin: 16,
+                            columnSpacing: 24,
+                            dividerThickness: 0.8,
+                            headingTextStyle: type.mono10Bold.copyWith(
+                              color: AppPalette.onSurfaceVariant,
+                              letterSpacing: 0.8,
+                            ),
+                            dataTextStyle: type.mono11
+                                .copyWith(color: AppPalette.onSurface),
+                            columns: columns,
+                            rows: [
+                              for (final item in items)
+                                DataRow(
+                                  onSelectChanged: onRowTap == null
+                                      ? null
+                                      : (_) => onRowTap!(item),
+                                  cells: rowBuilder(item),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

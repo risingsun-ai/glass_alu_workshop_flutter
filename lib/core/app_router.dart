@@ -19,6 +19,7 @@ import 'package:glass_alu_workshop_flutter/pages/procurement/view/procurement_hu
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/supplier_invoices_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/view/suppliers_directory_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/inventory_audit_page.dart';
+import 'package:glass_alu_workshop_flutter/pages/reports/view/owner_command_center_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/reports/view/sales_analytics_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/crm_customers_page.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/view/customer_invoices_page.dart';
@@ -238,6 +239,10 @@ GoRouter createAppRouter({
           GoRoute(
             path: '/reports/inventory',
             builder: (_, __) => InventoryAuditPage(client: client),
+          ),
+          GoRoute(
+            path: '/reports/owner',
+            builder: (_, __) => OwnerCommandCenterPage(client: client),
           ),
         ],
       ),

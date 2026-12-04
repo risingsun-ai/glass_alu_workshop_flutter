@@ -47,6 +47,13 @@ class ObsidianScaffold extends StatelessWidget {
   ) {
     final all = [
       _NavDest(
+        route: '/reports/owner',
+        icon: Icons.dashboard_customize_outlined,
+        label: l10n.navOwnerCommandCenter,
+        minRole: WorkshopRole.viewer,
+        section: 'REPORTS & ANALYTICS',
+      ),
+      _NavDest(
         route: '/reports/sales',
         icon: Icons.analytics_outlined,
         label: l10n.navSalesDashboard,

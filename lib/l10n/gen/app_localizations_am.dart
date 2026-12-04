@@ -480,4 +480,166 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get openRemakeJob => 'የዳግም ስራውን በOptimizer ክፈት';
+
+  @override
+  String get navOwnerCommandCenter => 'የባለቤት መቆጣጠሪያ';
+
+  @override
+  String get ownerCommandCenterBreadcrumb =>
+      'ሪፖርቶች እና ትንተና / የባለቤት መቆጣጠሪያ ማዕከል';
+
+  @override
+  String get ownerCommandCenterTitle => 'የባለቤት መቆጣጠሪያ ማዕከል እና ስራዎች';
+
+  @override
+  String get ownerTabExecutivePulse => 'አጠቃላይ እይታ';
+
+  @override
+  String get ownerTabYieldScrap => 'ምርታማነት እና ብክነት';
+
+  @override
+  String get ownerTabQualitySla => 'ጥራት እና SLA';
+
+  @override
+  String get ownerTabCashVendors => 'ገንዘብ እና አቅራቢዎች';
+
+  @override
+  String get ownerTabAuditTrail => 'የኦዲት መዝገብ';
+
+  @override
+  String get ownerPeriodDaily => 'ዕለታዊ';
+
+  @override
+  String get ownerPeriodWeekly => 'ሳምንታዊ';
+
+  @override
+  String get ownerPeriodMonthly => 'ወርሃዊ';
+
+  @override
+  String get ownerPeriodQuarterly => 'ሩብ ዓመት';
+
+  @override
+  String get ownerPeriodYearly => 'ዓመታዊ';
+
+  @override
+  String get ownerPeriodCustom => 'ብጁ';
+
+  @override
+  String get ownerPickDateRange => 'የቀን ክልል';
+
+  @override
+  String get ownerRefresh => 'አድስ';
+
+  @override
+  String get ownerOfflineCachePill => 'ከመስመር ውጭ ካሽ';
+
+  @override
+  String get ownerKpiNetRevenue => 'የተጣራ ገቢ (ከታክስ በፊት)';
+
+  @override
+  String get ownerKpiGrossProfit => 'ትክክለኛ አጠቃላይ ትርፍ';
+
+  @override
+  String get ownerKpiNetCashFlow => 'የተጣራ የስራ ገንዘብ ፍሰት';
+
+  @override
+  String get ownerKpiSheetYield => '2D የሉህ መቁረጫ ምርታማነት';
+
+  @override
+  String get ownerKpiBreakageRate => 'የወለል ስብራት መጠን';
+
+  @override
+  String get ownerKpiOnTimeDelivery => 'በሰዓቱ አቅርቦት (OTD)';
+
+  @override
+  String get ownerKpiWarehouseValuation => 'የመጋዘን ቀጥታ ግምት';
+
+  @override
+  String get ownerKpiOpenArAp => 'ክፍት AR ከ AP ጋር';
+
+  @override
+  String get ownerYieldSectionTitle => 'የሉህ አጠቃቀም ከማይመለስ ብክነት ጋር';
+
+  @override
+  String get ownerYieldNoJobs => 'በተመረጠው ጊዜ ውስጥ የተለቀቁ የመቁረጫ ስራዎች የሉም።';
+
+  @override
+  String get ownerAgingRemnantsTitle => 'የቆዩ ትራፊዎች እና ቁርጥራጮች ክምችት';
+
+  @override
+  String get ownerAgingRemnantsEmpty => 'ከገደቡ በላይ የቆየ ትራፊ የለም።';
+
+  @override
+  String get ownerAgeAll => 'ሁሉም ዕድሜ (0+ ቀን)';
+
+  @override
+  String get ownerAge15 => '15+ ቀናት';
+
+  @override
+  String get ownerAge30 => '30+ ቀናት';
+
+  @override
+  String get ownerAge60 => '60+ ቀናት';
+
+  @override
+  String get ownerSlaCycleTitle => 'የምርት ዑደት ሰዓታት እና WIP ጭነት';
+
+  @override
+  String get ownerStageQuoteToOrder => 'ዋጋ → ትዕዛዝ';
+
+  @override
+  String get ownerStageQueueToRelease => 'ወረፋ → መለቀቅ';
+
+  @override
+  String get ownerStageCutToComplete => 'CNC መቁረጥ → መጠናቀቅ';
+
+  @override
+  String get ownerStageOrderToDelivery => 'ትዕዛዝ → አቅርቦት';
+
+  @override
+  String get ownerStageWipPieces => 'በስራ ላይ ያሉ ቁርጥራጮች';
+
+  @override
+  String get ownerBreakageByOpTitle => 'ስብራት በኦፕሬተር';
+
+  @override
+  String get ownerBreakageEmpty => 'በዚህ ጊዜ ውስጥ የተመዘገበ የወለል ቅኝት የለም።';
+
+  @override
+  String get ownerAtRiskOrdersTitle => 'ክፍት እና በአደጋ ላይ ያሉ ትዕዛዞች';
+
+  @override
+  String get ownerAtRiskOrdersEmpty => 'ሁሉም ክፍት የሽያጭ ትዕዛዞች በሰዓቱ ናቸው።';
+
+  @override
+  String get ownerCashflowTitle => 'የስራ ገንዘብ ፍሰት እና የአቅራቢ AP ዕድሜ';
+
+  @override
+  String get ownerCashflowEmptyAp => 'ያለፈበት ወይም ክፍት የአቅራቢ AP ቀሪ ሒሳብ የለም።';
+
+  @override
+  String get ownerCashflowRbacNotice =>
+      'የገንዘብ ፍሰት እና የአቅራቢ AP ዕድሜ SUPERVISOR ወይም ADMIN ሚና ይፈልጋል።';
+
+  @override
+  String get ownerSupplierScorecardTitle => 'የግዥ እና የአቅራቢ አፈጻጸም ውጤት';
+
+  @override
+  String get ownerSupplierScorecardEmpty => 'ምንም የአቅራቢ እንቅስቃሴ አልተመዘገበም።';
+
+  @override
+  String get ownerAuditLedgerTitle => 'የማይለወጥ የክምችት እና ወለል ኦዲት መዝገብ';
+
+  @override
+  String get ownerAuditLedgerEmpty => 'ከንቁ ማጣሪያዎች ጋር የሚዛመድ የኦዲት መዝገብ የለም።';
+
+  @override
+  String get ownerAuditRbacNotice =>
+      'የኦዲት መዝገብ SUPERVISOR ወይም ADMIN ፈቃድ ይፈልጋል።';
+
+  @override
+  String get ownerAuditAllEvents => 'ሁሉም ክስተቶች';
+
+  @override
+  String get ownerLoadingTitle => 'የባለቤት መቆጣጠሪያ ማዕከልን በማመሳሰል ላይ';
 }

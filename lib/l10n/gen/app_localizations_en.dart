@@ -487,4 +487,173 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openRemakeJob => 'Open Remake Job in Optimizer';
+
+  @override
+  String get navOwnerCommandCenter => 'Command Center';
+
+  @override
+  String get ownerCommandCenterBreadcrumb =>
+      'REPORTS & ANALYTICS / OWNER COMMAND CENTER';
+
+  @override
+  String get ownerCommandCenterTitle => 'Owner Command Center & Operations';
+
+  @override
+  String get ownerTabExecutivePulse => 'Executive Pulse';
+
+  @override
+  String get ownerTabYieldScrap => 'Yield & Scrap';
+
+  @override
+  String get ownerTabQualitySla => 'Quality & SLA';
+
+  @override
+  String get ownerTabCashVendors => 'Cash & Vendors';
+
+  @override
+  String get ownerTabAuditTrail => 'Audit Trail';
+
+  @override
+  String get ownerPeriodDaily => 'Daily';
+
+  @override
+  String get ownerPeriodWeekly => 'Weekly';
+
+  @override
+  String get ownerPeriodMonthly => 'Monthly';
+
+  @override
+  String get ownerPeriodQuarterly => 'Quarter';
+
+  @override
+  String get ownerPeriodYearly => 'Year';
+
+  @override
+  String get ownerPeriodCustom => 'Custom';
+
+  @override
+  String get ownerPickDateRange => 'Date Range';
+
+  @override
+  String get ownerRefresh => 'Refresh';
+
+  @override
+  String get ownerOfflineCachePill => 'OFFLINE CACHE';
+
+  @override
+  String get ownerKpiNetRevenue => 'Net Revenue (Ex-Tax)';
+
+  @override
+  String get ownerKpiGrossProfit => 'True Gross Profit';
+
+  @override
+  String get ownerKpiNetCashFlow => 'Net Operating Cash Flow';
+
+  @override
+  String get ownerKpiSheetYield => '2D Guillotine Sheet Yield';
+
+  @override
+  String get ownerKpiBreakageRate => 'Shop-Floor Breakage Rate';
+
+  @override
+  String get ownerKpiOnTimeDelivery => 'On-Time Delivery (OTD)';
+
+  @override
+  String get ownerKpiWarehouseValuation => 'Live Warehouse Valuation';
+
+  @override
+  String get ownerKpiOpenArAp => 'Open AR vs. AP';
+
+  @override
+  String get ownerYieldSectionTitle =>
+      'Sheet Nesting Yield vs. Irrecoverable Scrap';
+
+  @override
+  String get ownerYieldNoJobs => 'No released cutting jobs in selected window.';
+
+  @override
+  String get ownerAgingRemnantsTitle => 'Aging Offcut & Remnant Rack Inventory';
+
+  @override
+  String get ownerAgingRemnantsEmpty =>
+      'No aging remnants exceeding threshold.';
+
+  @override
+  String get ownerAgeAll => 'All Ages (0+ d)';
+
+  @override
+  String get ownerAge15 => '15+ Days';
+
+  @override
+  String get ownerAge30 => '30+ Days';
+
+  @override
+  String get ownerAge60 => '60+ Days';
+
+  @override
+  String get ownerSlaCycleTitle =>
+      'Stage-by-Stage Production Cycle Times & WIP Load';
+
+  @override
+  String get ownerStageQuoteToOrder => 'Quote → Order';
+
+  @override
+  String get ownerStageQueueToRelease => 'Queue → Floor Release';
+
+  @override
+  String get ownerStageCutToComplete => 'CNC Cut → Complete';
+
+  @override
+  String get ownerStageOrderToDelivery => 'Order → Delivery';
+
+  @override
+  String get ownerStageWipPieces => 'WIP Pending Pieces';
+
+  @override
+  String get ownerBreakageByOpTitle => 'Breakage by Operator';
+
+  @override
+  String get ownerBreakageEmpty =>
+      'No scanned floor pieces recorded in this window.';
+
+  @override
+  String get ownerAtRiskOrdersTitle => 'Open & At-Risk Delivery Orders';
+
+  @override
+  String get ownerAtRiskOrdersEmpty => 'All open sales orders are on schedule.';
+
+  @override
+  String get ownerCashflowTitle => 'Operating Cash Flow & Supplier AP Aging';
+
+  @override
+  String get ownerCashflowEmptyAp =>
+      'Zero overdue or open supplier AP balances.';
+
+  @override
+  String get ownerCashflowRbacNotice =>
+      'Cash Flow & Supplier AP Aging requires SUPERVISOR or ADMIN role.';
+
+  @override
+  String get ownerSupplierScorecardTitle =>
+      'Procurement & Supplier Performance Scorecard';
+
+  @override
+  String get ownerSupplierScorecardEmpty => 'No supplier activity recorded.';
+
+  @override
+  String get ownerAuditLedgerTitle => 'Immutable Stock & Floor Audit Ledger';
+
+  @override
+  String get ownerAuditLedgerEmpty =>
+      'No audit ledger entries match the active filters.';
+
+  @override
+  String get ownerAuditRbacNotice =>
+      'Audit Ledger requires SUPERVISOR or ADMIN privileges.';
+
+  @override
+  String get ownerAuditAllEvents => 'All Events';
+
+  @override
+  String get ownerLoadingTitle => 'SYNCHRONIZING OWNER COMMAND CENTER';
 }
