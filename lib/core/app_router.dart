@@ -240,7 +240,11 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/procurement',
-            builder: (_, __) => ProcurementHubPage(client: client),
+            builder: (_, state) => ProcurementHubPage(
+              client: client,
+              initialPoId: state.uri.queryParameters['po_id'],
+              initialSupplierId: state.uri.queryParameters['supplier_id'],
+            ),
           ),
           GoRoute(
             path: '/procurement/orders/new',
@@ -257,6 +261,7 @@ GoRouter createAppRouter({
             builder: (_, state) => GrnReceivePage(
               client: client,
               poId: state.uri.queryParameters['po_id'],
+              initialGrnId: state.uri.queryParameters['grn_id'],
             ),
           ),
           GoRoute(
@@ -265,11 +270,27 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/procurement/suppliers',
-            builder: (_, __) => SuppliersDirectoryPage(client: client),
+            builder: (_, state) => SuppliersDirectoryPage(
+              client: client,
+              initialSupplierId: state.uri.queryParameters['supplier_id'],
+            ),
           ),
           GoRoute(
             path: '/procurement/invoices',
-            builder: (_, __) => SupplierInvoicesPage(client: client),
+            builder: (_, state) => SupplierInvoicesPage(
+              client: client,
+              initialSupplierId: state.uri.queryParameters['supplier_id'],
+              initialStatus: state.uri.queryParameters['status'],
+              initialPoId: state.uri.queryParameters['po_id'],
+              initialGrnId: state.uri.queryParameters['grn_id'],
+            ),
+          ),
+          GoRoute(
+            path: '/procurement/invoices/:id',
+            builder: (_, state) => SupplierInvoicesPage(
+              client: client,
+              initialInvoiceId: state.pathParameters['id'],
+            ),
           ),
           GoRoute(
             path: '/reports/sales',

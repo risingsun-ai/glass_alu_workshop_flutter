@@ -6,6 +6,8 @@ import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
+export 'supplier_invoice_cubit.dart';
+
 /// Paginated Purchase Orders list controller wrapping `GET /api/procurement/purchase-orders`.
 class PurchaseOrderListCubit extends PaginatedResourceCubit<PurchaseOrderSummaryDto> {
   PurchaseOrderListCubit(GlassAluApiClient client, {String? branchId})
@@ -21,29 +23,6 @@ class PurchaseOrderListCubit extends PaginatedResourceCubit<PurchaseOrderSummary
           },
           fetcher: (query, filters) =>
               client.inventoryProcurement.listPurchaseOrders(
-            page: query,
-            branchId: filters['branch_id'] as String?,
-            supplierId: filters['supplier_id'] as String?,
-            status: filters['status'] as String?,
-          ),
-        );
-}
-
-/// Paginated Supplier Invoices list controller wrapping `GET /api/invoices`.
-class SupplierInvoiceListCubit extends PaginatedResourceCubit<InvoiceDto> {
-  SupplierInvoiceListCubit(GlassAluApiClient client, {String? branchId})
-      : super(
-          initialQuery: const PageFilterQuery(
-            page: 1,
-            limit: 20,
-            sortBy: 'created_at',
-            sortOrder: 'desc',
-          ),
-          initialFilters: {
-            if (branchId != null && branchId.isNotEmpty) 'branch_id': branchId,
-          },
-          fetcher: (query, filters) =>
-              client.inventoryProcurement.listSupplierInvoices(
             page: query,
             branchId: filters['branch_id'] as String?,
             supplierId: filters['supplier_id'] as String?,
