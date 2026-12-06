@@ -140,15 +140,34 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/sales/quotes',
-            builder: (_, __) => SalesQuotesPage(client: client),
+            builder: (_, state) => SalesQuotesPage(
+              client: client,
+              initialCustomerId: state.uri.queryParameters['customer_id'],
+              initialStatus: state.uri.queryParameters['status'],
+            ),
           ),
           GoRoute(
             path: '/sales/quotes/new',
-            builder: (_, __) => QuoteBuilderPage(client: client),
+            builder: (_, state) => QuoteBuilderPage(
+              client: client,
+              initialCustomerId: state.uri.queryParameters['customer_id'],
+            ),
+          ),
+          GoRoute(
+            path: '/sales/quotes/:id',
+            builder: (_, state) => SalesQuotesPage(
+              client: client,
+              initialQuoteId: state.pathParameters['id'],
+            ),
           ),
           GoRoute(
             path: '/sales/orders',
-            builder: (_, __) => SalesOrdersPage(client: client),
+            builder: (_, state) => SalesOrdersPage(
+              client: client,
+              initialCustomerId: state.uri.queryParameters['customer_id'],
+              initialQuoteId: state.uri.queryParameters['quote_id'],
+              initialStatus: state.uri.queryParameters['status'],
+            ),
           ),
           GoRoute(
             path: '/sales/orders/:id',
@@ -159,7 +178,12 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/sales/invoices',
-            builder: (_, __) => CustomerInvoicesPage(client: client),
+            builder: (_, state) => CustomerInvoicesPage(
+              client: client,
+              initialCustomerId: state.uri.queryParameters['customer_id'],
+              initialSalesOrderId: state.uri.queryParameters['sales_order_id'],
+              initialStatus: state.uri.queryParameters['status'],
+            ),
           ),
           GoRoute(
             path: '/sales/invoices/:id',
@@ -173,12 +197,22 @@ GoRouter createAppRouter({
             builder: (_, __) => CrmCustomersPage(client: client),
           ),
           GoRoute(
+            path: '/sales/customers/:id',
+            builder: (_, state) => CrmCustomersPage(
+              client: client,
+              initialCustomerId: state.pathParameters['id'],
+            ),
+          ),
+          GoRoute(
             path: '/sales/settings',
             builder: (_, __) => SalesSettingsPage(client: client),
           ),
           GoRoute(
             path: '/cutting/jobs',
-            builder: (_, __) => CuttingJobsQueuePage(client: client),
+            builder: (_, state) => CuttingJobsQueuePage(
+              client: client,
+              initialSalesOrderId: state.uri.queryParameters['sales_order_id'],
+            ),
           ),
           GoRoute(
             path: '/cutting/jobs/new',

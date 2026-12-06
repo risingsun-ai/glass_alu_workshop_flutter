@@ -8,9 +8,19 @@ import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 /// Screen 2.1 paginated quotes controller wrapping [GlassAluApiClient.salesCrm].
 class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
-  SalesQuotesCubit(this._client, {String? branchId})
-      : super(
+  SalesQuotesCubit(
+    this._client, {
+    String? branchId,
+    String? initialCustomerId,
+    String? initialStatus,
+  }) : super(
           initialQuery: const PageFilterQuery(page: 1, limit: 20),
+          initialFilters: {
+            if (initialCustomerId != null && initialCustomerId.isNotEmpty)
+              'customer_id': initialCustomerId,
+            if (initialStatus != null && initialStatus.isNotEmpty)
+              'status': initialStatus,
+          },
           fetcher: (query, filters) async {
             final resp = await _client.salesCrm.listQuotes(
               page: query,
@@ -61,6 +71,26 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return null;
+    }
+  }
+
+  /// Resolves the Sales Order created from a CONVERTED quote by querying
+  /// `GET /api/sales/orders?customer_id=...` and matching `quoteId`.
+  Future<SalesOrderSummaryDto?> findConvertedOrder(
+    String quoteId, {
+    String? customerId,
+  }) async {
+    try {
+      final resp = await _client.salesCrm.listOrders(
+        page: const PageFilterQuery(page: 1, limit: 50),
+        customerId: customerId,
+      );
+      for (final o in resp.data) {
+        if (o.quoteId == quoteId) return o;
+      }
+      return null;
+    } catch (_) {
       return null;
     }
   }
@@ -171,12 +201,24 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 
 /// Screen 2.2 paginated sales orders controller.
 class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
-  SalesOrdersCubit(this._client, {String? branchId})
-      : super(
+  SalesOrdersCubit(
+    this._client, {
+    String? branchId,
+    String? initialCustomerId,
+    String? initialStatus,
+  }) : super(
+          initialFilters: {
+            if (initialCustomerId != null && initialCustomerId.isNotEmpty)
+              'customer_id': initialCustomerId,
+            if (initialStatus != null && initialStatus.isNotEmpty)
+              'status': initialStatus,
+          },
           fetcher: (query, filters) async {
             final resp = await _client.salesCrm.listOrders(
               page: query,
               branchId: (filters['branch_id'] as String?) ?? branchId,
+              customerId: filters['customer_id'] as String?,
+              salespersonId: filters['salesperson_id'] as String?,
               status: filters['status'] as String?,
             );
             return ApiEnvelope<List<SalesOrderDto>>(
@@ -225,6 +267,32 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
       return null;
+    }
+  }
+
+  Future<List<CustomerInvoiceDto>> listOrderInvoices(String orderId) async {
+    try {
+      final resp = await _client.salesCrm.listCustomerInvoices(
+        page: const PageFilterQuery(page: 1, limit: 25),
+        salesOrderId: orderId,
+      );
+      return resp.data;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<CuttingJobSummaryDto>> listOrderCuttingJobs(
+    String orderId,
+  ) async {
+    try {
+      final resp = await _client.cuttingFloor.listCuttingJobs(
+        page: const PageFilterQuery(page: 1, limit: 25),
+        salesOrderId: orderId,
+      );
+      return resp.data;
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -286,16 +354,32 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
 
 /// Screen 2.3 paginated customer invoices controller.
 class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
-  CustomerInvoicesCubit(this._client, {String? branchId})
-      : super(
+  CustomerInvoicesCubit(
+    this._client, {
+    String? branchId,
+    String? initialCustomerId,
+    String? initialSalesOrderId,
+    String? initialStatus,
+  }) : super(
+          initialFilters: {
+            if (initialCustomerId != null && initialCustomerId.isNotEmpty)
+              'customer_id': initialCustomerId,
+            if (initialSalesOrderId != null && initialSalesOrderId.isNotEmpty)
+              'sales_order_id': initialSalesOrderId,
+            if (initialStatus != null && initialStatus.isNotEmpty)
+              'status': initialStatus,
+          },
           fetcher: (query, filters) => _client.salesCrm.listCustomerInvoices(
             page: query,
             branchId: (filters['branch_id'] as String?) ?? branchId,
+            customerId: filters['customer_id'] as String?,
+            salesOrderId: filters['sales_order_id'] as String?,
             status: filters['status'] as String?,
           ),
         );
 
   final GlassAluApiClient _client;
+  List<BranchDto>? _cachedBranches;
 
   Future<Map<String, dynamic>?> getInvoiceDetail(String invoiceId) async {
     try {
@@ -306,6 +390,46 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
       return null;
     }
+  }
+
+  /// Fetches the invoice detail, its originating SalesOrderDetailDto (line items,
+  /// dimensions, fulfillment mode), and branch metadata for Studio & 80mm Thermal rendering.
+  Future<({Map<String, dynamic>? detail, SalesOrderDto? order, BranchDto? branch})>
+      loadInvoiceFullContext(
+    String invoiceId, {
+    String? salesOrderId,
+    String? branchId,
+  }) async {
+    final detail = await getInvoiceDetail(invoiceId);
+    final resolvedOrderId =
+        salesOrderId ?? (detail?['sales_order_id']?.toString());
+    final resolvedBranchId = branchId ?? (detail?['branch_id']?.toString());
+
+    SalesOrderDto? order;
+    if (resolvedOrderId != null && resolvedOrderId.isNotEmpty) {
+      try {
+        final resp = await _client.salesCrm.getOrderById(resolvedOrderId);
+        order = resp.data;
+      } catch (_) {
+        order = null;
+      }
+    }
+
+    if (_cachedBranches == null) {
+      try {
+        final resp = await _client.inventoryProcurement.listBranches();
+        _cachedBranches = resp.data;
+      } catch (_) {
+        _cachedBranches = const [];
+      }
+    }
+    final branch = resolvedBranchId != null
+        ? _cachedBranches!
+            .where((b) => b.id == resolvedBranchId)
+            .firstOrNull
+        : null;
+
+    return (detail: detail, order: order, branch: branch);
   }
 
   Future<bool> voidInvoice(String invoiceId) async {
@@ -348,17 +472,114 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
   }
 }
 
+class Customer360Data {
+  const Customer360Data({
+    this.quotes = const [],
+    this.orders = const [],
+    this.invoices = const [],
+    this.arAging,
+    this.summary,
+  });
+
+  final List<SalesQuoteSummaryDto> quotes;
+  final List<SalesOrderSummaryDto> orders;
+  final List<CustomerInvoiceDto> invoices;
+  final ArAgingRow? arAging;
+  final SalesExecutiveSummaryDto? summary;
+}
+
 /// Screen 2.4 paginated CRM customers controller.
 class CrmCustomersCubit extends PaginatedResourceCubit<CustomerDto> {
   CrmCustomersCubit(this._client)
       : super(
           fetcher: (query, filters) => _client.salesCrm.listCustomers(
             page: query,
+            customerTier: filters['customer_tier'] as String?,
+            branchId: filters['branch_id'] as String?,
             isActive: filters['is_active'] as bool?,
           ),
         );
 
   final GlassAluApiClient _client;
+
+  Future<CustomerDto?> getCustomerById(String id) async {
+    try {
+      final resp = await _client.salesCrm.getCustomerById(id);
+      return resp.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Customer360Data> loadCustomer360(String customerId) async {
+    try {
+      final results = await Future.wait([
+        _client.salesCrm
+            .listQuotes(
+              page: const PageFilterQuery(page: 1, limit: 5),
+              customerId: customerId,
+            )
+            .catchError((_) => const ApiEnvelope<List<SalesQuoteSummaryDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.salesCrm
+            .listOrders(
+              page: const PageFilterQuery(page: 1, limit: 5),
+              customerId: customerId,
+            )
+            .catchError((_) => const ApiEnvelope<List<SalesOrderSummaryDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.salesCrm
+            .listCustomerInvoices(
+              page: const PageFilterQuery(page: 1, limit: 5),
+              customerId: customerId,
+            )
+            .catchError((_) => const ApiEnvelope<List<CustomerInvoiceDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.reports
+            .getCustomerArAging(customerId: customerId)
+            .catchError((_) => const ApiEnvelope<List<ArAgingRow>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.reports
+            .getSalesExecutiveSummary(
+              customerId: customerId,
+              period: 'YEARLY',
+            )
+            .then<SalesExecutiveSummaryDto?>((r) => r.data)
+            .catchError((_) => null),
+      ]);
+
+      final quotes =
+          (results[0] as ApiEnvelope<List<SalesQuoteSummaryDto>>).data;
+      final orders =
+          (results[1] as ApiEnvelope<List<SalesOrderSummaryDto>>).data;
+      final invoices =
+          (results[2] as ApiEnvelope<List<CustomerInvoiceDto>>).data;
+      final agingRows = (results[3] as ApiEnvelope<List<ArAgingRow>>).data;
+      final summary = results[4] as SalesExecutiveSummaryDto?;
+
+      return Customer360Data(
+        quotes: quotes,
+        orders: orders,
+        invoices: invoices,
+        arAging: agingRows.isNotEmpty ? agingRows.first : null,
+        summary: summary,
+      );
+    } catch (_) {
+      return const Customer360Data();
+    }
+  }
 
   Future<CustomerDto?> createCustomer(Map<String, dynamic> body) async {
     try {

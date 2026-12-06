@@ -7,11 +7,19 @@ import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
 /// Screen 3.1 paginated jobs controller wrapping [GlassAluApiClient.cuttingFloor].
 class CuttingJobsQueueCubit extends PaginatedResourceCubit<CuttingJobSummaryDto> {
-  CuttingJobsQueueCubit(GlassAluApiClient client, {String? branchId})
-      : super(
+  CuttingJobsQueueCubit(
+    GlassAluApiClient client, {
+    String? branchId,
+    String? salesOrderId,
+  }) : super(
+          initialFilters: {
+            if (salesOrderId != null && salesOrderId.isNotEmpty)
+              'sales_order_id': salesOrderId,
+          },
           fetcher: (query, filters) => client.cuttingFloor.listCuttingJobs(
             page: query,
             branchId: (filters['branch_id'] as String?) ?? branchId,
+            salesOrderId: filters['sales_order_id'] as String?,
             status: filters['status'] as String?,
           ),
         );
