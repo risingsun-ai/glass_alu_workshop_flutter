@@ -18,14 +18,23 @@ import 'package:go_router/go_router.dart';
 
 /// Screen 3.1: Cutting Jobs Queue (`/cutting/jobs`).
 class CuttingJobsQueuePage extends StatelessWidget {
-  const CuttingJobsQueuePage({super.key, required this.client});
+  const CuttingJobsQueuePage({
+    super.key,
+    required this.client,
+    this.initialSalesOrderId,
+  });
   final GlassAluApiClient client;
+  final String? initialSalesOrderId;
 
   @override
   Widget build(BuildContext context) {
     final branchId = context.watch<BranchContextCubit>().state.activeBranchId;
     return BlocProvider(
-      create: (_) => CuttingJobsQueueCubit(client, branchId: branchId)..load(),
+      create: (_) => CuttingJobsQueueCubit(
+        client,
+        branchId: branchId,
+        salesOrderId: initialSalesOrderId,
+      )..load(),
       child: _CuttingJobsQueueView(client: client),
     );
   }
@@ -63,6 +72,7 @@ class _CuttingJobsQueueView extends StatelessWidget {
       },
       builder: (context, state) {
         final activeStatus = state.filters['status'] as String?;
+        final activeOrderId = state.filters['sales_order_id'] as String?;
 
         return Padding(
           padding: const EdgeInsets.all(18),
@@ -111,6 +121,13 @@ class _CuttingJobsQueueView extends StatelessWidget {
                       selected: activeStatus == s,
                       onTap: () => cubit.setFilter('status', s),
                     ),
+                  if (activeOrderId != null && activeOrderId.isNotEmpty)
+                    ChipBadge(
+                      label: 'Sales Order Filter • Clear',
+                      tone: StatusTone.cyan,
+                      selected: true,
+                      onTap: () => cubit.setFilter('sales_order_id', null),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -124,6 +141,7 @@ class _CuttingJobsQueueView extends StatelessWidget {
                   onRowTap: (j) => context.go('/cutting/jobs/${j.id}/optimize'),
                   columns: const [
                     DataColumn(label: Text('JOB #')),
+                    DataColumn(label: Text('SALES ORDER')),
                     DataColumn(label: Text('CUSTOMER')),
                     DataColumn(label: Text('MATERIAL')),
                     DataColumn(label: Text('STATUS')),
@@ -132,6 +150,21 @@ class _CuttingJobsQueueView extends StatelessWidget {
                   ],
                   rowBuilder: (j) => [
                     DataCell(Text(j.jobNumber)),
+                    DataCell(
+                      j.salesOrderId != null && j.salesOrderId!.isNotEmpty
+                          ? InkWell(
+                              onTap: () => context.go(
+                                '/sales/orders/${j.salesOrderId}',
+                              ),
+                              child: Text(
+                                '${j.salesOrderNumber ?? j.salesOrderId} →',
+                                style: type.mono11Bold.copyWith(
+                                  color: AppPalette.primaryContainer,
+                                ),
+                              ),
+                            )
+                          : const Text('-'),
+                    ),
                     DataCell(Text(j.customerName ?? '-')),
                     DataCell(Text(j.materialCode.isNotEmpty ? j.materialCode : '-')),
                     DataCell(
@@ -158,6 +191,20 @@ class _CuttingJobsQueueView extends StatelessWidget {
                               style: type.mono10
                                   .copyWith(color: AppPalette.outline),
                             ),
+                            if (j.salesOrderId != null &&
+                                j.salesOrderId!.isNotEmpty)
+                              InkWell(
+                                onTap: () => context.go(
+                                  '/sales/orders/${j.salesOrderId}',
+                                ),
+                                child: Text(
+                                  'Order: ${j.salesOrderNumber ?? j.salesOrderId} →',
+                                  style: type.mono10.copyWith(
+                                    color: AppPalette.secondary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                         StatusBadge(label: j.status, tone: _toneFor(j.status)),

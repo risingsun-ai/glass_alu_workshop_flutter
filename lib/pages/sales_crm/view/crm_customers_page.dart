@@ -17,24 +17,31 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
+import 'package:go_router/go_router.dart';
 
-/// Screen 2.4: CRM Customers & Credit Governance (`/sales/customers`).
-/// Supports full CRUD (`/api/sales/customers`) with Stitch-aligned Master-Detail & Modal.
+/// Screen 2.4: CRM Customers & Credit Governance (`/sales/customers` & `/sales/customers/:id`).
+/// Supports full CRUD (`/api/sales/customers`) and Customer 360° traceability.
 class CrmCustomersPage extends StatelessWidget {
-  const CrmCustomersPage({super.key, required this.client});
+  const CrmCustomersPage({
+    super.key,
+    required this.client,
+    this.initialCustomerId,
+  });
   final GlassAluApiClient client;
+  final String? initialCustomerId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => CrmCustomersCubit(client)..load(),
-      child: const _CrmCustomersView(),
+      child: _CrmCustomersView(initialCustomerId: initialCustomerId),
     );
   }
 }
 
 class _CrmCustomersView extends StatefulWidget {
-  const _CrmCustomersView();
+  const _CrmCustomersView({this.initialCustomerId});
+  final String? initialCustomerId;
 
   @override
   State<_CrmCustomersView> createState() => _CrmCustomersViewState();
@@ -42,8 +49,53 @@ class _CrmCustomersView extends StatefulWidget {
 
 class _CrmCustomersViewState extends State<_CrmCustomersView> {
   CustomerDto? _selected;
+  Customer360Data? _customer360;
+  bool _loading360 = false;
+  bool _initialHandled = false;
   String _search = '';
   String _tierFilter = 'ALL';
+  bool? _activeFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialCustomerId != null &&
+        widget.initialCustomerId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadCustomerById(
+          context.read<CrmCustomersCubit>(),
+          widget.initialCustomerId!,
+        );
+      });
+    }
+  }
+
+  Future<void> _loadCustomerById(
+    CrmCustomersCubit cubit,
+    String customerId,
+  ) async {
+    final c = await cubit.getCustomerById(customerId);
+    if (!mounted || c == null) return;
+    await _selectCustomer(cubit, c);
+  }
+
+  Future<void> _selectCustomer(
+    CrmCustomersCubit cubit,
+    CustomerDto c,
+  ) async {
+    setState(() {
+      _selected = c;
+      _loading360 = true;
+      _customer360 = null;
+    });
+    final data = await cubit.loadCustomer360(c.id);
+    if (!mounted || _selected?.id != c.id) return;
+    setState(() {
+      _customer360 = data;
+      _loading360 = false;
+    });
+  }
 
   StatusTone _tierTone(String tier) {
     switch (tier.toUpperCase()) {
@@ -90,14 +142,33 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
           return true;
         }).toList();
 
-        if (_selected == null && filtered.isNotEmpty) {
-          _selected = filtered.first;
+        if (!_initialHandled && filtered.isNotEmpty) {
+          _initialHandled = true;
+          CustomerDto? target;
+          if (widget.initialCustomerId != null) {
+            target = state.items
+                .where((c) => c.id == widget.initialCustomerId)
+                .firstOrNull;
+          }
+          if (target != null || widget.initialCustomerId == null) {
+            final resolved = target ?? filtered.first;
+            _selected ??= resolved;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _selectCustomer(cubit, resolved);
+            });
+          }
         } else if (_selected != null) {
-          _selected = state.items
-                  .where((c) => c.id == _selected!.id)
-                  .firstOrNull ??
-              (filtered.isNotEmpty ? filtered.first : null);
+          final updated = state.items
+              .where((c) => c.id == _selected!.id)
+              .firstOrNull;
+          if (updated != null) {
+            _selected = updated;
+          }
         }
+        final pagination = state.meta;
+        final currentPage = pagination?.page ?? state.query.page ?? 1;
+        final totalPages = pagination?.totalPages ?? 1;
+        final totalEntries = pagination?.total ?? state.items.length;
 
         final totalBalance =
             state.items.fold<double>(0, (s, c) => s + c.currentBalance);
@@ -203,8 +274,30 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                       label: t,
                       tone: StatusTone.cyan,
                       selected: _tierFilter == t,
-                      onTap: () => setState(() => _tierFilter = t),
+                      onTap: () {
+                        setState(() => _tierFilter = t);
+                        cubit.setFilter(
+                          'customer_tier',
+                          t == 'ALL' ? null : t,
+                        );
+                      },
                     ),
+                  ChipBadge(
+                    label: _activeFilter == null
+                        ? 'STATUS: ALL'
+                        : (_activeFilter! ? 'ACTIVE ONLY' : 'INACTIVE ONLY'),
+                    tone: _activeFilter == false
+                        ? StatusTone.occupied
+                        : StatusTone.available,
+                    selected: _activeFilter != null,
+                    onTap: () {
+                      final next = _activeFilter == null
+                          ? true
+                          : (_activeFilter! ? false : null);
+                      setState(() => _activeFilter = next);
+                      cubit.setFilter('is_active', next);
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -250,10 +343,48 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                                     ? AppPalette.statusOccupied
                                     : AppPalette.primaryContainer,
                                 selected: _selected?.id == c.id,
-                                onTap: () => setState(() => _selected = c),
+                                onTap: () => _selectCustomer(cubit, c),
                               );
                             },
                           ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppPalette.surfaceContainerLowest,
+                  borderRadius: radii.lgBorder,
+                  border: Border.all(color: AppPalette.glassStroke),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'PAGE $currentPage OF $totalPages • $totalEntries TOTAL',
+                      style: type.mono10.copyWith(color: AppPalette.outline),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: currentPage > 1
+                              ? () => cubit.load(page: currentPage - 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_left, size: 18),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: currentPage < totalPages
+                              ? () => cubit.load(page: currentPage + 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_right, size: 18),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -511,6 +642,12 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 16),
+                        _Customer360Section(
+                          customer: _selected!,
+                          data: _customer360,
+                          isLoading: _loading360,
+                        ),
                       ],
                     ),
                   ),
@@ -759,5 +896,273 @@ class _CrmCustomersViewState extends State<_CrmCustomersView> {
         setState(() => _selected = saved);
       }
     }
+  }
+}
+
+class _Customer360Section extends StatelessWidget {
+  const _Customer360Section({
+    required this.customer,
+    required this.data,
+    required this.isLoading,
+  });
+
+  final CustomerDto customer;
+  final Customer360Data? data;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    final radii = context.radii;
+    final aging = data?.arAging;
+    final summary = data?.summary;
+    final quotes = data?.quotes ?? const <SalesQuoteSummaryDto>[];
+    final orders = data?.orders ?? const <SalesOrderSummaryDto>[];
+    final invoices = data?.invoices ?? const <CustomerInvoiceDto>[];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.surfaceContainerLow,
+        borderRadius: radii.lgBorder,
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'CUSTOMER 360° // SALES & AR EXPOSURE',
+                style: type.mono10.copyWith(
+                  color: AppPalette.primaryContainer,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              NeonButton(
+                label: 'New Quote',
+                icon: Icons.add_circle_outline,
+                dense: true,
+                variant: NeonButtonVariant.primary,
+                onPressed: () =>
+                    context.go('/sales/quotes/new?customer_id=${customer.id}'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (isLoading)
+            const LinearProgressIndicator(minHeight: 2)
+          else ...[
+            if (summary != null || aging != null) ...[
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  if (summary != null) ...[
+                    _miniStat(
+                      context,
+                      'GROSS REVENUE',
+                      '\$${summary.grossRevenue.toStringAsFixed(2)}',
+                      AppPalette.statusAvailable,
+                    ),
+                    _miniStat(
+                      context,
+                      'CONVERSION',
+                      '${summary.quoteConversionRatePct.toStringAsFixed(0)}% (${summary.quotesConverted}/${summary.quotesCreated})',
+                      AppPalette.secondary,
+                    ),
+                  ],
+                  if (aging != null) ...[
+                    _miniStat(
+                      context,
+                      'AR OUTSTANDING',
+                      '\$${aging.totalOutstanding.toStringAsFixed(2)}',
+                      aging.totalOutstanding > 0
+                          ? AppPalette.statusWarning
+                          : AppPalette.statusAvailable,
+                    ),
+                    _miniStat(
+                      context,
+                      'OVERDUE (31d+)',
+                      '\$${(aging.days31To60Overdue + aging.days60PlusOverdue).toStringAsFixed(2)}',
+                      (aging.days31To60Overdue + aging.days60PlusOverdue) > 0
+                          ? AppPalette.statusOccupied
+                          : AppPalette.outline,
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            _relationGroup(
+              context,
+              title: 'RECENT QUOTES (${quotes.length})',
+              viewAllRoute: '/sales/quotes?customer_id=${customer.id}',
+              emptyText: 'No quotes for this customer.',
+              chips: [
+                for (final q in quotes)
+                  _linkChip(
+                    context,
+                    label: '${q.quoteNumber} • ${q.status}',
+                    sub: '\$${q.totalAmount.toStringAsFixed(2)}',
+                    color: AppPalette.primaryContainer,
+                    onTap: () => context.go('/sales/quotes/${q.id}'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _relationGroup(
+              context,
+              title: 'RECENT SALES ORDERS (${orders.length})',
+              viewAllRoute: '/sales/orders?customer_id=${customer.id}',
+              emptyText: 'No sales orders for this customer.',
+              chips: [
+                for (final o in orders)
+                  _linkChip(
+                    context,
+                    label: '${o.orderNumber} • ${o.status}',
+                    sub: '\$${o.totalAmount.toStringAsFixed(2)}',
+                    color: AppPalette.secondary,
+                    onTap: () => context.go('/sales/orders/${o.id}'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _relationGroup(
+              context,
+              title: 'RECENT CUSTOMER INVOICES (${invoices.length})',
+              viewAllRoute: '/sales/invoices?customer_id=${customer.id}',
+              emptyText: 'No invoices issued for this customer.',
+              chips: [
+                for (final inv in invoices)
+                  _linkChip(
+                    context,
+                    label: '${inv.invoiceNumber} • ${inv.status}',
+                    sub: 'Bal \$${inv.balanceDue.toStringAsFixed(2)}',
+                    color: inv.balanceDue > 0
+                        ? AppPalette.statusWarning
+                        : AppPalette.statusAvailable,
+                    onTap: () => context.go('/sales/invoices/${inv.id}'),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _miniStat(
+    BuildContext context,
+    String label,
+    String value,
+    Color color,
+  ) {
+    final type = context.type;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppPalette.surfaceContainerLowest,
+        borderRadius: context.radii.defaultBorder,
+        border: Border.all(color: AppPalette.glassStroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: type.mono9.copyWith(color: AppPalette.outline)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: type.mono11Bold.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _relationGroup(
+    BuildContext context, {
+    required String title,
+    required String viewAllRoute,
+    required String emptyText,
+    required List<Widget> chips,
+  }) {
+    final type = context.type;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: type.mono10.copyWith(
+                color: AppPalette.outline,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go(viewAllRoute),
+              child: const Text('View All →'),
+            ),
+          ],
+        ),
+        if (chips.isEmpty)
+          Text(
+            emptyText,
+            style: type.sans12.copyWith(color: AppPalette.onSurfaceVariant),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: chips,
+          ),
+      ],
+    );
+  }
+
+  Widget _linkChip(
+    BuildContext context, {
+    required String label,
+    required String sub,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    final type = context.type;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: context.radii.defaultBorder,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppPalette.surfaceContainerLowest,
+          borderRadius: context.radii.defaultBorder,
+          border: Border.all(color: AppPalette.a(color, 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: type.mono10.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              sub,
+              style: type.mono10.copyWith(color: AppPalette.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
