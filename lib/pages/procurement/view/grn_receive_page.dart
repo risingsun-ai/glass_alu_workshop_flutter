@@ -18,6 +18,7 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
+import 'package:go_router/go_router.dart';
 
 class _GrnLineDraft {
   _GrnLineDraft({
@@ -45,10 +46,12 @@ class GrnReceivePage extends StatelessWidget {
     super.key,
     required this.client,
     this.poId,
+    this.initialGrnId,
   });
 
   final GlassAluApiClient client;
   final String? poId;
+  final String? initialGrnId;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +64,9 @@ class GrnReceivePage extends StatelessWidget {
             if (poId != null && poId!.isNotEmpty) {
               cubit.loadPurchaseOrderDetail(poId!);
             }
+            if (initialGrnId != null && initialGrnId!.isNotEmpty) {
+              cubit.loadGrnDetail(initialGrnId!);
+            }
             return cubit;
           },
         ),
@@ -68,21 +74,25 @@ class GrnReceivePage extends StatelessWidget {
           create: (_) => GrnListCubit(client, branchId: branchId)..load(),
         ),
       ],
-      child: _GrnReceiveView(initialPoId: poId),
+      child: _GrnReceiveView(
+        initialPoId: poId,
+        initialGrnId: initialGrnId,
+      ),
     );
   }
 }
 
 class _GrnReceiveView extends StatefulWidget {
-  const _GrnReceiveView({this.initialPoId});
+  const _GrnReceiveView({this.initialPoId, this.initialGrnId});
   final String? initialPoId;
+  final String? initialGrnId;
 
   @override
   State<_GrnReceiveView> createState() => _GrnReceiveViewState();
 }
 
 class _GrnReceiveViewState extends State<_GrnReceiveView> {
-  String? _selectedGrnId;
+  late String? _selectedGrnId = widget.initialGrnId;
   bool _openedInitialPoModal = false;
 
   @override
@@ -787,6 +797,26 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                           Icons.description_outlined,
                           'DN: ${detail.deliveryNoteRef}',
                         ),
+                      InkWell(
+                        onTap: () => context.go(
+                          '/procurement?po_id=${detail.poId}',
+                        ),
+                        child: _metaPill(
+                          context,
+                          Icons.open_in_new,
+                          'Open PO →',
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => context.go(
+                          '/procurement/invoices?grn_id=${detail.id}',
+                        ),
+                        child: _metaPill(
+                          context,
+                          Icons.receipt_long_outlined,
+                          'Supplier Invoice →',
+                        ),
+                      ),
                     ],
                   ),
                 ],

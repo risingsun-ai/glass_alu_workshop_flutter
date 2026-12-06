@@ -25,8 +25,15 @@ import 'package:go_router/go_router.dart';
 
 /// Next-Gen Procurement Command Hub (`/procurement`).
 class ProcurementHubPage extends StatelessWidget {
-  const ProcurementHubPage({super.key, required this.client});
+  const ProcurementHubPage({
+    super.key,
+    required this.client,
+    this.initialPoId,
+    this.initialSupplierId,
+  });
   final GlassAluApiClient client;
+  final String? initialPoId;
+  final String? initialSupplierId;
 
   @override
   Widget build(BuildContext context) {
@@ -34,27 +41,41 @@ class ProcurementHubPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => ProcurementCubit(client)..load(branchId: branchId),
+          create: (_) {
+            final cubit = ProcurementCubit(client)..load(branchId: branchId);
+            if (initialPoId != null && initialPoId!.isNotEmpty) {
+              cubit.loadPurchaseOrderDetail(initialPoId!);
+            }
+            return cubit;
+          },
         ),
         BlocProvider(
-          create: (_) =>
-              PurchaseOrderListCubit(client, branchId: branchId)..load(),
+          create: (_) {
+            final cubit = PurchaseOrderListCubit(client, branchId: branchId);
+            if (initialSupplierId != null && initialSupplierId!.isNotEmpty) {
+              cubit.setFilter('supplier_id', initialSupplierId);
+            } else {
+              cubit.load();
+            }
+            return cubit;
+          },
         ),
       ],
-      child: const _ProcurementHubView(),
+      child: _ProcurementHubView(initialPoId: initialPoId),
     );
   }
 }
 
 class _ProcurementHubView extends StatefulWidget {
-  const _ProcurementHubView();
+  const _ProcurementHubView({this.initialPoId});
+  final String? initialPoId;
 
   @override
   State<_ProcurementHubView> createState() => _ProcurementHubViewState();
 }
 
 class _ProcurementHubViewState extends State<_ProcurementHubView> {
-  String? _selectedPoId;
+  late String? _selectedPoId = widget.initialPoId;
 
   StatusTone _statusTone(String status) {
     switch (status.toUpperCase()) {
@@ -1043,6 +1064,13 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                     onPressed: () =>
                         context.go('/procurement/grn/receive?po_id=${detail.id}'),
                   ),
+                NeonButton(
+                  label: 'View Invoices',
+                  icon: Icons.receipt_long_outlined,
+                  dense: true,
+                  onPressed: () =>
+                      context.go('/procurement/invoices?po_id=${detail.id}'),
+                ),
                 if (canCancel)
                   NeonButton(
                     label: AppLocalizations.of(context).procCancelPo,

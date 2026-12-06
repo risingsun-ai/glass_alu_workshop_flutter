@@ -16,23 +16,30 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/responsive_layout.dart';
+import 'package:go_router/go_router.dart';
 
 /// Supplier Directory & Terms Management (`/procurement/suppliers`).
 class SuppliersDirectoryPage extends StatelessWidget {
-  const SuppliersDirectoryPage({super.key, required this.client});
+  const SuppliersDirectoryPage({
+    super.key,
+    required this.client,
+    this.initialSupplierId,
+  });
   final GlassAluApiClient client;
+  final String? initialSupplierId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SupplierDirectoryCubit(client)..load(),
-      child: const _SuppliersDirectoryView(),
+      child: _SuppliersDirectoryView(initialSupplierId: initialSupplierId),
     );
   }
 }
 
 class _SuppliersDirectoryView extends StatelessWidget {
-  const _SuppliersDirectoryView();
+  const _SuppliersDirectoryView({this.initialSupplierId});
+  final String? initialSupplierId;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +186,28 @@ class _SuppliersDirectoryView extends StatelessWidget {
                                       : StatusTone.occupied,
                                 ),
                                 const SizedBox(width: 8),
+                                IconButton(
+                                  tooltip: 'View Purchase Orders',
+                                  icon: const Icon(
+                                    Icons.assignment_outlined,
+                                    color: AppPalette.secondary,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => context.go(
+                                    '/procurement?supplier_id=${s.id}',
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'View Supplier Invoices',
+                                  icon: const Icon(
+                                    Icons.receipt_long_outlined,
+                                    color: AppPalette.primaryContainer,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => context.go(
+                                    '/procurement/invoices?supplier_id=${s.id}',
+                                  ),
+                                ),
                                 IconButton(
                                   icon: const Icon(
                                     Icons.edit_outlined,
