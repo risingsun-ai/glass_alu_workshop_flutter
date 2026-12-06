@@ -385,7 +385,10 @@ class ObsidianModalSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          child,
+          Material(
+            type: MaterialType.transparency,
+            child: child,
+          ),
         ],
       ),
     );
