@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
-import 'package:glass_alu_workshop_flutter/core/cubits/auth_bloc.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/branch_context_cubit.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/l10n/gen/app_localizations.dart';
@@ -9,23 +8,37 @@ import 'package:glass_alu_workshop_flutter/pages/inventory/widgets/vitreous_kpi_
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/glass_panel.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
-import 'package:glass_alu_workshop_flutter/pages/procurement/cubit/procurement_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/cubit/supplier_invoice_cubit.dart';
 import 'package:glass_alu_workshop_flutter/pages/procurement/widgets/procurement_subnav_bar.dart';
+import 'package:glass_alu_workshop_flutter/pages/procurement/widgets/supplier_invoice_document_view.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_confirm_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_filter_bar.dart';
-import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
+import 'package:go_router/go_router.dart';
 
-/// Next-Gen Supplier Invoices & Accounts Payable 3-Way Match (`/procurement/invoices`).
+/// Next-Gen Supplier Invoices & Accounts Payable 3-Way Match (`/procurement/invoices` & `/procurement/invoices/:id`).
 class SupplierInvoicesPage extends StatelessWidget {
-  const SupplierInvoicesPage({super.key, required this.client});
+  const SupplierInvoicesPage({
+    super.key,
+    required this.client,
+    this.initialInvoiceId,
+    this.initialSupplierId,
+    this.initialStatus,
+    this.initialPoId,
+    this.initialGrnId,
+  });
+
   final GlassAluApiClient client;
+  final String? initialInvoiceId;
+  final String? initialSupplierId;
+  final String? initialStatus;
+  final String? initialPoId;
+  final String? initialGrnId;
 
   @override
   Widget build(BuildContext context) {
@@ -33,27 +46,51 @@ class SupplierInvoicesPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => ProcurementCubit(client)..load(branchId: branchId),
+          create: (_) {
+            final cubit = SupplierInvoiceDetailCubit(client)
+              ..loadLookups(branchId: branchId);
+            if (initialInvoiceId != null && initialInvoiceId!.isNotEmpty) {
+              cubit.loadInvoice(initialInvoiceId!);
+            }
+            return cubit;
+          },
         ),
         BlocProvider(
-          create: (_) =>
-              SupplierInvoiceListCubit(client, branchId: branchId)..load(),
+          create: (_) => SupplierInvoiceListCubit(
+            client,
+            branchId: branchId,
+            initialSupplierId: initialSupplierId,
+            initialStatus: initialStatus,
+          )..load(),
         ),
       ],
-      child: const _SupplierInvoicesView(),
+      child: _SupplierInvoicesView(
+        initialInvoiceId: initialInvoiceId,
+        initialPoId: initialPoId,
+        initialGrnId: initialGrnId,
+      ),
     );
   }
 }
 
 class _SupplierInvoicesView extends StatefulWidget {
-  const _SupplierInvoicesView();
+  const _SupplierInvoicesView({
+    this.initialInvoiceId,
+    this.initialPoId,
+    this.initialGrnId,
+  });
+
+  final String? initialInvoiceId;
+  final String? initialPoId;
+  final String? initialGrnId;
 
   @override
   State<_SupplierInvoicesView> createState() => _SupplierInvoicesViewState();
 }
 
 class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
-  String? _selectedInvoiceId;
+  late String? _selectedInvoiceId = widget.initialInvoiceId;
+  bool _initialSelectionHandled = false;
 
   StatusTone _statusTone(String status) {
     switch (status.toUpperCase()) {
@@ -62,6 +99,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
       case 'APPROVED':
         return StatusTone.cyan;
       case 'VOID':
+      case 'DISPUTED':
         return StatusTone.occupied;
       default:
         return StatusTone.warning;
@@ -75,6 +113,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
       case 'APPROVED':
         return AppPalette.primaryContainer;
       case 'VOID':
+      case 'DISPUTED':
         return AppPalette.statusOccupied;
       default:
         return AppPalette.statusWarning;
@@ -91,9 +130,9 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
   String _isoDate(DateTime dt) =>
       '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
-  void _selectInvoice(ProcurementCubit procCubit, InvoiceDto inv) {
+  void _selectInvoice(SupplierInvoiceDetailCubit detailCubit, InvoiceDto inv) {
     setState(() => _selectedInvoiceId = inv.id);
-    procCubit.loadSupplierInvoiceDetail(inv.id);
+    detailCubit.loadInvoice(inv.id);
   }
 
   Future<void> _pickDateRange(
@@ -134,7 +173,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final procCubit = context.read<ProcurementCubit>();
+    final detailCubit = context.read<SupplierInvoiceDetailCubit>();
     final invListCubit = context.read<SupplierInvoiceListCubit>();
 
     return MultiBlocListener(
@@ -142,11 +181,11 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         BlocListener<BranchContextCubit, BranchContextState>(
           listenWhen: (p, c) => p.activeBranchId != c.activeBranchId,
           listener: (_, bState) {
-            procCubit.load(branchId: bState.activeBranchId);
+            detailCubit.loadLookups(branchId: bState.activeBranchId);
             invListCubit.setFilter('branch_id', bState.activeBranchId);
           },
         ),
-        BlocListener<ProcurementCubit, ProcurementState>(
+        BlocListener<SupplierInvoiceDetailCubit, SupplierInvoiceDetailState>(
           listener: (context, state) {
             if (state.feedbackMessage != null) {
               AppSnack.show(
@@ -154,7 +193,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 state.feedbackMessage!,
                 state.feedbackSeverity ?? AppSnackSeverity.info,
               );
-              procCubit.clearFeedback();
+              detailCubit.clearFeedback();
             }
           },
         ),
@@ -171,15 +210,44 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
           },
         ),
       ],
-      child: BlocBuilder<ProcurementCubit, ProcurementState>(
-        builder: (context, procState) {
+      child: BlocBuilder<SupplierInvoiceDetailCubit, SupplierInvoiceDetailState>(
+        builder: (context, detailState) {
           return BlocBuilder<SupplierInvoiceListCubit,
               PaginatedState<InvoiceDto>>(
             builder: (context, invState) {
-              final totalAp = procState.supplierInvoices
-                  .fold<double>(0, (s, i) => s + i.totalAmount);
-              final totalPaid = procState.supplierInvoices
-                  .fold<double>(0, (s, i) => s + i.paidAmount);
+              final visibleItems = invState.items.where((i) {
+                if (widget.initialPoId != null &&
+                    widget.initialPoId!.isNotEmpty &&
+                    i.poId != widget.initialPoId) {
+                  return false;
+                }
+                if (widget.initialGrnId != null &&
+                    widget.initialGrnId!.isNotEmpty &&
+                    i.grnId != widget.initialGrnId) {
+                  return false;
+                }
+                return true;
+              }).toList();
+
+              if (!_initialSelectionHandled && visibleItems.isNotEmpty) {
+                _initialSelectionHandled = true;
+                if (_selectedInvoiceId == null) {
+                  final first = visibleItems.first;
+                  _selectedInvoiceId = first.id;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) detailCubit.loadInvoice(first.id);
+                  });
+                }
+              }
+
+              final totalAp = visibleItems.fold<double>(
+                0,
+                (s, i) => s + i.totalAmount,
+              );
+              final totalPaid = visibleItems.fold<double>(
+                0,
+                (s, i) => s + i.paidAmount,
+              );
               final outstanding =
                   (totalAp - totalPaid).clamp(0.0, double.infinity);
 
@@ -187,7 +255,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 hasSelection: _selectedInvoiceId != null,
                 onBackToMaster: () =>
                     setState(() => _selectedInvoiceId = null),
-                masterWidth: 520,
+                masterWidth: 460,
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -213,9 +281,9 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                           dense: true,
                           onPressed: () => _showCreateInvoiceModal(
                             context,
-                            procCubit,
+                            detailCubit,
                             invListCubit,
-                            procState,
+                            detailState,
                           ),
                         ),
                       ],
@@ -229,8 +297,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       value: '\$${totalAp.toStringAsFixed(0)}',
                       icon: Icons.receipt_outlined,
                       accentColor: AppPalette.primaryContainer,
-                      footerLeft:
-                          '${procState.supplierInvoices.length} total bills',
+                      footerLeft: '${visibleItems.length} shown bills',
                       footerRight: '3-WAY MATCH',
                     ),
                     VitreousKpiItem(
@@ -255,16 +322,17 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 ),
                 master: _buildMasterPanel(
                   context,
-                  procState,
+                  detailState,
                   invState,
-                  procCubit,
+                  visibleItems,
+                  detailCubit,
                   invListCubit,
                 ),
                 detail: _buildDetailPanel(
                   context,
-                  procState,
+                  detailState,
                   invState,
-                  procCubit,
+                  detailCubit,
                   invListCubit,
                 ),
               );
@@ -277,9 +345,10 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
 
   Widget _buildMasterPanel(
     BuildContext context,
-    ProcurementState procState,
+    SupplierInvoiceDetailState detailState,
     PaginatedState<InvoiceDto> invState,
-    ProcurementCubit procCubit,
+    List<InvoiceDto> visibleItems,
+    SupplierInvoiceDetailCubit detailCubit,
     SupplierInvoiceListCubit invListCubit,
   ) {
     final l10n = AppLocalizations.of(context);
@@ -306,6 +375,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               'PENDING_MATCH',
               'APPROVED',
               'PAID',
+              'DISPUTED',
               'VOID',
             ])
               ChipBadge(
@@ -317,6 +387,20 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   st == 'ALL' ? null : st,
                 ),
               ),
+            if (widget.initialPoId != null && widget.initialPoId!.isNotEmpty)
+              ChipBadge(
+                label: 'PO Filter â€¢ Clear',
+                tone: StatusTone.cyan,
+                selected: true,
+                onTap: () => context.go('/procurement/invoices'),
+              ),
+            if (widget.initialGrnId != null && widget.initialGrnId!.isNotEmpty)
+              ChipBadge(
+                label: 'GRN Filter â€¢ Clear',
+                tone: StatusTone.cyan,
+                selected: true,
+                onTap: () => context.go('/procurement/invoices'),
+              ),
             _compactDropdownFilter(
               context,
               label: 'Branch',
@@ -326,10 +410,10 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   value: null,
                   child: Text('All Branches'),
                 ),
-                ...procState.branches.map(
+                ...detailState.branches.map(
                   (b) => DropdownMenuItem<String?>(
                     value: b.id,
-                    child: Text('${b.code} — ${b.name}'),
+                    child: Text('${b.code} â€” ${b.name}'),
                   ),
                 ),
               ],
@@ -344,10 +428,10 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                   value: null,
                   child: Text('All Suppliers'),
                 ),
-                ...procState.suppliers.map(
+                ...detailState.suppliers.map(
                   (s) => DropdownMenuItem<String?>(
                     value: s.id,
-                    child: Text('${s.code} — ${s.name}'),
+                    child: Text('${s.code} â€” ${s.name}'),
                   ),
                 ),
               ],
@@ -395,7 +479,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               ),
               label: Text(
                 hasDateRange
-                    ? '${invState.query.startDate ?? ''} → ${invState.query.endDate ?? ''}'
+                    ? '${invState.query.startDate ?? ''} â†’ ${invState.query.endDate ?? ''}'
                     : 'Date Range',
                 style: type.mono10.copyWith(
                   color: hasDateRange
@@ -428,9 +512,9 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         ),
         const SizedBox(height: 10),
         Expanded(
-          child: invState.isLoading && invState.items.isEmpty
+          child: invState.isLoading && visibleItems.isEmpty
               ? const Center(child: CircularProgressIndicator())
-              : invState.items.isEmpty
+              : visibleItems.isEmpty
                   ? GlassPanel(
                       padding: const EdgeInsets.all(24),
                       child: Center(
@@ -444,20 +528,20 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       ),
                     )
                   : ListView.separated(
-                      itemCount: invState.items.length,
+                      itemCount: visibleItems.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, idx) {
-                        final inv = invState.items[idx];
+                        final inv = visibleItems[idx];
                         final supName = inv.supplierName.isNotEmpty
                             ? inv.supplierName
-                            : procState.suppliers
+                            : detailState.suppliers
                                     .where((s) => s.id == inv.supplierId)
                                     .map((s) => s.name)
                                     .firstOrNull ??
                                 inv.supplierId;
                         final branchLabel = inv.branchName.isNotEmpty
                             ? inv.branchName
-                            : procState.branches
+                            : detailState.branches
                                     .where((b) => b.id == inv.branchId)
                                     .map((b) => b.code)
                                     .firstOrNull ??
@@ -478,7 +562,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                           paidAmount: inv.paidAmount,
                           dueDate: inv.dueDate,
                           timestamp: _shortTimestamp(inv.createdAt),
-                          onTap: () => _selectInvoice(procCubit, inv),
+                          onTap: () => _selectInvoice(detailCubit, inv),
                         );
                       },
                     ),
@@ -550,7 +634,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'PAGE ${meta.page} OF ${meta.totalPages} • ${meta.total} TOTAL',
+            'PAGE ${meta.page} OF ${meta.totalPages} â€¢ ${meta.total} TOTAL',
             style: type.mono10.copyWith(color: AppPalette.onSurfaceVariant),
           ),
           Row(
@@ -580,13 +664,12 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
 
   Widget _buildDetailPanel(
     BuildContext context,
-    ProcurementState procState,
+    SupplierInvoiceDetailState detailState,
     PaginatedState<InvoiceDto> invState,
-    ProcurementCubit procCubit,
+    SupplierInvoiceDetailCubit detailCubit,
     SupplierInvoiceListCubit invListCubit,
   ) {
     final type = context.type;
-    final radii = context.radii;
 
     if (_selectedInvoiceId == null) {
       return GlassPanel(
@@ -636,11 +719,11 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
       );
     }
 
-    final detail = procState.selectedInvoiceDetail?.id == _selectedInvoiceId
-        ? procState.selectedInvoiceDetail
+    final detail = detailState.invoice?.id == _selectedInvoiceId
+        ? detailState.invoice
         : invState.items.where((i) => i.id == _selectedInvoiceId).firstOrNull;
 
-    if (procState.isDetailLoading && detail == null) {
+    if (detailState.isLoading && detail == null) {
       return const GlassPanel(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
@@ -659,321 +742,47 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
       );
     }
 
-    final auth = context.watch<AuthBloc>().state;
-    final isAdmin =
-        auth is AuthAuthenticated && auth.hasRole(WorkshopRole.admin);
     final balance =
         (detail.totalAmount - detail.paidAmount).clamp(0.0, double.infinity);
-    final paidRatio = detail.totalAmount > 0
-        ? (detail.paidAmount / detail.totalAmount).clamp(0.0, 1.0)
-        : 0.0;
-    final accent = _statusAccent(detail.status);
-    final canApprove = detail.status == 'PENDING_MATCH';
-    final canPay = detail.status == 'APPROVED' && balance > 0;
-    // Lifecycle guard: Void allowed only if not PAID/VOID and paidAmount == 0
-    final canVoid = detail.status != 'PAID' &&
-        detail.status != 'VOID' &&
-        detail.paidAmount == 0;
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Hero Banner
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppPalette.a(accent, 0.14),
-                    AppPalette.surfaceContainerLowest,
-                  ],
-                ),
-                borderRadius: radii.defaultBorder,
-                border: Border.all(color: AppPalette.a(accent, 0.35)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            StatusBadge(
-                              label: detail.status,
-                              tone: _statusTone(detail.status),
-                            ),
-                            StatusBadge(
-                              label: detail.paymentMethod,
-                              tone: StatusTone.cyan,
-                            ),
-                            if (detail.branchName.isNotEmpty)
-                              StatusBadge(
-                                label: detail.branchName,
-                                tone: StatusTone.neutral,
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '\$${detail.totalAmount.toStringAsFixed(2)}',
-                        style: type.mono16BoldTight.copyWith(
-                          fontSize: 20,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    detail.invoiceNumber,
-                    style: type.sans18.copyWith(
-                      color: AppPalette.onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 14,
-                    runSpacing: 6,
-                    children: [
-                      _metaPill(
-                        context,
-                        Icons.storefront_outlined,
-                        detail.supplierName.isNotEmpty
-                            ? detail.supplierName
-                            : detail.supplierId,
-                      ),
-                      if (detail.poNumber != null &&
-                          detail.poNumber!.isNotEmpty)
-                        _metaPill(
-                          context,
-                          Icons.assignment_outlined,
-                          'PO: ${detail.poNumber}',
-                        ),
-                      if (detail.grnNumber != null &&
-                          detail.grnNumber!.isNotEmpty)
-                        _metaPill(
-                          context,
-                          Icons.local_shipping_outlined,
-                          'GRN: ${detail.grnNumber}',
-                        ),
-                      if (detail.dueDate != null && detail.dueDate!.isNotEmpty)
-                        _metaPill(
-                          context,
-                          Icons.event_outlined,
-                          'Due: ${detail.dueDate}',
-                        ),
-                      if (detail.approvedByName != null &&
-                          detail.approvedByName!.isNotEmpty)
-                        _metaPill(
-                          context,
-                          Icons.verified_outlined,
-                          'Approved: ${detail.approvedByName}',
-                        ),
-                      if (detail.paidAt != null && detail.paidAt!.isNotEmpty)
-                        _metaPill(
-                          context,
-                          Icons.check_circle_outline,
-                          'Paid: ${_shortTimestamp(detail.paidAt!)}',
-                        ),
-                      _metaPill(
-                        context,
-                        Icons.schedule,
-                        _shortTimestamp(detail.createdAt),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Payment Progress Bar
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppPalette.surfaceContainerLowest,
-                borderRadius: radii.defaultBorder,
-                border: Border.all(color: AppPalette.glassStroke),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'SETTLEMENT PROGRESS',
-                        style: type.mono10.copyWith(color: AppPalette.outline),
-                      ),
-                      Text(
-                        '${(paidRatio * 100).toStringAsFixed(0)}% SETTLED',
-                        style: type.mono10Bold.copyWith(
-                          color: paidRatio >= 1.0
-                              ? AppPalette.statusAvailable
-                              : AppPalette.primaryContainer,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: radii.fullBorder,
-                    child: LinearProgressIndicator(
-                      value: paidRatio,
-                      minHeight: 6,
-                      backgroundColor: AppPalette.trackBg,
-                      valueColor: AlwaysStoppedAnimation(
-                        paidRatio >= 1.0
-                            ? AppPalette.statusAvailable
-                            : AppPalette.primaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Telemetry KPI Strip
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final w = constraints.maxWidth;
-                final cols = w >= 460 ? 3 : (w >= 300 ? 2 : 1);
-                final cardWidth =
-                    ((w - (cols - 1) * 8) / cols).clamp(130.0, 420.0);
-                final tiles = [
-                  ObsidianKpiTile(
-                    eyebrow: 'TOTAL BILLED',
-                    value: '\$${detail.totalAmount.toStringAsFixed(2)}',
-                    accentColor: AppPalette.primaryContainer,
-                    subtitle: detail.subtotalAmount > 0
-                        ? 'Sub \$${detail.subtotalAmount.toStringAsFixed(2)} + Tax \$${detail.taxAmount.toStringAsFixed(2)}'
-                        : detail.paymentMethod,
-                  ),
-                  ObsidianKpiTile(
-                    eyebrow: 'PAID AMOUNT',
-                    value: '\$${detail.paidAmount.toStringAsFixed(2)}',
-                    accentColor: AppPalette.statusAvailable,
-                    valueColor: AppPalette.statusAvailable,
-                    subtitle: detail.paidAt != null
-                        ? 'Settled ${_shortTimestamp(detail.paidAt!)}'
-                        : 'Disbursed to date',
-                  ),
-                  ObsidianKpiTile(
-                    eyebrow: 'BALANCE DUE',
-                    value: '\$${balance.toStringAsFixed(2)}',
-                    accentColor: balance > 0
-                        ? AppPalette.statusWarning
-                        : AppPalette.statusAvailable,
-                    valueColor: balance > 0
-                        ? AppPalette.statusWarning
-                        : AppPalette.statusAvailable,
-                    subtitle: detail.dueDate != null
-                        ? 'Due ${detail.dueDate}'
-                        : detail.status,
-                  ),
-                ];
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final tile in tiles)
-                      SizedBox(width: cardWidth, child: tile),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            // Lifecycle Actions
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                if (canApprove)
-                  NeonButton(
-                    label: 'Approve Invoice (SUPERVISOR+)',
-                    icon: Icons.verified_outlined,
-                    variant: NeonButtonVariant.primary,
-                    onPressed: () async {
-                      await procCubit.approveSupplierInvoice(detail.id);
-                      await invListCubit.load();
-                    },
-                  ),
-                if (canPay)
-                  NeonButton(
-                    label: isAdmin
-                        ? 'Settle Payment (\$${balance.toStringAsFixed(2)})'
-                        : 'Settle Payment (ADMIN ONLY)',
-                    icon:
-                        isAdmin ? Icons.payments_outlined : Icons.lock_outline,
-                    variant: NeonButtonVariant.primary,
-                    onPressed: isAdmin
-                        ? () => _showPayModal(
-                              context,
-                              procCubit,
-                              invListCubit,
-                              detail,
-                              balance,
-                            )
-                        : null,
-                  ),
-                if (canVoid)
-                  NeonButton(
-                    label: AppLocalizations.of(context).salesVoidInvoice,
-                    icon: Icons.delete_outline,
-                    variant: NeonButtonVariant.danger,
-                    onPressed: () async {
-                      final ok = await ObsidianConfirmModal.show(
-                        context,
-                        title: 'Void Supplier Invoice?',
-                        message: 'Void ${detail.invoiceNumber}?',
-                        confirmLabel: 'Void',
-                        isDanger: true,
-                      );
-                      if (ok) {
-                        await procCubit.voidSupplierInvoice(detail.id);
-                        await invListCubit.load();
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ],
-        ),
+    return SupplierInvoiceDocumentView(
+      invoice: detail,
+      poDetail: detailState.poDetail,
+      grnDetail: detailState.grnDetail,
+      supplier: detailState.supplier,
+      branch: detailState.branch,
+      isLoading: detailState.isLoading,
+      isSubmitting: detailState.isSubmitting,
+      onApprove: () async {
+        final ok = await detailCubit.approveInvoice(detail.id);
+        if (ok) await invListCubit.load();
+      },
+      onPay: () => _showPayModal(
+        context,
+        detailCubit,
+        invListCubit,
+        detail,
+        balance,
       ),
-    );
-  }
-
-  Widget _metaPill(BuildContext context, IconData icon, String text) {
-    final type = context.type;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13, color: AppPalette.onSurfaceVariant),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            overflow: TextOverflow.ellipsis,
-            style: type.mono10.copyWith(color: AppPalette.onSurfaceVariant),
-          ),
-        ),
-      ],
+      onVoid: () async {
+        final ok = await ObsidianConfirmModal.show(
+          context,
+          title: 'Void Supplier Invoice?',
+          message: 'Void ${detail.invoiceNumber}?',
+          confirmLabel: 'Void',
+          isDanger: true,
+        );
+        if (ok) {
+          final voided = await detailCubit.voidInvoice(detail.id);
+          if (voided) await invListCubit.load();
+        }
+      },
     );
   }
 
   Future<void> _showPayModal(
     BuildContext context,
-    ProcurementCubit procCubit,
+    SupplierInvoiceDetailCubit detailCubit,
     SupplierInvoiceListCubit invListCubit,
     InvoiceDto inv,
     double balance,
@@ -987,7 +796,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         builder: (ctx, setModalState) => ObsidianModal(
           title: 'Settle Supplier Invoice',
           subtitle:
-              '${inv.invoiceNumber} • Remaining Balance: \$${balance.toStringAsFixed(2)}',
+              '${inv.invoiceNumber} â€¢ Remaining Balance: \$${balance.toStringAsFixed(2)}',
           icon: Icons.payments_outlined,
           endpointTag: 'POST /api/invoices/${inv.id}/pay',
           roleTag: 'ADMIN',
@@ -1007,7 +816,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               );
               return;
             }
-            await procCubit.paySupplierInvoice(inv.id, amount: amt);
+            await detailCubit.payInvoice(inv.id, amount: amt);
             await invListCubit.load();
             if (ctx.mounted) Navigator.of(ctx).pop();
           },
@@ -1064,12 +873,13 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
 
   Future<void> _showCreateInvoiceModal(
     BuildContext context,
-    ProcurementCubit procCubit,
+    SupplierInvoiceDetailCubit detailCubit,
     SupplierInvoiceListCubit invListCubit,
-    ProcurementState state,
+    SupplierInvoiceDetailState state,
   ) async {
-    String? branchId = state.activeBranchId ??
-        (state.branches.isNotEmpty ? state.branches.first.id : null);
+    String? branchId =
+        context.read<BranchContextCubit>().state.activeBranchId ??
+            (state.branches.isNotEmpty ? state.branches.first.id : null);
     String? supplierId =
         state.suppliers.isNotEmpty ? state.suppliers.first.id : null;
     String? poId;
@@ -1096,7 +906,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
           primaryLabel: AppLocalizations.of(ctx).procCreateInvoice,
           onPrimary: () async {
             if (branchId == null || supplierId == null) return;
-            final created = await procCubit.createSupplierInvoice(
+            final created = await detailCubit.createInvoice(
               CreateInvoiceReq(
                 invoiceNumber: numCtrl.text.trim(),
                 branchId: branchId!,
@@ -1113,7 +923,6 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               await invListCubit.load(page: 1);
               if (mounted) {
                 setState(() => _selectedInvoiceId = created.id);
-                await procCubit.loadSupplierInvoiceDetail(created.id);
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
             }
@@ -1137,7 +946,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       .map((b) => DropdownMenuItem(
                             value: b.id,
                             child: Text(
-                              '${b.code} — ${b.name}',
+                              '${b.code} â€” ${b.name}',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ))
@@ -1155,7 +964,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       .map((s) => DropdownMenuItem(
                             value: s.id,
                             child: Text(
-                              '${s.code} — ${s.name}',
+                              '${s.code} â€” ${s.name}',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ))
