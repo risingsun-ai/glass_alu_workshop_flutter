@@ -703,6 +703,29 @@ class SalesSettingsState extends Equatable {
       ];
 }
 
+/// Paginated Sales Branch Configs controller wrapping `GET /api/sales/config`.
+class SalesBranchConfigListCubit
+    extends PaginatedResourceCubit<SalesBranchConfigDto> {
+  SalesBranchConfigListCubit(GlassAluApiClient client)
+      : super(
+          initialQuery: const PageFilterQuery(page: 1, limit: 15),
+          fetcher: (query, _) => client.salesCrm.listSalesConfigs(query),
+        );
+}
+
+/// Paginated Sales Pricing Rules controller wrapping `GET /api/sales/pricing-rules`.
+class PricingRulesListCubit extends PaginatedResourceCubit<PricingRuleDto> {
+  PricingRulesListCubit(GlassAluApiClient client)
+      : super(
+          initialQuery: const PageFilterQuery(page: 1, limit: 15),
+          fetcher: (query, filters) => client.salesCrm.listPricingRules(
+            page: query,
+            ruleType: filters['rule_type'] as String?,
+            customerTier: filters['customer_tier'] as String?,
+          ),
+        );
+}
+
 /// Screen 2.5 Sales Configuration & Pricing Rules controller (`/sales/settings`).
 class SalesSettingsCubit extends Cubit<SalesSettingsState> {
   SalesSettingsCubit(this._client) : super(const SalesSettingsState());
