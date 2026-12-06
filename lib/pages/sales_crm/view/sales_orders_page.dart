@@ -24,23 +24,43 @@ class SalesOrdersPage extends StatelessWidget {
     super.key,
     required this.client,
     this.initialOrderId,
+    this.initialCustomerId,
+    this.initialQuoteId,
+    this.initialStatus,
   });
 
   final GlassAluApiClient client;
   final String? initialOrderId;
+  final String? initialCustomerId;
+  final String? initialQuoteId;
+  final String? initialStatus;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => SalesOrdersCubit(client)..load(),
-      child: _SalesOrdersView(initialOrderId: initialOrderId),
+      create: (_) => SalesOrdersCubit(
+        client,
+        initialCustomerId: initialCustomerId,
+        initialStatus: initialStatus,
+      )..load(),
+      child: _SalesOrdersView(
+        initialOrderId: initialOrderId,
+        initialQuoteId: initialQuoteId,
+        initialStatus: initialStatus,
+      ),
     );
   }
 }
 
 class _SalesOrdersView extends StatefulWidget {
-  const _SalesOrdersView({this.initialOrderId});
+  const _SalesOrdersView({
+    this.initialOrderId,
+    this.initialQuoteId,
+    this.initialStatus,
+  });
   final String? initialOrderId;
+  final String? initialQuoteId;
+  final String? initialStatus;
 
   @override
   State<_SalesOrdersView> createState() => _SalesOrdersViewState();
@@ -49,14 +69,64 @@ class _SalesOrdersView extends StatefulWidget {
 class _SalesOrdersViewState extends State<_SalesOrdersView> {
   SalesOrderDto? _selected;
   bool _loadingDetail = false;
-  String _statusFilter = 'ALL';
+  bool _loadingRelations = false;
+  List<CustomerInvoiceDto> _linkedInvoices = const [];
+  List<CuttingJobSummaryDto> _linkedJobs = const [];
+  late String _statusFilter = widget.initialStatus ?? 'ALL';
   bool _initialHandled = false;
   final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialOrderId != null && widget.initialOrderId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadOrderById(
+          context.read<SalesOrdersCubit>(),
+          widget.initialOrderId!,
+        );
+      });
+    }
+  }
 
   @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadOrderById(SalesOrdersCubit cubit, String orderId) async {
+    setState(() => _loadingDetail = true);
+    final detail = await cubit.getOrderDetail(orderId);
+    if (!mounted) return;
+    if (detail != null) {
+      setState(() {
+        _selected = detail;
+        _loadingDetail = false;
+      });
+      await _loadRelations(cubit, detail.id);
+    } else {
+      setState(() => _loadingDetail = false);
+    }
+  }
+
+  Future<void> _loadRelations(SalesOrdersCubit cubit, String orderId) async {
+    setState(() {
+      _loadingRelations = true;
+      _linkedInvoices = const [];
+      _linkedJobs = const [];
+    });
+    final res = await Future.wait([
+      cubit.listOrderInvoices(orderId),
+      cubit.listOrderCuttingJobs(orderId),
+    ]);
+    if (!mounted || _selected?.id != orderId) return;
+    setState(() {
+      _linkedInvoices = res[0] as List<CustomerInvoiceDto>;
+      _linkedJobs = res[1] as List<CuttingJobSummaryDto>;
+      _loadingRelations = false;
+    });
   }
 
   Future<void> _selectOrder(SalesOrdersCubit cubit, SalesOrderDto order) async {
@@ -66,10 +136,12 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     });
     final detail = await cubit.getOrderDetail(order.id);
     if (!mounted) return;
+    final resolved = detail ?? order;
     setState(() {
-      if (detail != null) _selected = detail;
+      _selected = resolved;
       _loadingDetail = false;
     });
+    await _loadRelations(cubit, resolved.id);
   }
 
   Future<void> _pickDateRange(
@@ -153,14 +225,23 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
         final items = state.items;
         if (!_initialHandled && items.isNotEmpty) {
           _initialHandled = true;
+          SalesOrderDto? target;
           if (widget.initialOrderId != null) {
-            final match =
-                items.where((o) => o.id == widget.initialOrderId).firstOrNull;
-            if (match != null) {
-              _selected = match;
-            }
+            target = items
+                .where((o) => o.id == widget.initialOrderId)
+                .firstOrNull;
+          } else if (widget.initialQuoteId != null) {
+            target = items
+                .where((o) => o.quoteId == widget.initialQuoteId)
+                .firstOrNull;
           }
-          _selected ??= items.first;
+          if (target != null || widget.initialOrderId == null) {
+            final resolved = target ?? items.first;
+            _selected ??= resolved;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _selectOrder(cubit, resolved);
+            });
+          }
         }
 
         final totalRevenue =
@@ -329,10 +410,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                             'ALL',
                             'CONFIRMED',
                             'IN_PRODUCTION',
-                            'READY',
+                            'READY_FOR_DISPATCH',
                             'DELIVERED',
                             'INVOICED',
-                            'COMPLETED',
                             'CANCELLED',
                           ])
                             InkWell(
@@ -670,6 +750,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
               : _OrderDetailPane(
                   order: _selected!,
                   isLoading: _loadingDetail,
+                  loadingRelations: _loadingRelations,
+                  linkedInvoices: _linkedInvoices,
+                  linkedJobs: _linkedJobs,
                   onUpdateOrder: () =>
                       _showUpdateOrderDialog(context, cubit, _selected!),
                   onIssueInvoice: () =>
@@ -702,16 +785,19 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     SalesOrdersCubit cubit,
     SalesOrderDto order,
   ) async {
-    const allowedStatuses = [
+    const baseStatuses = [
       'CONFIRMED',
       'IN_PRODUCTION',
-      'READY',
+      'READY_FOR_DISPATCH',
       'DELIVERED',
-      'COMPLETED',
+      'INVOICED',
     ];
-    var status = allowedStatuses.contains(order.status)
-        ? order.status
-        : 'DELIVERED';
+    final currentUpper = order.status.toUpperCase();
+    final allowedStatuses = [
+      ...baseStatuses,
+      if (!baseStatuses.contains(currentUpper)) currentUpper,
+    ];
+    var status = currentUpper;
     final deliveryCtrl = TextEditingController(
       text: DateTime.now()
           .add(const Duration(days: 4))
@@ -969,6 +1055,9 @@ class _OrderDetailPane extends StatelessWidget {
   const _OrderDetailPane({
     required this.order,
     required this.isLoading,
+    required this.loadingRelations,
+    required this.linkedInvoices,
+    required this.linkedJobs,
     required this.onUpdateOrder,
     required this.onIssueInvoice,
     required this.onAdvanceStatus,
@@ -977,6 +1066,9 @@ class _OrderDetailPane extends StatelessWidget {
 
   final SalesOrderDto order;
   final bool isLoading;
+  final bool loadingRelations;
+  final List<CustomerInvoiceDto> linkedInvoices;
+  final List<CuttingJobSummaryDto> linkedJobs;
   final VoidCallback onUpdateOrder;
   final VoidCallback onIssueInvoice;
   final void Function(String nextStatus) onAdvanceStatus;
@@ -989,9 +1081,11 @@ class _OrderDetailPane extends StatelessWidget {
 
     return GlassPanel(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Order Dossier Header
           Wrap(
             spacing: 12,
@@ -1066,9 +1160,14 @@ class _OrderDetailPane extends StatelessWidget {
               ),
               if (order.quoteId != null && order.quoteId!.isNotEmpty)
                 OutlinedButton.icon(
-                  onPressed: () => context.go('/sales/quotes'),
+                  onPressed: () =>
+                      context.go('/sales/quotes/${order.quoteId}'),
                   icon: const Icon(Icons.link, size: 15),
-                  label: const Text('Originating Quote'),
+                  label: Text(
+                    order.quoteNumber != null && order.quoteNumber!.isNotEmpty
+                        ? 'Quote: ${order.quoteNumber}'
+                        : 'Originating Quote',
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppPalette.secondary,
                     side: BorderSide(
@@ -1092,8 +1191,10 @@ class _OrderDetailPane extends StatelessWidget {
                   eyebrow: 'CLIENT ACCOUNT',
                   title: order.customerName ?? order.customerId,
                   sub: order.customerCode.isNotEmpty
-                      ? order.customerCode
-                      : 'ID: ${order.customerId}',
+                      ? '${order.customerCode} • View Dossier →'
+                      : 'ID: ${order.customerId} • View Dossier →',
+                  onTap: () =>
+                      context.go('/sales/customers/${order.customerId}'),
                 ),
                 _metaCard(
                   context,
@@ -1132,8 +1233,10 @@ class _OrderDetailPane extends StatelessWidget {
               );
             },
           ),
-          // Linked Workshop Cutting Jobs
-          if (order.spawnedCuttingJobs.isNotEmpty) ...[
+          // Linked Workshop Cutting Jobs (via GET /api/jobs?sales_order_id=...)
+          if (loadingRelations ||
+              linkedJobs.isNotEmpty ||
+              order.spawnedCuttingJobs.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -1147,23 +1250,236 @@ class _OrderDetailPane extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'LINKED 2D CNC CUTTING JOBS (${order.spawnedCuttingJobs.length})',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.primaryContainer,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'LINKED 2D CNC CUTTING JOBS (${linkedJobs.isNotEmpty ? linkedJobs.length : order.spawnedCuttingJobs.length})',
+                        style: type.mono10.copyWith(
+                          color: AppPalette.primaryContainer,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.go(
+                          '/cutting/jobs?sales_order_id=${order.id}',
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 13),
+                        label: const Text('View in Queue'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
+                  if (loadingRelations && linkedJobs.isEmpty)
+                    const LinearProgressIndicator(minHeight: 2)
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (linkedJobs.isNotEmpty)
+                          for (final job in linkedJobs)
+                            InkWell(
+                              onTap: () => context
+                                  .go('/cutting/jobs/${job.id}/optimize'),
+                              borderRadius: context.radii.lgBorder,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppPalette.surfaceContainerLowest,
+                                  borderRadius: context.radii.lgBorder,
+                                  border: Border.all(
+                                    color: AppPalette.a(
+                                      AppPalette.primaryContainer,
+                                      0.4,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.content_cut,
+                                      size: 14,
+                                      color: AppPalette.primaryContainer,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      job.jobNumber,
+                                      style: type.mono11Bold.copyWith(
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${job.overallUtilizationPct.toStringAsFixed(0)}% yield',
+                                      style: type.mono10.copyWith(
+                                        color: AppPalette.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.a(
+                                          AppPalette.statusAvailable,
+                                          0.15,
+                                        ),
+                                        borderRadius:
+                                            context.radii.defaultBorder,
+                                      ),
+                                      child: Text(
+                                        job.status,
+                                        style: type.mono9Bold.copyWith(
+                                          color: AppPalette.statusAvailable,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                        else
+                          for (final job in order.spawnedCuttingJobs)
+                            InkWell(
+                              onTap: () => context
+                                  .go('/cutting/jobs/${job['id']}/optimize'),
+                              borderRadius: context.radii.lgBorder,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppPalette.surfaceContainerLowest,
+                                  borderRadius: context.radii.lgBorder,
+                                  border: Border.all(
+                                    color: AppPalette.a(
+                                      AppPalette.primaryContainer,
+                                      0.4,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.content_cut,
+                                      size: 14,
+                                      color: AppPalette.primaryContainer,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${job['job_number'] ?? job['id']}',
+                                      style: type.mono11Bold.copyWith(
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.a(
+                                          AppPalette.statusAvailable,
+                                          0.15,
+                                        ),
+                                        borderRadius:
+                                            context.radii.defaultBorder,
+                                      ),
+                                      child: Text(
+                                        '${job['status'] ?? 'DRAFT'}',
+                                        style: type.mono9Bold.copyWith(
+                                          color: AppPalette.statusAvailable,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+          // Linked Customer Invoices (via GET /api/sales/invoices?sales_order_id=...)
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppPalette.a(AppPalette.secondary, 0.06),
+              borderRadius: context.radii.lgBorder,
+              border: Border.all(
+                color: AppPalette.a(AppPalette.secondary, 0.25),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'LINKED CUSTOMER INVOICES (${linkedInvoices.length})',
+                      style: type.mono10.copyWith(
+                        color: AppPalette.secondary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    if (linkedInvoices.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () => context.go(
+                          '/sales/invoices?sales_order_id=${order.id}',
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 13),
+                        label: const Text('View All'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (loadingRelations)
+                  const LinearProgressIndicator(minHeight: 2)
+                else if (linkedInvoices.isEmpty)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'No invoices issued for this order yet.',
+                        style: type.sans12.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                      ),
+                      if (order.status != 'CANCELLED' &&
+                          order.status != 'INVOICED')
+                        NeonButton(
+                          label: 'Issue Invoice',
+                          icon: Icons.receipt_long,
+                          dense: true,
+                          onPressed: onIssueInvoice,
+                        ),
+                    ],
+                  )
+                else
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final job in order.spawnedCuttingJobs)
+                      for (final inv in linkedInvoices)
                         InkWell(
-                          onTap: () => context
-                              .go('/cutting/jobs/${job['id']}/optimize'),
+                          onTap: () =>
+                              context.go('/sales/invoices/${inv.id}'),
                           borderRadius: context.radii.lgBorder,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -1174,25 +1490,31 @@ class _OrderDetailPane extends StatelessWidget {
                               color: AppPalette.surfaceContainerLowest,
                               borderRadius: context.radii.lgBorder,
                               border: Border.all(
-                                color: AppPalette.a(
-                                  AppPalette.primaryContainer,
-                                  0.4,
-                                ),
+                                color: AppPalette.a(AppPalette.secondary, 0.4),
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.content_cut,
+                                  Icons.receipt_long_outlined,
                                   size: 14,
-                                  color: AppPalette.primaryContainer,
+                                  color: AppPalette.secondary,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '${job['job_number'] ?? job['id']}',
+                                  inv.invoiceNumber,
                                   style: type.mono11Bold.copyWith(
-                                    color: AppPalette.primary,
+                                    color: AppPalette.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Bal: \$${inv.balanceDue.toStringAsFixed(2)}',
+                                  style: type.mono10.copyWith(
+                                    color: inv.balanceDue > 0
+                                        ? AppPalette.statusWarning
+                                        : AppPalette.statusAvailable,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -1203,15 +1525,15 @@ class _OrderDetailPane extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppPalette.a(
-                                      AppPalette.statusAvailable,
+                                      AppPalette.secondary,
                                       0.15,
                                     ),
                                     borderRadius: context.radii.defaultBorder,
                                   ),
                                   child: Text(
-                                    '${job['status'] ?? 'DRAFT'}',
+                                    inv.status,
                                     style: type.mono9Bold.copyWith(
-                                      color: AppPalette.statusAvailable,
+                                      color: AppPalette.secondary,
                                     ),
                                   ),
                                 ),
@@ -1221,10 +1543,9 @@ class _OrderDetailPane extends StatelessWidget {
                         ),
                     ],
                   ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
           const SizedBox(height: 12),
           // Order Lines Header
           Row(
@@ -1315,18 +1636,22 @@ class _OrderDetailPane extends StatelessWidget {
               ],
             ),
           ),
-          Expanded(
-            child: order.lines.isEmpty
-                ? Center(
+          order.lines.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
                     child: Text(
                       'No line items attached.',
                       style: type.sans12.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    itemCount: order.lines.length,
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: order.lines.length,
                     separatorBuilder: (_, __) => const Divider(
                       height: 1,
                       color: AppPalette.glassStroke,
@@ -1456,7 +1781,6 @@ class _OrderDetailPane extends StatelessWidget {
                       );
                     },
                   ),
-          ),
           const SizedBox(height: 10),
           // Financial Summary Footer
           Container(
@@ -1548,13 +1872,15 @@ class _OrderDetailPane extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (order.status != 'CANCELLED')
-                      NeonButton(
-                        label: AppLocalizations.of(context).salesUpdateOrder,
-                        icon: Icons.edit_calendar_outlined,
-                        dense: true,
-                        onPressed: onUpdateOrder,
-                      ),
+                    NeonButton(
+                      label: AppLocalizations.of(context).salesUpdateOrder,
+                      icon: Icons.edit_calendar_outlined,
+                      dense: true,
+                      onPressed: const {'CANCELLED', 'INVOICED'}
+                              .contains(order.status.toUpperCase())
+                          ? null
+                          : onUpdateOrder,
+                    ),
                     if (order.status == 'CONFIRMED')
                       NeonButton(
                         label: AppLocalizations.of(context).salesStartProduction,
@@ -1567,9 +1893,10 @@ class _OrderDetailPane extends StatelessWidget {
                         label: AppLocalizations.of(context).salesMarkReadyDispatch,
                         icon: Icons.local_shipping_outlined,
                         dense: true,
-                        onPressed: () => onAdvanceStatus('READY'),
+                        onPressed: () => onAdvanceStatus('READY_FOR_DISPATCH'),
                       )
-                    else if (order.status == 'READY')
+                    else if (order.status == 'READY_FOR_DISPATCH' ||
+                        order.status == 'READY')
                       NeonButton(
                         label: AppLocalizations.of(context).salesMarkDelivered,
                         icon: Icons.done_all,
@@ -1583,8 +1910,12 @@ class _OrderDetailPane extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (onCancelOrder != null &&
-                        order.status != 'COMPLETED' &&
-                        order.status != 'DELIVERED')
+                        !const {
+                          'DELIVERED',
+                          'INVOICED',
+                          'COMPLETED',
+                          'CANCELLED',
+                        }.contains(order.status.toUpperCase()))
                       TextButton(
                         onPressed: onCancelOrder,
                         child: Text(
@@ -1594,19 +1925,22 @@ class _OrderDetailPane extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (order.status != 'CANCELLED')
-                      NeonButton(
-                        label: AppLocalizations.of(context).salesIssueTaxInvoice,
-                        icon: Icons.receipt_long,
-                        variant: NeonButtonVariant.primary,
-                        onPressed: onIssueInvoice,
-                      ),
+                    NeonButton(
+                      label: AppLocalizations.of(context).salesIssueTaxInvoice,
+                      icon: Icons.receipt_long,
+                      variant: NeonButtonVariant.primary,
+                      onPressed: const {'CANCELLED', 'INVOICED'}
+                              .contains(order.status.toUpperCase())
+                          ? null
+                          : onIssueInvoice,
+                    ),
                   ],
                 ),
               ],
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1616,14 +1950,19 @@ class _OrderDetailPane extends StatelessWidget {
     required String eyebrow,
     required String title,
     required String sub,
+    VoidCallback? onTap,
   }) {
     final type = context.type;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppPalette.surfaceContainerLow,
         borderRadius: context.radii.lgBorder,
-        border: Border.all(color: AppPalette.glassStroke),
+        border: Border.all(
+          color: onTap != null
+              ? AppPalette.a(AppPalette.primaryContainer, 0.35)
+              : AppPalette.glassStroke,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1637,7 +1976,9 @@ class _OrderDetailPane extends StatelessWidget {
           Text(
             title,
             style: type.sans12.copyWith(
-              color: AppPalette.onSurface,
+              color: onTap != null
+                  ? AppPalette.primaryContainer
+                  : AppPalette.onSurface,
               fontWeight: FontWeight.w600,
             ),
             overflow: TextOverflow.ellipsis,
@@ -1651,6 +1992,12 @@ class _OrderDetailPane extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return card;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: context.radii.lgBorder,
+      child: card,
+    );
   }
 }
 
@@ -1661,8 +2008,8 @@ class _ProductionPipelineStepper extends StatelessWidget {
   static const _stages = [
     ('CONFIRMED', 'Confirmed'),
     ('IN_PRODUCTION', 'In Production'),
-    ('READY', 'Ready / QA'),
-    ('COMPLETED', 'Completed'),
+    ('READY_FOR_DISPATCH', 'Ready Dispatch'),
+    ('DELIVERED', 'Delivered / Invoiced'),
   ];
 
   int get _activeIndex {
@@ -1671,6 +2018,7 @@ class _ProductionPipelineStepper extends StatelessWidget {
         return 0;
       case 'IN_PRODUCTION':
         return 1;
+      case 'READY_FOR_DISPATCH':
       case 'READY':
         return 2;
       case 'DELIVERED':
