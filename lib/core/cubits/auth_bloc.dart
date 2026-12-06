@@ -115,7 +115,7 @@ class AuthAuthenticated extends AuthState {
   String get defaultLandingRoute {
     if (primaryRole == WorkshopRole.operator) return '/floor/scanner';
     if (primaryRole == WorkshopRole.estimator) return '/sales/quotes';
-    if (primaryRole.isAtLeast(WorkshopRole.supervisor)) return '/reports/sales';
+    if (primaryRole.isAtLeast(WorkshopRole.supervisor)) return '/reports/owner';
     return '/cutting/jobs';
   }
 
