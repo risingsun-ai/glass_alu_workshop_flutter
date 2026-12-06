@@ -22,21 +22,47 @@ import 'package:go_router/go_router.dart';
 /// Screen 2.1: Sales Quotes & Multi-Line Estimator Engine (`/sales/quotes`),
 /// cloned from Stitch `547f3ab7efae4b2eb8ac888e3b83423d`.
 class SalesQuotesPage extends StatelessWidget {
-  const SalesQuotesPage({super.key, required this.client});
+  const SalesQuotesPage({
+    super.key,
+    required this.client,
+    this.initialQuoteId,
+    this.initialCustomerId,
+    this.initialStatus,
+  });
   final GlassAluApiClient client;
+  final String? initialQuoteId;
+  final String? initialCustomerId;
+  final String? initialStatus;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => SalesQuotesCubit(client)..load(),
-      child: _SalesQuotesView(client: client),
+      create: (_) => SalesQuotesCubit(
+        client,
+        initialCustomerId: initialCustomerId,
+        initialStatus: initialStatus,
+      )..load(),
+      child: _SalesQuotesView(
+        client: client,
+        initialQuoteId: initialQuoteId,
+        initialCustomerId: initialCustomerId,
+        initialStatus: initialStatus,
+      ),
     );
   }
 }
 
 class _SalesQuotesView extends StatefulWidget {
-  const _SalesQuotesView({required this.client});
+  const _SalesQuotesView({
+    required this.client,
+    this.initialQuoteId,
+    this.initialCustomerId,
+    this.initialStatus,
+  });
   final GlassAluApiClient client;
+  final String? initialQuoteId;
+  final String? initialCustomerId;
+  final String? initialStatus;
 
   @override
   State<_SalesQuotesView> createState() => _SalesQuotesViewState();
@@ -46,10 +72,12 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
   SalesQuoteDto? _selected;
   bool _loadingDetail = false;
   bool _showDiagnostics = false;
+  SalesOrderSummaryDto? _convertedOrder;
+  bool _loadingConvertedOrder = false;
 
-  String _statusFilter = 'ALL';
+  late String _statusFilter = widget.initialStatus ?? 'ALL';
   String? _branchFilter;
-  String? _customerFilter;
+  late String? _customerFilter = widget.initialCustomerId;
   final TextEditingController _searchCtrl = TextEditingController();
 
   List<BranchDto> _branches = const [];
@@ -59,6 +87,59 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
   void initState() {
     super.initState();
     _loadFilterLookups();
+    if (widget.initialQuoteId != null && widget.initialQuoteId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadInitialQuote(
+          context.read<SalesQuotesCubit>(),
+          widget.initialQuoteId!,
+        );
+      });
+    }
+  }
+
+  Future<void> _loadInitialQuote(
+    SalesQuotesCubit cubit,
+    String quoteId,
+  ) async {
+    setState(() => _loadingDetail = true);
+    final detail = await cubit.getQuoteDetail(quoteId);
+    if (!mounted) return;
+    setState(() {
+      if (detail != null) _selected = detail;
+      _loadingDetail = false;
+    });
+    if (detail != null) {
+      await _loadConvertedOrderIfNeeded(cubit, detail);
+    }
+  }
+
+  Future<void> _loadConvertedOrderIfNeeded(
+    SalesQuotesCubit cubit,
+    SalesQuoteDto quote,
+  ) async {
+    if (quote.status.toUpperCase() != 'CONVERTED') {
+      if (_convertedOrder != null || _loadingConvertedOrder) {
+        setState(() {
+          _convertedOrder = null;
+          _loadingConvertedOrder = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _convertedOrder = null;
+      _loadingConvertedOrder = true;
+    });
+    final found = await cubit.findConvertedOrder(
+      quote.id,
+      customerId: quote.customerId,
+    );
+    if (!mounted || _selected?.id != quote.id) return;
+    setState(() {
+      _convertedOrder = found;
+      _loadingConvertedOrder = false;
+    });
   }
 
   @override
@@ -93,10 +174,12 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
     });
     final detail = await cubit.getQuoteDetail(q.id);
     if (!mounted) return;
+    final resolved = detail ?? q;
     setState(() {
-      if (detail != null) _selected = detail;
+      _selected = resolved;
       _loadingDetail = false;
     });
+    await _loadConvertedOrderIfNeeded(cubit, resolved);
   }
 
   Future<void> _pickDateRange(SalesQuotesCubit cubit, PaginatedState<SalesQuoteDto> state) async {
@@ -128,9 +211,13 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
     SalesQuotesCubit cubit,
     SalesQuoteDto quote,
   ) async {
-    var status = quote.status == 'SENT' || quote.status == 'ACCEPTED'
-        ? quote.status
-        : 'SENT';
+    final currentUpper = quote.status.toUpperCase();
+    const editableStatuses = ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED'];
+    var status = editableStatuses.contains(currentUpper) ? currentUpper : 'SENT';
+    final statusOptions = <String>[
+      ...editableStatuses,
+      if (!editableStatuses.contains(currentUpper)) currentUpper,
+    ];
     final notesCtrl = TextEditingController(text: quote.notes ?? '');
 
     final ok = await showObsidianModal<bool>(
@@ -161,13 +248,11 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                       initialValue: status,
                       dropdownColor: AppPalette.surfaceContainerLow,
                       decoration: const InputDecoration(
-                        labelText: 'QUOTE STATUS (SENT | ACCEPTED)',
+                        labelText: 'QUOTE STATUS',
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'SENT', child: Text('SENT')),
-                        DropdownMenuItem(
-                            value: 'ACCEPTED', child: Text('ACCEPTED')),
-                      ],
+                      items: statusOptions
+                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                          .toList(),
                       onChanged: (v) => setModalState(() => status = v ?? status),
                     ),
                     const SizedBox(height: 12),
@@ -236,6 +321,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
         return AppPalette.statusAvailable;
       case 'REJECTED':
       case 'EXPIRED':
+      case 'CANCELLED':
         return AppPalette.statusOccupied;
       case 'SENT':
         return AppPalette.statusReserved;
@@ -251,6 +337,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
         return StatusTone.available;
       case 'REJECTED':
       case 'EXPIRED':
+      case 'CANCELLED':
         return StatusTone.occupied;
       case 'SENT':
         return StatusTone.cyan;
@@ -279,7 +366,24 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
       builder: (context, state) {
         final items = state.items;
         if (_selected == null && items.isNotEmpty) {
-          _selected = items.first;
+          if (widget.initialQuoteId != null) {
+            final match = items
+                .where((q) => q.id == widget.initialQuoteId)
+                .firstOrNull;
+            if (match != null) {
+              _selected = match;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _loadConvertedOrderIfNeeded(cubit, match);
+              });
+            }
+          } else {
+            _selected = items.first;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _selected != null) {
+                _loadConvertedOrderIfNeeded(cubit, _selected!);
+              }
+            });
+          }
         }
         final totalPipeline =
             items.fold<double>(0, (s, q) => s + q.totalAmount);
@@ -449,6 +553,7 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                             'ACCEPTED',
                             'CONVERTED',
                             'REJECTED',
+                            'EXPIRED',
                           ])
                             InkWell(
                               onTap: () {
@@ -865,12 +970,25 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                   quote: _selected!,
                   isLoading: _loadingDetail,
                   showDiagnostics: _showDiagnostics,
+                  convertedOrder: _convertedOrder,
+                  loadingConvertedOrder: _loadingConvertedOrder,
                   onToggleDiagnostics: () =>
                       setState(() => _showDiagnostics = !_showDiagnostics),
-                  onEditQuote: () =>
-                      _showEditQuoteModal(context, cubit, _selected!),
-                  onConvert: () => _showConvertDialog(context, cubit, _selected!),
-                  onDelete: _selected!.status == 'DRAFT'
+                  onEditQuote: const {
+                    'DRAFT',
+                    'SENT',
+                    'ACCEPTED',
+                  }.contains(_selected!.status.toUpperCase())
+                      ? () => _showEditQuoteModal(context, cubit, _selected!)
+                      : null,
+                  onConvert: const {
+                    'DRAFT',
+                    'SENT',
+                    'ACCEPTED',
+                  }.contains(_selected!.status.toUpperCase())
+                      ? () => _showConvertDialog(context, cubit, _selected!)
+                      : null,
+                  onDelete: _selected!.status.toUpperCase() == 'DRAFT'
                       ? () async {
                           final ok = await cubit.deleteQuote(_selected!.id);
                           if (ok && mounted) setState(() => _selected = null);
@@ -888,6 +1006,8 @@ class _QuoteDetailPane extends StatelessWidget {
     required this.quote,
     required this.isLoading,
     required this.showDiagnostics,
+    this.convertedOrder,
+    this.loadingConvertedOrder = false,
     required this.onToggleDiagnostics,
     required this.onEditQuote,
     required this.onConvert,
@@ -897,9 +1017,11 @@ class _QuoteDetailPane extends StatelessWidget {
   final SalesQuoteDto quote;
   final bool isLoading;
   final bool showDiagnostics;
+  final SalesOrderSummaryDto? convertedOrder;
+  final bool loadingConvertedOrder;
   final VoidCallback onToggleDiagnostics;
-  final VoidCallback onEditQuote;
-  final VoidCallback onConvert;
+  final VoidCallback? onEditQuote;
+  final VoidCallback? onConvert;
   final VoidCallback? onDelete;
 
   @override
@@ -913,9 +1035,11 @@ class _QuoteDetailPane extends StatelessWidget {
 
     return GlassPanel(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Quote Header Dossier Card
           Wrap(
             spacing: 12,
@@ -992,12 +1116,13 @@ class _QuoteDetailPane extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 children: [
-                  NeonButton(
-                    label: 'Notes / Status',
-                    icon: Icons.edit_note_outlined,
-                    dense: true,
-                    onPressed: onEditQuote,
-                  ),
+                  if (onEditQuote != null)
+                    NeonButton(
+                      label: 'Notes / Status',
+                      icon: Icons.edit_note_outlined,
+                      dense: true,
+                      onPressed: onEditQuote,
+                    ),
                   if (onDelete != null)
                     IconButton(
                       tooltip: 'Delete Quote',
@@ -1026,8 +1151,10 @@ class _QuoteDetailPane extends StatelessWidget {
                       eyebrow: 'CLIENT ACCOUNT & CREDIT',
                       title: quote.customerName ?? quote.customerId,
                       sub: quote.customerCode.isNotEmpty
-                          ? quote.customerCode
-                          : 'ID: ${quote.customerId}',
+                          ? '${quote.customerCode} • View Dossier →'
+                          : 'ID: ${quote.customerId} • View Dossier →',
+                      onTap: () =>
+                          context.go('/sales/customers/${quote.customerId}'),
                     ),
                     const SizedBox(height: 8),
                     _metaCard(
@@ -1059,8 +1186,10 @@ class _QuoteDetailPane extends StatelessWidget {
                       eyebrow: 'CLIENT ACCOUNT & CREDIT',
                       title: quote.customerName ?? quote.customerId,
                       sub: quote.customerCode.isNotEmpty
-                          ? quote.customerCode
-                          : 'ID: ${quote.customerId}',
+                          ? '${quote.customerCode} • View Dossier →'
+                          : 'ID: ${quote.customerId} • View Dossier →',
+                      onTap: () =>
+                          context.go('/sales/customers/${quote.customerId}'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1294,18 +1423,22 @@ class _QuoteDetailPane extends StatelessWidget {
             ),
           ),
           // BOM Position Table
-          Expanded(
-            child: quote.lines.isEmpty
-                ? Center(
+          quote.lines.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
                     child: Text(
                       'No line items on this quote.',
                       style: type.sans12.copyWith(
                         color: AppPalette.onSurfaceVariant,
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    itemCount: quote.lines.length,
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: quote.lines.length,
                     separatorBuilder: (_, __) => const Divider(
                       height: 1,
                       color: AppPalette.glassStroke,
@@ -1464,7 +1597,6 @@ class _QuoteDetailPane extends StatelessWidget {
                       );
                     },
                   ),
-          ),
           const SizedBox(height: 10),
           // Ledger Summary Footer
           Container(
@@ -1570,7 +1702,34 @@ class _QuoteDetailPane extends StatelessWidget {
                           style: type.sans12.copyWith(color: AppPalette.outline),
                         ),
                       ),
-                    if (quote.status != 'CONVERTED')
+                    if (quote.status == 'CONVERTED') ...[
+                      if (loadingConvertedOrder)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else if (convertedOrder != null)
+                        NeonButton(
+                          label:
+                              'Order: ${convertedOrder!.orderNumber} (${convertedOrder!.status})',
+                          icon: Icons.open_in_new,
+                          dense: true,
+                          variant: NeonButtonVariant.primary,
+                          onPressed: () => context.go(
+                            '/sales/orders/${convertedOrder!.id}',
+                          ),
+                        )
+                      else
+                        NeonButton(
+                          label: 'View Customer Orders',
+                          icon: Icons.open_in_new,
+                          dense: true,
+                          onPressed: () => context.go(
+                            '/sales/orders?customer_id=${quote.customerId}',
+                          ),
+                        ),
+                    ] else
                       NeonButton(
                         label: AppLocalizations.of(context).salesConvertToOrder,
                         icon: Icons.check_circle_outline,
@@ -1584,6 +1743,7 @@ class _QuoteDetailPane extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -1592,14 +1752,19 @@ class _QuoteDetailPane extends StatelessWidget {
     required String eyebrow,
     required String title,
     required String sub,
+    VoidCallback? onTap,
   }) {
     final type = context.type;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppPalette.surfaceContainerLow,
         borderRadius: context.radii.lgBorder,
-        border: Border.all(color: AppPalette.glassStroke),
+        border: Border.all(
+          color: onTap != null
+              ? AppPalette.a(AppPalette.primaryContainer, 0.35)
+              : AppPalette.glassStroke,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1613,7 +1778,9 @@ class _QuoteDetailPane extends StatelessWidget {
           Text(
             title,
             style: type.sans12.copyWith(
-              color: AppPalette.onSurface,
+              color: onTap != null
+                  ? AppPalette.primaryContainer
+                  : AppPalette.onSurface,
               fontWeight: FontWeight.w600,
             ),
             overflow: TextOverflow.ellipsis,
@@ -1626,6 +1793,12 @@ class _QuoteDetailPane extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: context.radii.lgBorder,
+      child: card,
     );
   }
 }

@@ -17,8 +17,13 @@ import 'package:go_router/go_router.dart';
 /// Screen 2.1.2: Vitreous Estimator Studio — Multi-Line Quote Builder
 /// (`/sales/quotes/new`).
 class QuoteBuilderPage extends StatefulWidget {
-  const QuoteBuilderPage({super.key, required this.client});
+  const QuoteBuilderPage({
+    super.key,
+    required this.client,
+    this.initialCustomerId,
+  });
   final GlassAluApiClient client;
+  final String? initialCustomerId;
 
   @override
   State<QuoteBuilderPage> createState() => _QuoteBuilderPageState();
@@ -76,12 +81,16 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
       final branches = (res[0] as ApiEnvelope<List<BranchDto>>).data;
       final customers = (res[1] as ApiEnvelope<List<CustomerDto>>).data;
       final materials = (res[2] as ApiEnvelope<List<MaterialDto>>).data;
+      final hasInitialCustomer = widget.initialCustomerId != null &&
+          customers.any((c) => c.id == widget.initialCustomerId);
       setState(() {
         _branches = branches;
         _customers = customers;
         _materials = materials;
         _branchId = branches.isNotEmpty ? branches.first.id : null;
-        _customerId = customers.isNotEmpty ? customers.first.id : null;
+        _customerId = hasInitialCustomer
+            ? widget.initialCustomerId
+            : (customers.isNotEmpty ? customers.first.id : null);
         _loadingLookups = false;
       });
     } catch (err) {
