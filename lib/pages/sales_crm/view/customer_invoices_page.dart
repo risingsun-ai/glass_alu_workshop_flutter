@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
@@ -7,7 +7,9 @@ import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/compon
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/neon_button.dart';
 import 'package:glass_alu_workshop_flutter/pages/job_optimization/widgets/components/status_dot.dart';
 import 'package:glass_alu_workshop_flutter/pages/sales_crm/cubit/sales_cubit.dart';
+import 'package:glass_alu_workshop_flutter/pages/sales_crm/widgets/invoice_document_view.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
+import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
@@ -15,6 +17,7 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_master_detail.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_page_header.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_selectable_card.dart';
+import 'package:go_router/go_router.dart';
 
 /// Screen 2.3: Customer Invoices & Multi-Tender Payment Ledger (`/sales/invoices` & `/sales/invoices/:id`).
 class CustomerInvoicesPage extends StatelessWidget {
@@ -22,23 +25,47 @@ class CustomerInvoicesPage extends StatelessWidget {
     super.key,
     required this.client,
     this.initialInvoiceId,
+    this.initialCustomerId,
+    this.initialSalesOrderId,
+    this.initialStatus,
   });
 
   final GlassAluApiClient client;
   final String? initialInvoiceId;
+  final String? initialCustomerId;
+  final String? initialSalesOrderId;
+  final String? initialStatus;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => CustomerInvoicesCubit(client)..load(),
-      child: _CustomerInvoicesView(initialInvoiceId: initialInvoiceId),
+      create: (_) => CustomerInvoicesCubit(
+        client,
+        initialCustomerId: initialCustomerId,
+        initialSalesOrderId: initialSalesOrderId,
+        initialStatus: initialStatus,
+      )..load(),
+      child: _CustomerInvoicesView(
+        initialInvoiceId: initialInvoiceId,
+        initialCustomerId: initialCustomerId,
+        initialSalesOrderId: initialSalesOrderId,
+        initialStatus: initialStatus,
+      ),
     );
   }
 }
 
 class _CustomerInvoicesView extends StatefulWidget {
-  const _CustomerInvoicesView({this.initialInvoiceId});
+  const _CustomerInvoicesView({
+    this.initialInvoiceId,
+    this.initialCustomerId,
+    this.initialSalesOrderId,
+    this.initialStatus,
+  });
   final String? initialInvoiceId;
+  final String? initialCustomerId;
+  final String? initialSalesOrderId;
+  final String? initialStatus;
 
   @override
   State<_CustomerInvoicesView> createState() => _CustomerInvoicesViewState();
@@ -47,9 +74,81 @@ class _CustomerInvoicesView extends StatefulWidget {
 class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
   CustomerInvoiceDto? _selected;
   Map<String, dynamic>? _selectedDetail;
+  SalesOrderDto? _selectedOrder;
+  BranchDto? _selectedBranch;
   bool _loadingDetail = false;
-  String _statusFilter = 'ALL';
+  late String _statusFilter = widget.initialStatus ?? 'ALL';
   bool _initialHandled = false;
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialInvoiceId != null &&
+        widget.initialInvoiceId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadInvoiceById(
+          context.read<CustomerInvoicesCubit>(),
+          widget.initialInvoiceId!,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInvoiceById(
+    CustomerInvoicesCubit cubit,
+    String invoiceId,
+  ) async {
+    setState(() => _loadingDetail = true);
+    final ctx = await cubit.loadInvoiceFullContext(invoiceId);
+    if (!mounted) return;
+    if (ctx.detail != null) {
+      setState(() {
+        _selected = CustomerInvoiceDto.fromJson(ctx.detail!);
+        _selectedDetail = ctx.detail;
+        _selectedOrder = ctx.order;
+        _selectedBranch = ctx.branch;
+        _loadingDetail = false;
+      });
+    } else {
+      setState(() => _loadingDetail = false);
+    }
+  }
+
+  Future<void> _pickDateRange(
+    CustomerInvoicesCubit cubit,
+    PaginatedState<CustomerInvoiceDto> state,
+  ) async {
+    final now = DateTime.now();
+    final initialStart = state.query.startDate != null
+        ? DateTime.tryParse(state.query.startDate!)
+        : now.subtract(const Duration(days: 30));
+    final initialEnd = state.query.endDate != null
+        ? DateTime.tryParse(state.query.endDate!)
+        : now;
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      initialDateRange: initialStart != null && initialEnd != null
+          ? DateTimeRange(start: initialStart, end: initialEnd)
+          : null,
+    );
+    if (picked != null && mounted) {
+      cubit.setDateRange(
+        picked.start.toIso8601String().split('T').first,
+        picked.end.toIso8601String().split('T').first,
+      );
+    }
+  }
 
   Future<void> _selectInvoice(
     CustomerInvoicesCubit cubit,
@@ -58,11 +157,19 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
     setState(() {
       _selected = inv;
       _loadingDetail = true;
+      _selectedOrder = null;
+      _selectedBranch = null;
     });
-    final detail = await cubit.getInvoiceDetail(inv.id);
-    if (!mounted) return;
+    final ctx = await cubit.loadInvoiceFullContext(
+      inv.id,
+      salesOrderId: inv.salesOrderId,
+      branchId: inv.branchId,
+    );
+    if (!mounted || _selected?.id != inv.id) return;
     setState(() {
-      _selectedDetail = detail;
+      _selectedDetail = ctx.detail;
+      _selectedOrder = ctx.order;
+      _selectedBranch = ctx.branch;
       _loadingDetail = false;
     });
   }
@@ -75,6 +182,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
       case 'OVERDUE':
         return StatusTone.occupied;
       case 'PARTIAL':
+      case 'PARTIALLY_PAID':
         return StatusTone.warning;
       default:
         return StatusTone.cyan;
@@ -89,6 +197,7 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
       case 'OVERDUE':
         return AppPalette.statusOccupied;
       case 'PARTIAL':
+      case 'PARTIALLY_PAID':
         return AppPalette.statusWarning;
       default:
         return AppPalette.primaryContainer;
@@ -117,14 +226,17 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
         if (!_initialHandled && items.isNotEmpty) {
           _initialHandled = true;
           if (widget.initialInvoiceId != null) {
-            _selected = items
-                    .where((i) => i.id == widget.initialInvoiceId)
-                    .firstOrNull ??
-                items.first;
+            final match = items
+                .where((i) => i.id == widget.initialInvoiceId)
+                .firstOrNull;
+            if (match != null) {
+              _selected = match;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _selectInvoice(cubit, match);
+              });
+            }
           } else {
             _selected = items.first;
-          }
-          if (_selected != null) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && _selected != null) {
                 _selectInvoice(cubit, _selected!);
@@ -132,6 +244,11 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
             });
           }
         }
+        final pagination = state.meta;
+        final currentPage = pagination?.page ?? state.query.page ?? 1;
+        final totalPages = pagination?.totalPages ?? 1;
+        final totalEntries = pagination?.total ?? items.length;
+        final type = context.type;
 
         final totalInvoiced =
             items.fold<double>(0, (s, i) => s + i.totalAmount);
@@ -209,15 +326,77 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
           master: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Search + Date + Sort
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onSubmitted: (v) => cubit.setSearch(v),
+                      decoration: InputDecoration(
+                        hintText: 'Search invoice, order, or customer...',
+                        prefixIcon: const Icon(Icons.search, size: 16),
+                        isDense: true,
+                        suffixIcon: _searchCtrl.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 16),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  cubit.setSearch('');
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: 'Date Range',
+                    onPressed: () => _pickDateRange(cubit, state),
+                    icon: Icon(
+                      Icons.date_range,
+                      size: 18,
+                      color: state.query.startDate != null
+                          ? AppPalette.primaryContainer
+                          : AppPalette.outline,
+                    ),
+                  ),
+                ],
+              ),
+              if (widget.initialSalesOrderId != null ||
+                  widget.initialCustomerId != null) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    if (widget.initialSalesOrderId != null)
+                      ChipBadge(
+                        label: 'Order Filter Active â€¢ Clear',
+                        tone: StatusTone.cyan,
+                        selected: true,
+                        onTap: () => context.go('/sales/invoices'),
+                      ),
+                    if (widget.initialCustomerId != null)
+                      ChipBadge(
+                        label: 'Customer Filter Active â€¢ Clear',
+                        tone: StatusTone.cyan,
+                        selected: true,
+                        onTap: () => context.go('/sales/invoices'),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     for (final st in const [
                       'ALL',
-                      'UNPAID',
-                      'PARTIAL',
+                      'ISSUED',
+                      'PARTIALLY_PAID',
                       'PAID',
+                      'OVERDUE',
                       'VOID',
                     ]) ...[
                       ChipBadge(
@@ -245,7 +424,8 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                           final inv = items[i];
                           return ObsidianSelectableCard(
                             title: inv.invoiceNumber,
-                            subtitle: inv.invoiceType,
+                            subtitle:
+                                '${inv.invoiceType} â€¢ ${inv.orderNumber.isNotEmpty ? inv.orderNumber : inv.salesOrderId} â€¢ ${inv.customerName}',
                             badge: StatusBadge(
                               label: inv.status,
                               tone: _statusTone(inv.status),
@@ -264,20 +444,61 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                         },
                       ),
               ),
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppPalette.surfaceContainerLowest,
+                  borderRadius: context.radii.lgBorder,
+                  border: Border.all(color: AppPalette.glassStroke),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'PAGE $currentPage OF $totalPages â€¢ $totalEntries TOTAL',
+                      style: type.mono10.copyWith(color: AppPalette.outline),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: currentPage > 1
+                              ? () => cubit.load(page: currentPage - 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_left, size: 18),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: currentPage < totalPages
+                              ? () => cubit.load(page: currentPage + 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_right, size: 18),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           detail: _selected == null
               ? const GlassPanel(
                   child: Center(child: Text('Select an invoice')),
                 )
-              : _InvoiceDetailPane(
+              : InvoiceDocumentView(
                   invoice: _selected!,
                   detail: _selectedDetail,
+                  order: _selectedOrder,
+                  branch: _selectedBranch,
                   isLoading: _loadingDetail,
                   onRecordPayment: () =>
                       _showPaymentSheet(context, cubit, _selected!),
                   onVoidInvoice: _selected!.paidAmount == 0 &&
-                          _selected!.status != 'VOID'
+                          !const {'VOID', 'PAID'}
+                              .contains(_selected!.status.toUpperCase())
                       ? () async {
                           final ok = await cubit.voidInvoice(_selected!.id);
                           if (ok && mounted) {
@@ -322,7 +543,9 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
             roleTag: 'ROLE::SUPERVISOR+',
             icon: Icons.payments_outlined,
             primaryLabel: modalL10n.salesCommitPaymentReceipt,
-            onPrimary: () => Navigator.pop(ctx, true),
+            onPrimary: (entered > 0 && entered <= inv.balanceDue + 0.001)
+                ? () => Navigator.pop(ctx, true)
+                : null,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -443,181 +666,5 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
         await _selectInvoice(cubit, inv);
       }
     }
-  }
-}
-
-class _InvoiceDetailPane extends StatelessWidget {
-  const _InvoiceDetailPane({
-    required this.invoice,
-    required this.detail,
-    required this.isLoading,
-    required this.onRecordPayment,
-    this.onVoidInvoice,
-  });
-
-  final CustomerInvoiceDto invoice;
-  final Map<String, dynamic>? detail;
-  final bool isLoading;
-  final VoidCallback onRecordPayment;
-  final VoidCallback? onVoidInvoice;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = context.type;
-    final payments = (detail?['payments'] as List?) ?? const [];
-
-    return GlassPanel(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    invoice.invoiceNumber,
-                    style: type.mono16BoldTight.copyWith(
-                      color: AppPalette.primaryContainer,
-                    ),
-                  ),
-                  Text(
-                    '${invoice.invoiceType} • Order ${invoice.orderNumber.isNotEmpty ? invoice.orderNumber : invoice.salesOrderId}${invoice.customerName.isNotEmpty ? ' • ${invoice.customerName}' : ''}',
-                    style: type.mono10.copyWith(
-                      color: AppPalette.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (onVoidInvoice != null)
-                    NeonButton(
-                      label: AppLocalizations.of(context).salesVoidInvoice,
-                      icon: Icons.block,
-                      variant: NeonButtonVariant.danger,
-                      dense: true,
-                      onPressed: onVoidInvoice,
-                    ),
-                  if (invoice.balanceDue > 0 && invoice.status != 'VOID')
-                    NeonButton(
-                      label: AppLocalizations.of(context).salesRecordPayment,
-                      icon: Icons.payments_outlined,
-                      variant: NeonButtonVariant.primary,
-                      dense: true,
-                      onPressed: onRecordPayment,
-                    ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              MetricCard(
-                label: AppLocalizations.of(context).salesInvoiceTotal,
-                value: '\$${invoice.totalAmount.toStringAsFixed(2)}',
-                tone: StatusTone.cyan,
-              ),
-              MetricCard(
-                label: AppLocalizations.of(context).salesPaidAmount,
-                value: '\$${invoice.paidAmount.toStringAsFixed(2)}',
-                tone: StatusTone.available,
-              ),
-              MetricCard(
-                label: AppLocalizations.of(context).salesBalanceDue,
-                value: '\$${invoice.balanceDue.toStringAsFixed(2)}',
-                tone: invoice.balanceDue > 0
-                    ? StatusTone.warning
-                    : StatusTone.available,
-              ),
-              MetricCard(
-                label: AppLocalizations.of(context).salesCogs,
-                value: '\$${invoice.cogsAmount.toStringAsFixed(2)}',
-                tone: StatusTone.neutral,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                'SETTLEMENT & PAYMENT HISTORY (${payments.length})',
-                style: type.mono10.copyWith(
-                  color: AppPalette.primaryContainer,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              if (isLoading) ...[
-                const SizedBox(width: 8),
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: payments.isEmpty
-                ? Center(
-                    child: Text(
-                      'No payments recorded against this invoice yet.',
-                      style: type.sans12.copyWith(
-                        color: AppPalette.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    itemCount: payments.length,
-                    separatorBuilder: (_, __) => const Divider(
-                      height: 1,
-                      color: AppPalette.glassStroke,
-                    ),
-                    itemBuilder: (_, i) {
-                      final p = payments[i] as Map<String, dynamic>;
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.check_circle,
-                          size: 18,
-                          color: AppPalette.statusAvailable,
-                        ),
-                        title: Text(
-                          '${p['payment_number'] ?? 'PAY'} • ${p['payment_method'] ?? ''}',
-                          style: type.mono12.copyWith(
-                            color: AppPalette.onSurface,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Ref: ${p['reference_no'] ?? '-'}${(p['received_by_name'] ?? '').toString().isNotEmpty ? ' • By: ${p['received_by_name']}' : ''} • ${p['received_at'] ?? p['created_at'] ?? ''}',
-                          style: type.mono10.copyWith(
-                            color: AppPalette.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: Text(
-                          '\$${((p['amount'] ?? 0) as num).toDouble().toStringAsFixed(2)}',
-                          style: type.mono12.copyWith(
-                            color: AppPalette.statusAvailable,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
   }
 }
