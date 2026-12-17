@@ -21,6 +21,7 @@ enum AppErrorCode {
   invalidStateTransition('INVALID_STATE_TRANSITION'),
   optimizationInfeasible('OPTIMIZATION_INFEASIBLE'),
   creditLimitExceeded('CREDIT_LIMIT_EXCEEDED'),
+  threeWayMatchFailed('THREE_WAY_MATCH_FAILED'),
   databaseError('DATABASE_ERROR'),
   serviceUnavailable('SERVICE_UNAVAILABLE'),
   networkOffline('NETWORK_OFFLINE'),

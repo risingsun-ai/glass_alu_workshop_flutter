@@ -132,7 +132,8 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                       icon: Icons.person_add_alt_1,
                       variant: NeonButtonVariant.primary,
                       dense: true,
-                      onPressed: () => _openCreateUserModal(context, cubit),
+                      onPressed: () =>
+                        _openCreateUserModal(context, cubit, state.roles),
                     ),
                 ],
               ),
@@ -205,6 +206,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                         cubit,
                         detail ?? u,
                         state.rolePermissions,
+                        state.roles,
                       );
                     },
                     onDeactivate: (u) => _confirmDeactivate(context, cubit, u),
@@ -214,8 +216,27 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                 Expanded(
                   child: _DynamicRbacMatrix(
                     rolePermissions: state.rolePermissions,
+                    roles: state.roles,
+                    permissions: state.permissions,
                     onAddScope: () =>
                         _openAddScopeModal(context, cubit, state),
+                    onCreatePermission: () =>
+                        _openCreatePermissionModal(context, cubit),
+                    onCreateRole: () =>
+                        _openCreateRoleModal(context, cubit, state),
+                    onEditRole: (r) =>
+                        _openEditRoleModal(context, cubit, state, r),
+                    onDeleteRole: (r) async {
+                      final ok = await ObsidianConfirmModal.show(
+                        context,
+                        title: 'Delete Role ${r.code}?',
+                        message:
+                            'Remove custom role ${r.displayName} (${r.code}) from RBAC registry?',
+                        confirmLabel: 'Delete Role',
+                        isDanger: true,
+                      );
+                      if (ok) await cubit.deleteRole(r.code);
+                    },
                     onTogglePermission: (role, permission, currentlyGranted) {
                       cubit.updateRolePermissions(
                         role,
@@ -237,12 +258,321 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
   Future<void> _openCreateUserModal(
     BuildContext context,
     AdminUsersCubit cubit,
+    List<RoleDefinitionDto> roles,
   ) async {
     final branches = context.read<BranchContextCubit>().state.branches;
     await showStitchCreateUserModal(
       context: context,
       branches: branches,
+      roles: roles,
       onSubmit: (req) => cubit.createUser(req),
+    );
+  }
+
+  Future<void> _openCreatePermissionModal(
+    BuildContext context,
+    AdminUsersCubit cubit,
+  ) async {
+    final codeCtrl = TextEditingController();
+    final moduleCtrl = TextEditingController(text: 'inventory');
+    final descCtrl = TextEditingController();
+    String? errorText;
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ObsidianModal(
+          title: 'Register Permission Code',
+          subtitle: 'Define a granular backend permission scope.',
+          icon: Icons.security_outlined,
+          endpointTag: 'POST /api/admin/permissions',
+          roleTag: 'ADMIN',
+          primaryLabel: 'Create Permission',
+          onPrimary: () async {
+            final code = codeCtrl.text.trim();
+            final module = moduleCtrl.text.trim();
+            if (code.isEmpty || module.isEmpty) {
+              setModalState(
+                () => errorText = 'Permission code and module are required.',
+              );
+              return;
+            }
+            final err = await cubit.createPermission(
+              CreatePermissionRequest(
+                code: code,
+                module: module,
+                description: descCtrl.text.trim().isEmpty
+                    ? null
+                    : descCtrl.text.trim(),
+              ),
+            );
+            if (!ctx.mounted) return;
+            if (err == null) {
+              Navigator.pop(ctx);
+            } else {
+              setModalState(() => errorText = err);
+            }
+          },
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: codeCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Permission Code *',
+                  hintText: 'inventory:adjust',
+                  errorText: errorText,
+                ),
+                onChanged: (_) => setModalState(() => errorText = null),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: moduleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Module *',
+                  hintText: 'inventory / procurement / sales / admin',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCreateRoleModal(
+    BuildContext context,
+    AdminUsersCubit cubit,
+    AdminUsersState state,
+  ) async {
+    final codeCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final rankCtrl = TextEditingController(text: '25');
+    String? inheritsFrom = state.roles.firstOrNull?.code;
+    bool crossBranch = false;
+    String? errorText;
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ObsidianModal(
+          title: 'Create Dynamic RBAC Role',
+          subtitle: 'Add a custom workshop role inheriting from an existing role.',
+          icon: Icons.admin_panel_settings_outlined,
+          endpointTag: 'POST /api/admin/roles',
+          roleTag: 'ADMIN',
+          primaryLabel: 'Create Role',
+          onPrimary: () async {
+            final code = codeCtrl.text.trim().toUpperCase();
+            final displayName = nameCtrl.text.trim();
+            if (code.isEmpty || displayName.isEmpty) {
+              setModalState(
+                () => errorText = 'Role code and display name are required.',
+              );
+              return;
+            }
+            final err = await cubit.createRole(
+              CreateRoleRequest(
+                code: code,
+                displayName: displayName,
+                description: descCtrl.text.trim().isEmpty
+                    ? null
+                    : descCtrl.text.trim(),
+                hierarchyRank: int.tryParse(rankCtrl.text.trim()),
+                crossBranchAccess: crossBranch,
+                inheritsFrom: inheritsFrom,
+              ),
+            );
+            if (!ctx.mounted) return;
+            if (err == null) {
+              Navigator.pop(ctx);
+            } else {
+              setModalState(() => errorText = err);
+            }
+          },
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: codeCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Role Code *',
+                        hintText: 'QA_INSPECTOR',
+                        errorText: errorText,
+                      ),
+                      onChanged: (_) => setModalState(() => errorText = null),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: rankCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Hierarchy Rank'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Display Name *',
+                  hintText: 'Quality Inspector',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              const SizedBox(height: 10),
+              if (state.roles.isNotEmpty)
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: inheritsFrom,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration:
+                      const InputDecoration(labelText: 'Inherits From Role'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None (Standalone)'),
+                    ),
+                    ...state.roles.map(
+                      (r) => DropdownMenuItem<String?>(
+                        value: r.code,
+                        child: Text('${r.code} — ${r.displayName}'),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setModalState(() => inheritsFrom = v),
+                ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Cross-Branch Access'),
+                value: crossBranch,
+                onChanged: (v) => setModalState(() => crossBranch = v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openEditRoleModal(
+    BuildContext context,
+    AdminUsersCubit cubit,
+    AdminUsersState state,
+    RoleDefinitionDto role,
+  ) async {
+    final nameCtrl = TextEditingController(text: role.displayName);
+    final descCtrl = TextEditingController(text: role.description);
+    final rankCtrl = TextEditingController(text: '${role.hierarchyRank}');
+    String? inheritsFrom = role.inheritsFrom;
+    bool crossBranch = role.crossBranchAccess;
+    bool isActive = role.isActive;
+
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ObsidianModal(
+          title: 'Edit Role ${role.code}',
+          subtitle: role.isSystem ? 'System role metadata' : 'Custom dynamic role',
+          icon: Icons.edit_outlined,
+          endpointTag: 'PATCH /api/admin/roles/${role.code}',
+          roleTag: 'ADMIN',
+          primaryLabel: 'Save Role',
+          onPrimary: () async {
+            final err = await cubit.updateRole(
+              role.code,
+              UpdateRoleRequest(
+                displayName: nameCtrl.text.trim(),
+                description: descCtrl.text.trim(),
+                hierarchyRank: int.tryParse(rankCtrl.text.trim()),
+                crossBranchAccess: crossBranch,
+                inheritsFrom: inheritsFrom,
+                isActive: isActive,
+              ),
+            );
+            if (err == null && ctx.mounted) Navigator.pop(ctx);
+          },
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Display Name'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: rankCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Hierarchy Rank'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String?>(
+                isExpanded: true,
+                initialValue: state.roles.any((r) => r.code == inheritsFrom)
+                    ? inheritsFrom
+                    : null,
+                dropdownColor: AppPalette.surfaceContainer,
+                decoration:
+                    const InputDecoration(labelText: 'Inherits From Role'),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('None'),
+                  ),
+                  ...state.roles
+                      .where((r) => r.code != role.code)
+                      .map(
+                        (r) => DropdownMenuItem<String?>(
+                          value: r.code,
+                          child: Text('${r.code} — ${r.displayName}'),
+                        ),
+                      ),
+                ],
+                onChanged: (v) => setModalState(() => inheritsFrom = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Cross-Branch Access'),
+                value: crossBranch,
+                onChanged: (v) => setModalState(() => crossBranch = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Active Role'),
+                value: isActive,
+                onChanged: (v) => setModalState(() => isActive = v),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -367,12 +697,17 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
     AdminUsersCubit cubit,
     Map<String, dynamic> user,
     List<Map<String, dynamic>> roleMatrix,
+    List<RoleDefinitionDto> roles,
   ) async {
-    final roleStr = user['role']?.toString() ?? 'OPERATOR';
-    var selectedRole = WorkshopRole.values.firstWhere(
-      (r) => r.value == roleStr,
-      orElse: () => WorkshopRole.operator,
-    );
+    final roleStr =
+        (user['role_code'] ?? user['role'])?.toString().toUpperCase() ??
+            'OPERATOR';
+    final roleOptions = <String>{
+      ...roles.map((r) => r.code.toUpperCase()),
+      ...WorkshopRole.values.map((r) => r.value),
+      roleStr,
+    }.toList();
+    var selectedRoleCode = roleStr;
     var isActive = user['is_active'] != false;
     final extra = Set<String>.from(
       ((user['extra_permissions'] as List?) ?? const []).map((e) => '$e'),
@@ -403,7 +738,9 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
         builder: (ctx, setState) {
           final inherited = <String>{};
           for (final entry in roleMatrix) {
-            if (entry['role']?.toString() == selectedRole.value) {
+            final entryRole =
+                (entry['role_code'] ?? entry['role'])?.toString().toUpperCase();
+            if (entryRole == selectedRoleCode) {
               final perms = ((entry['effective_permissions'] as List?) ??
                   (entry['direct_permissions'] as List?) ??
                   (entry['permissions'] as List?) ??
@@ -455,25 +792,27 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                   Row(
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<WorkshopRole>(
+                        child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: selectedRole,
+                          initialValue: selectedRoleCode,
                           dropdownColor: AppPalette.surfaceContainer,
                           decoration:
                               const InputDecoration(labelText: 'Primary Role'),
-                          items: WorkshopRole.values
+                          items: roleOptions
                               .map(
                                 (r) => DropdownMenuItem(
                                   value: r,
                                   child: Text(
-                                    r.value,
+                                    r,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               )
                               .toList(),
                           onChanged: (v) {
-                            if (v != null) setState(() => selectedRole = v);
+                            if (v != null) {
+                              setState(() => selectedRoleCode = v);
+                            }
                           },
                         ),
                       ),
@@ -497,7 +836,7 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Permission Matrix (Inherited from ${selectedRole.value} vs User Overrides)',
+                    'Permission Matrix (Inherited from $selectedRoleCode vs User Overrides)',
                     style: context.type.sans11.copyWith(
                       color: AppPalette.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -585,7 +924,9 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
                           await cubit.updateUserRbac(
                             user['id']?.toString() ?? '',
                             UpdateUserRbacRequest(
-                              role: selectedRole,
+                              role: WorkshopRole.tryFromString(selectedRoleCode) ??
+                                  WorkshopRole.viewer,
+                              roleCode: selectedRoleCode,
                               extraPermissions: extra.toList(),
                               revokedPermissions: revoked.toList(),
                               isActive: isActive,
@@ -1163,12 +1504,24 @@ class _UserDirectoryTab extends StatelessWidget {
 class _DynamicRbacMatrix extends StatefulWidget {
   const _DynamicRbacMatrix({
     required this.rolePermissions,
+    required this.roles,
+    required this.permissions,
     required this.onAddScope,
+    required this.onCreatePermission,
+    required this.onCreateRole,
+    required this.onEditRole,
+    required this.onDeleteRole,
     required this.onTogglePermission,
   });
 
   final List<Map<String, dynamic>> rolePermissions;
+  final List<RoleDefinitionDto> roles;
+  final List<PermissionDefinitionDto> permissions;
   final VoidCallback onAddScope;
+  final VoidCallback onCreatePermission;
+  final VoidCallback onCreateRole;
+  final void Function(RoleDefinitionDto role) onEditRole;
+  final void Function(RoleDefinitionDto role) onDeleteRole;
   final void Function(String role, String permission, bool currentlyGranted)
       onTogglePermission;
 
@@ -1205,15 +1558,17 @@ class _DynamicRbacMatrixState extends State<_DynamicRbacMatrix> {
     }
 
     final roles = widget.rolePermissions
-        .map((e) => e['role']?.toString() ?? '')
+        .map((e) => (e['role_code'] ?? e['role'])?.toString() ?? '')
         .where((r) => r.isNotEmpty)
         .toList();
-    final allPerms = <String>{};
+    final allPerms = <String>{
+      ...widget.permissions.map((p) => p.code),
+    };
     final roleEffectiveMap = <String, Set<String>>{};
     final roleDirectMap = <String, Set<String>>{};
 
     for (final entry in widget.rolePermissions) {
-      final role = entry['role']?.toString() ?? '';
+      final role = (entry['role_code'] ?? entry['role'])?.toString() ?? '';
       final effective = ((entry['effective_permissions'] as List?) ??
               (entry['permissions'] as List?) ??
               const [])
@@ -1301,6 +1656,22 @@ class _DynamicRbacMatrixState extends State<_DynamicRbacMatrix> {
                   ),
                   const SizedBox(width: 10),
                   NeonButton(
+                    label: 'New Role',
+                    icon: Icons.badge_outlined,
+                    dense: true,
+                    variant: NeonButtonVariant.ghost,
+                    onPressed: widget.onCreateRole,
+                  ),
+                  const SizedBox(width: 6),
+                  NeonButton(
+                    label: 'New Perm',
+                    icon: Icons.key_outlined,
+                    dense: true,
+                    variant: NeonButtonVariant.ghost,
+                    onPressed: widget.onCreatePermission,
+                  ),
+                  const SizedBox(width: 6),
+                  NeonButton(
                     label: 'Add Scope',
                     icon: Icons.add,
                     dense: true,
@@ -1309,6 +1680,60 @@ class _DynamicRbacMatrixState extends State<_DynamicRbacMatrix> {
                   ),
                 ],
               ),
+              if (widget.roles.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: widget.roles.map((r) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppPalette.surfaceContainer,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppPalette.glassStroke),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${r.code} (${r.displayName})',
+                              style: type.mono10Bold.copyWith(
+                                color: r.isActive
+                                    ? AppPalette.onSurface
+                                    : AppPalette.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () => widget.onEditRole(r),
+                              child: const Icon(
+                                Icons.edit_outlined,
+                                size: 13,
+                                color: AppPalette.primaryContainer,
+                              ),
+                            ),
+                            if (!r.isSystem) ...[
+                              const SizedBox(width: 4),
+                              InkWell(
+                                onTap: () => widget.onDeleteRole(r),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  size: 13,
+                                  color: AppPalette.statusOccupied,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
             ],
           ),
         ),

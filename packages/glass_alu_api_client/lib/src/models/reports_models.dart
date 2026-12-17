@@ -55,12 +55,14 @@ class ValuationRowDto {
 }
 
 class ValuationReportDto {
+  final String currency;
   final double totalInventoryValue;
   final double totalVirginValue;
   final double totalRemnantValue;
   final List<ValuationRowDto> breakdown;
 
   const ValuationReportDto({
+    this.currency = 'USD',
     required this.totalInventoryValue,
     required this.totalVirginValue,
     required this.totalRemnantValue,
@@ -68,6 +70,7 @@ class ValuationReportDto {
   });
 
   factory ValuationReportDto.fromJson(Map<String, dynamic> json) => ValuationReportDto(
+        currency: (json['currency'] ?? 'USD') as String,
         totalInventoryValue: (json['total_inventory_value'] as num?)?.toDouble() ?? 0.0,
         totalVirginValue: (json['total_virgin_value'] as num?)?.toDouble() ?? 0.0,
         totalRemnantValue: (json['total_remnant_value'] as num?)?.toDouble() ?? 0.0,
@@ -78,6 +81,7 @@ class ValuationReportDto {
       );
 
   Map<String, dynamic> toJson() => {
+        'currency': currency,
         'total_inventory_value': totalInventoryValue,
         'total_virgin_value': totalVirginValue,
         'total_remnant_value': totalRemnantValue,
@@ -123,6 +127,7 @@ class MovementSummaryRow {
 
 class InventoryMovementReportDto {
   final String period;
+  final String currency;
   final String windowStart;
   final String windowEnd;
   final double totalInflowValue;
@@ -131,6 +136,7 @@ class InventoryMovementReportDto {
 
   const InventoryMovementReportDto({
     required this.period,
+    this.currency = 'USD',
     required this.windowStart,
     required this.windowEnd,
     required this.totalInflowValue,
@@ -141,6 +147,7 @@ class InventoryMovementReportDto {
   factory InventoryMovementReportDto.fromJson(Map<String, dynamic> json) =>
       InventoryMovementReportDto(
         period: (json['period'] ?? '') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         windowStart: (json['window_start'] ?? '') as String,
         windowEnd: (json['window_end'] ?? '') as String,
         totalInflowValue: (json['total_inflow_value'] as num?)?.toDouble() ?? 0.0,
@@ -153,6 +160,7 @@ class InventoryMovementReportDto {
 
   Map<String, dynamic> toJson() => {
         'period': period,
+        'currency': currency,
         'window_start': windowStart,
         'window_end': windowEnd,
         'total_inflow_value': totalInflowValue,
@@ -163,6 +171,7 @@ class InventoryMovementReportDto {
 
 class SalesExecutiveSummaryDto {
   final String period;
+  final String currency;
   final String windowStart;
   final String windowEnd;
   final int quotesCreated;
@@ -184,6 +193,7 @@ class SalesExecutiveSummaryDto {
 
   const SalesExecutiveSummaryDto({
     required this.period,
+    this.currency = 'USD',
     required this.windowStart,
     required this.windowEnd,
     required this.quotesCreated,
@@ -207,6 +217,7 @@ class SalesExecutiveSummaryDto {
   factory SalesExecutiveSummaryDto.fromJson(Map<String, dynamic> json) =>
       SalesExecutiveSummaryDto(
         period: (json['period'] ?? '') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         windowStart: (json['window_start'] ?? '') as String,
         windowEnd: (json['window_end'] ?? '') as String,
         quotesCreated: (json['quotes_created'] as num?)?.toInt() ?? 0,
@@ -229,6 +240,7 @@ class SalesExecutiveSummaryDto {
 
   Map<String, dynamic> toJson() => {
         'period': period,
+        'currency': currency,
         'window_start': windowStart,
         'window_end': windowEnd,
         'quotes_created': quotesCreated,

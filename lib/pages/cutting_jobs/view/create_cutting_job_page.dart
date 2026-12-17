@@ -33,9 +33,6 @@ class _CreateCuttingJobView extends StatefulWidget {
 }
 
 class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
-  final _jobNumCtrl = TextEditingController(
-    text: 'JOB-${DateTime.now().millisecondsSinceEpoch % 100000}',
-  );
   final _custCtrl = TextEditingController();
   final _partCodeCtrl = TextEditingController(text: 'PANE-A1');
   final _wCtrl = TextEditingController(text: '1180');
@@ -46,7 +43,6 @@ class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
 
   @override
   void dispose() {
-    _jobNumCtrl.dispose();
     _custCtrl.dispose();
     _partCodeCtrl.dispose();
     _wCtrl.dispose();
@@ -116,13 +112,6 @@ class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextField(
-                      controller: _jobNumCtrl,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context).cutJobNumber,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     TextField(
                       controller: _custCtrl,
                       decoration: InputDecoration(
@@ -226,7 +215,6 @@ class _CreateCuttingJobViewState extends State<_CreateCuttingJobView> {
                     ? null
                     : () => cubit.createJob(
                           CreateJobRequest(
-                            jobNumber: _jobNumCtrl.text.trim(),
                             customerName: _custCtrl.text.trim().isEmpty
                                 ? null
                                 : _custCtrl.text.trim(),

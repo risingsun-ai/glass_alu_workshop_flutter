@@ -12,6 +12,7 @@ import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 Future<bool?> showStitchCreateUserModal({
   required BuildContext context,
   required List<BranchDto> branches,
+  List<RoleDefinitionDto> roles = const [],
   required Future<String?> Function(CreateUserRequest req) onSubmit,
 }) {
   return showGeneralDialog<bool>(
@@ -27,6 +28,7 @@ Future<bool?> showStitchCreateUserModal({
           color: Colors.transparent,
           child: _StitchCreateUserModal(
             branches: branches,
+            roles: roles,
             onSubmit: onSubmit,
           ),
         ),
@@ -38,9 +40,11 @@ Future<bool?> showStitchCreateUserModal({
 class _StitchCreateUserModal extends StatefulWidget {
   const _StitchCreateUserModal({
     required this.branches,
+    this.roles = const [],
     required this.onSubmit,
   });
   final List<BranchDto> branches;
+  final List<RoleDefinitionDto> roles;
   final Future<String?> Function(CreateUserRequest req) onSubmit;
 
   @override
@@ -53,6 +57,7 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   WorkshopRole _role = WorkshopRole.supervisor;
+  String _roleCode = WorkshopRole.supervisor.value;
   String? _branchId;
   bool _requirePinReset = true;
   bool _issueNfcBadge = true;
@@ -534,12 +539,15 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                               spacing: 8,
                               runSpacing: 8,
                               children: _tiers.map((t) {
-                                final active = _role == t.$1;
+                                final active = _roleCode == t.$1.value;
                                 return SizedBox(
                                   width: w,
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(6),
-                                    onTap: () => setState(() => _role = t.$1),
+                                    onTap: () => setState(() {
+                                      _role = t.$1;
+                                      _roleCode = t.$1.value;
+                                    }),
                                     child: AnimatedContainer(
                                       duration:
                                           const Duration(milliseconds: 140),
@@ -640,6 +648,42 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                             );
                           },
                         ),
+                        if (widget.roles
+                            .any((r) => !_tiers.any((t) => t.$1.value == r.code)))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: widget.roles
+                                      .any((r) => r.code == _roleCode)
+                                  ? _roleCode
+                                  : null,
+                              dropdownColor: AppPalette.surfaceContainer,
+                              decoration: const InputDecoration(
+                                labelText: 'Or Assign Custom / Dynamic Role Code',
+                              ),
+                              items: widget.roles
+                                  .where((r) => r.isActive)
+                                  .map(
+                                    (r) => DropdownMenuItem(
+                                      value: r.code,
+                                      child: Text(
+                                        '${r.code} — ${r.displayName}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v == null) return;
+                                setState(() {
+                                  _roleCode = v;
+                                  _role = WorkshopRole.tryFromString(v) ??
+                                      WorkshopRole.viewer;
+                                });
+                              },
+                            ),
+                          ),
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -819,6 +863,7 @@ class _StitchCreateUserModalState extends State<_StitchCreateUserModal> {
                                     fullName: _fullNameCtrl.text.trim(),
                                     password: _passwordCtrl.text,
                                     role: _role,
+                                    roleCode: _roleCode,
                                     branchId: _branchId,
                                   ),
                                 );

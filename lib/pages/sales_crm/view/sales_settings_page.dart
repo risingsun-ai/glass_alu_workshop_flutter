@@ -32,6 +32,7 @@ class SalesSettingsPage extends StatelessWidget {
         BlocProvider(create: (_) => SalesSettingsCubit(client)..load()),
         BlocProvider(create: (_) => SalesBranchConfigListCubit(client)..load()),
         BlocProvider(create: (_) => PricingRulesListCubit(client)..load()),
+        BlocProvider(create: (_) => PriceVersionsListCubit(client)..load()),
       ],
       child: const _SalesSettingsView(),
     );
@@ -49,6 +50,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
   int _tab = 0;
   String? _selectedConfigBranchId;
   String? _selectedRuleId;
+  String? _selectedPriceVersionId;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
     final settingsCubit = context.read<SalesSettingsCubit>();
     final configListCubit = context.read<SalesBranchConfigListCubit>();
     final ruleListCubit = context.read<PricingRulesListCubit>();
+    final pvListCubit = context.read<PriceVersionsListCubit>();
 
     return BlocConsumer<SalesSettingsCubit, SalesSettingsState>(
       listener: (context, settingsState) {
@@ -75,8 +78,12 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
             return BlocBuilder<PricingRulesListCubit,
                 PaginatedState<PricingRuleDto>>(
               builder: (context, ruleState) {
+                return BlocBuilder<PriceVersionsListCubit,
+                    PaginatedState<SalesPriceVersionDto>>(
+                  builder: (context, pvState) {
                 final configs = configState.items;
                 final rules = ruleState.items;
+                final priceVersions = pvState.items;
 
                 if (_selectedConfigBranchId == null && configs.isNotEmpty) {
                   _selectedConfigBranchId = configs.first.branchId;
@@ -94,11 +101,24 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                   _selectedRuleId = rules.first.id;
                 }
 
+                if (_selectedPriceVersionId == null &&
+                    priceVersions.isNotEmpty) {
+                  _selectedPriceVersionId = priceVersions.first.id;
+                } else if (_selectedPriceVersionId != null &&
+                    priceVersions.isNotEmpty &&
+                    !priceVersions
+                        .any((p) => p.id == _selectedPriceVersionId)) {
+                  _selectedPriceVersionId = priceVersions.first.id;
+                }
+
                 final selectedConfig = configs
                     .where((c) => c.branchId == _selectedConfigBranchId)
                     .firstOrNull;
                 final selectedRule =
                     rules.where((r) => r.id == _selectedRuleId).firstOrNull;
+                final selectedPv = priceVersions
+                    .where((p) => p.id == _selectedPriceVersionId)
+                    .firstOrNull;
 
                 final avgMarkup = configs.isEmpty
                     ? 0.0
@@ -120,12 +140,16 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                 return ObsidianMasterDetail(
                   hasSelection: _tab == 0
                       ? selectedConfig != null
-                      : selectedRule != null,
+                      : (_tab == 1
+                          ? selectedRule != null
+                          : selectedPv != null),
                   onBackToMaster: () => setState(() {
                     if (_tab == 0) {
                       _selectedConfigBranchId = null;
-                    } else {
+                    } else if (_tab == 1) {
                       _selectedRuleId = null;
+                    } else {
+                      _selectedPriceVersionId = null;
                     }
                   }),
                   masterWidth: 430,
@@ -154,6 +178,11 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                         count: ruleState.meta?.total ?? rules.length,
                         icon: Icons.tune_outlined,
                       ),
+                      ObsidianTabItem(
+                        label: 'Price Versions',
+                        count: pvState.meta?.total ?? priceVersions.length,
+                        icon: Icons.sell_outlined,
+                      ),
                     ],
                     selectedTabIndex: _tab,
                     onTabChanged: (v) => setState(() => _tab = v),
@@ -166,12 +195,13 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           settingsCubit.load();
                           configListCubit.load();
                           ruleListCubit.load();
+                          pvListCubit.load();
                         },
                       ),
                       NeonButton(
                         label: _tab == 0
                             ? l10n.salesSaveBranchPolicy
-                            : l10n.salesRules,
+                            : (_tab == 1 ? l10n.salesRules : 'New Price Version'),
                         icon: Icons.add,
                         variant: NeonButtonVariant.primary,
                         dense: true,
@@ -182,11 +212,18 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                                 configListCubit,
                                 settingsState,
                               )
-                            : _showPricingRuleModal(
-                                context,
-                                settingsCubit,
-                                ruleListCubit,
-                              ),
+                            : (_tab == 1
+                                ? _showPricingRuleModal(
+                                    context,
+                                    settingsCubit,
+                                    ruleListCubit,
+                                  )
+                                : _showPriceVersionModal(
+                                    context,
+                                    settingsCubit,
+                                    pvListCubit,
+                                    settingsState,
+                                  )),
                       ),
                     ],
                   ),
@@ -233,11 +270,17 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           configState,
                           configListCubit,
                         )
-                      : _buildRulesMaster(
-                          context,
-                          ruleState,
-                          ruleListCubit,
-                        ),
+                      : (_tab == 1
+                          ? _buildRulesMaster(
+                              context,
+                              ruleState,
+                              ruleListCubit,
+                            )
+                          : _buildPriceVersionsMaster(
+                              context,
+                              pvState,
+                              pvListCubit,
+                            )),
                   detail: _tab == 0
                       ? _buildConfigDetail(
                           context,
@@ -246,12 +289,22 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
                           settingsCubit,
                           configListCubit,
                         )
-                      : _buildRuleDetail(
-                          context,
-                          selectedRule,
-                          settingsCubit,
-                          ruleListCubit,
-                        ),
+                      : (_tab == 1
+                          ? _buildRuleDetail(
+                              context,
+                              selectedRule,
+                              settingsCubit,
+                              ruleListCubit,
+                            )
+                          : _buildPriceVersionDetail(
+                              context,
+                              selectedPv,
+                              settingsState,
+                              settingsCubit,
+                              pvListCubit,
+                            )),
+                );
+                  },
                 );
               },
             );
@@ -1537,6 +1590,449 @@ class _SalesSettingsViewState extends State<_SalesSettingsView> {
         });
       }
       await ruleListCubit.load();
+    }
+  }
+
+  Widget _buildPriceVersionsMaster(
+    BuildContext context,
+    PaginatedState<SalesPriceVersionDto> pvState,
+    PriceVersionsListCubit pvListCubit,
+  ) {
+    final type = context.type;
+    final items = pvState.items;
+    final activeStatus = pvState.filters['status'] as String?;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ObsidianFilterBar(
+          searchHint: 'Filter by SKU or material...',
+          onSearchChanged: pvListCubit.setSearch,
+          onRefresh: () => pvListCubit.load(),
+          filterChips: [
+            for (final st in const [null, 'ACTIVE', 'TESTING', 'DRAFT', 'ARCHIVED'])
+              ChipBadge(
+                label: st ?? 'ALL',
+                tone: st == 'ACTIVE'
+                    ? StatusTone.available
+                    : (st == 'TESTING'
+                        ? StatusTone.warning
+                        : StatusTone.cyan),
+                selected: activeStatus == st,
+                onTap: () => pvListCubit.setFilter('status', st),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: pvState.isLoading && items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No price versions match the active filter.',
+                        style: type.sans13.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, idx) {
+                        final pv = items[idx];
+                        final selected = _selectedPriceVersionId == pv.id;
+                        final accent = pv.status == 'ACTIVE'
+                            ? AppPalette.statusAvailable
+                            : (pv.status == 'TESTING'
+                                ? AppPalette.statusWarning
+                                : AppPalette.primaryContainer);
+                        return _HoverableGovernanceCard(
+                          selected: selected,
+                          accentColor: accent,
+                          onTap: () =>
+                              setState(() => _selectedPriceVersionId = pv.id),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'v${pv.versionNumber} • ${pv.catalogSku ?? pv.materialCode ?? 'GLOBAL'}',
+                                    style: type.mono12Bold.copyWith(
+                                      color: AppPalette.primary,
+                                    ),
+                                  ),
+                                  StatusBadge(
+                                    label: pv.status,
+                                    tone: pv.status == 'ACTIVE'
+                                        ? StatusTone.available
+                                        : (pv.status == 'TESTING'
+                                            ? StatusTone.warning
+                                            : StatusTone.cyan),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    pv.branchName ?? 'All Branches',
+                                    style: type.sans12.copyWith(
+                                      color: AppPalette.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  Text(
+                                    '\$${pv.unitSellPrice.toStringAsFixed(2)}',
+                                    style: type.mono12Bold.copyWith(
+                                      color: AppPalette.statusAvailable,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPriceVersionDetail(
+    BuildContext context,
+    SalesPriceVersionDto? pv,
+    SalesSettingsState settingsState,
+    SalesSettingsCubit settingsCubit,
+    PriceVersionsListCubit pvListCubit,
+  ) {
+    final type = context.type;
+    if (pv == null) {
+      return const GlassPanel(
+        padding: EdgeInsets.all(24),
+        child: Center(child: Text('Select a price version to inspect.')),
+      );
+    }
+    return GlassPanel(
+      padding: const EdgeInsets.all(20),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Price Version v${pv.versionNumber}',
+                        style: type.sans18.copyWith(
+                          color: AppPalette.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${pv.catalogSku ?? pv.materialCode ?? 'All SKUs'} • ${pv.branchName ?? 'All Branches'}',
+                        style: type.mono11.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusBadge(
+                  label: pv.status,
+                  tone: pv.status == 'ACTIVE'
+                      ? StatusTone.available
+                      : (pv.status == 'TESTING'
+                          ? StatusTone.warning
+                          : StatusTone.cyan),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                ObsidianKpiTile(
+                  eyebrow: 'UNIT SELL PRICE',
+                  value: '\$${pv.unitSellPrice.toStringAsFixed(2)}',
+                  accentColor: AppPalette.statusAvailable,
+                ),
+                ObsidianKpiTile(
+                  eyebrow: 'MIN MARGIN %',
+                  value: pv.minMarginPct != null
+                      ? '${pv.minMarginPct!.toStringAsFixed(1)}%'
+                      : 'Branch Default',
+                  accentColor: AppPalette.statusWarning,
+                ),
+                ObsidianKpiTile(
+                  eyebrow: 'COST BASIS SNAPSHOT',
+                  value: '\$${pv.costBasisSnapshot.toStringAsFixed(2)}',
+                  accentColor: AppPalette.primaryContainer,
+                ),
+              ],
+            ),
+            if (pv.changeReason != null && pv.changeReason!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Change Reason: ${pv.changeReason}',
+                style: type.sans12.copyWith(color: AppPalette.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                if (pv.status == 'DRAFT')
+                  NeonButton(
+                    label: 'Edit Draft',
+                    icon: Icons.edit_outlined,
+                    dense: true,
+                    onPressed: () => _showPriceVersionModal(
+                      context,
+                      settingsCubit,
+                      pvListCubit,
+                      settingsState,
+                      existing: pv,
+                    ),
+                  ),
+                if (pv.status == 'DRAFT')
+                  NeonButton(
+                    label: 'Move to Testing',
+                    icon: Icons.science_outlined,
+                    dense: true,
+                    onPressed: () async {
+                      await settingsCubit.transitionPriceVersion(
+                        pv.id,
+                        const TransitionPriceVersionReq(targetStatus: 'TESTING'),
+                      );
+                      await pvListCubit.load();
+                    },
+                  ),
+                if (pv.status == 'DRAFT' || pv.status == 'TESTING')
+                  NeonButton(
+                    label: 'Activate',
+                    icon: Icons.check_circle_outline,
+                    variant: NeonButtonVariant.primary,
+                    dense: true,
+                    onPressed: () async {
+                      await settingsCubit.transitionPriceVersion(
+                        pv.id,
+                        const TransitionPriceVersionReq(targetStatus: 'ACTIVE'),
+                      );
+                      await pvListCubit.load();
+                    },
+                  ),
+                if (pv.status == 'ACTIVE' || pv.status == 'TESTING')
+                  NeonButton(
+                    label: 'Archive',
+                    icon: Icons.archive_outlined,
+                    variant: NeonButtonVariant.ghost,
+                    dense: true,
+                    onPressed: () async {
+                      await settingsCubit.transitionPriceVersion(
+                        pv.id,
+                        const TransitionPriceVersionReq(targetStatus: 'ARCHIVED'),
+                      );
+                      await pvListCubit.load();
+                    },
+                  ),
+                if (pv.status == 'DRAFT')
+                  NeonButton(
+                    label: 'Delete Draft',
+                    icon: Icons.delete_outline,
+                    variant: NeonButtonVariant.danger,
+                    dense: true,
+                    onPressed: () async {
+                      await settingsCubit.deletePriceVersion(pv.id);
+                      await pvListCubit.load();
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showPriceVersionModal(
+    BuildContext context,
+    SalesSettingsCubit settingsCubit,
+    PriceVersionsListCubit pvListCubit,
+    SalesSettingsState settingsState, {
+    SalesPriceVersionDto? existing,
+  }) async {
+    String? branchId = existing?.branchId;
+    String? materialId = existing?.materialId;
+    String? catalogItemId = existing?.catalogItemId;
+    final priceCtrl = TextEditingController(
+      text: existing != null ? existing.unitSellPrice.toStringAsFixed(2) : '',
+    );
+    final marginCtrl = TextEditingController(
+      text: existing?.minMarginPct?.toStringAsFixed(1) ?? '',
+    );
+    final reasonCtrl = TextEditingController(text: existing?.changeReason ?? '');
+
+    final ok = await showObsidianModal<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ObsidianModal(
+          title: existing == null
+              ? 'Create Draft Price Version'
+              : 'Edit Price Version v${existing.versionNumber}',
+          subtitle: 'GOVERNED SALES PRICE SCHEDULE',
+          icon: Icons.sell_outlined,
+          endpointTag: existing == null
+              ? 'POST /api/sales/price-versions'
+              : 'PUT /api/sales/price-versions/${existing.id}',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: existing == null ? 'Create Draft' : 'Save Changes',
+          onPrimary: () => Navigator.pop(ctx, true),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (existing == null) ...[
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: branchId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration:
+                      const InputDecoration(labelText: 'Branch (Optional)'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('All Branches'),
+                    ),
+                    ...settingsState.branches.map(
+                      (b) => DropdownMenuItem<String?>(
+                        value: b.id,
+                        child: Text('${b.code} — ${b.name}'),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setModalState(() => branchId = v),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: materialId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration:
+                      const InputDecoration(labelText: 'Material (Optional)'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None / Catalog SKU only'),
+                    ),
+                    ...settingsState.materials.map(
+                      (m) => DropdownMenuItem<String?>(
+                        value: m.id,
+                        child: Text('${m.code} — ${m.name}'),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setModalState(() => materialId = v),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: catalogItemId,
+                  dropdownColor: AppPalette.surfaceContainer,
+                  decoration: const InputDecoration(
+                    labelText: 'Catalog Item (Optional)',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None'),
+                    ),
+                    ...settingsState.catalogItems.map(
+                      (c) => DropdownMenuItem<String?>(
+                        value: c.id,
+                        child: Text('${c.sku} — ${c.name}'),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setModalState(() => catalogItemId = v),
+                ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: priceCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Unit Sell Price *',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: marginCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Min Margin % (Optional)',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Change Reason (Optional)',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (ok == true) {
+      final price = double.tryParse(priceCtrl.text.trim()) ?? 0;
+      if (price <= 0) return;
+      final margin = double.tryParse(marginCtrl.text.trim());
+      final reason = reasonCtrl.text.trim().isEmpty
+          ? null
+          : reasonCtrl.text.trim();
+      if (existing == null) {
+        await settingsCubit.createPriceVersion(
+          CreatePriceVersionReq(
+            branchId: branchId,
+            materialId: materialId,
+            catalogItemId: catalogItemId,
+            unitSellPrice: price,
+            minMarginPct: margin,
+            changeReason: reason,
+          ),
+        );
+      } else {
+        await settingsCubit.updatePriceVersion(
+          existing.id,
+          UpdatePriceVersionReq(
+            unitSellPrice: price,
+            minMarginPct: margin,
+            changeReason: reason,
+          ),
+        );
+      }
+      await pvListCubit.load();
     }
   }
 }

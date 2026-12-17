@@ -240,6 +240,29 @@ class ObsidianNeonTextStyles {
       );
 
   // ---------------------------------------------------------------------------
+  // TITLE TOKENS (AppBar titles, ListTile titles, generic Dropdowns & inputs)
+  // ---------------------------------------------------------------------------
+
+  /// Title Large: 18px / Line Height 24px / SemiBold
+  static TextStyle get titleLarge => headingSmall;
+
+  /// Title Medium: 14px / Line Height 20px / Regular (used by generic DropdownButton/FormField)
+  static TextStyle get titleMedium => _baseGeist(
+        fontSize: 14.0,
+        height: 20.0 / 14.0,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.0,
+      );
+
+  /// Title Small: 12px / Line Height 16px / Medium
+  static TextStyle get titleSmall => _baseGeist(
+        fontSize: 12.0,
+        height: 16.0 / 12.0,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.0,
+      );
+
+  // ---------------------------------------------------------------------------
   // BODY TOKENS (Copy, Table cells, descriptions, form input text)
   // ---------------------------------------------------------------------------
 
@@ -341,9 +364,9 @@ TextTheme createObsidianNeonTextTheme() {
     headlineLarge: ObsidianNeonTextStyles.headingLarge,
     headlineMedium: ObsidianNeonTextStyles.headingMedium,
     headlineSmall: ObsidianNeonTextStyles.headingSmall,
-    titleLarge: ObsidianNeonTextStyles.headingLarge,
-    titleMedium: ObsidianNeonTextStyles.headingMedium,
-    titleSmall: ObsidianNeonTextStyles.headingSmall,
+    titleLarge: ObsidianNeonTextStyles.titleLarge,
+    titleMedium: ObsidianNeonTextStyles.titleMedium,
+    titleSmall: ObsidianNeonTextStyles.titleSmall,
     bodyLarge: ObsidianNeonTextStyles.bodyLarge,
     bodyMedium: ObsidianNeonTextStyles.bodyMedium,
     bodySmall: ObsidianNeonTextStyles.bodySmall,

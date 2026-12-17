@@ -9,6 +9,8 @@ class AdminUsersState extends Equatable {
   const AdminUsersState({
     this.users = const [],
     this.rolePermissions = const [],
+    this.roles = const [],
+    this.permissions = const [],
     this.selectedUserDetail,
     this.meta,
     this.isLoading = false,
@@ -21,6 +23,8 @@ class AdminUsersState extends Equatable {
 
   final List<Map<String, dynamic>> users;
   final List<Map<String, dynamic>> rolePermissions;
+  final List<RoleDefinitionDto> roles;
+  final List<PermissionDefinitionDto> permissions;
   final Map<String, dynamic>? selectedUserDetail;
   final PaginationMeta? meta;
   final bool isLoading;
@@ -51,6 +55,8 @@ class AdminUsersState extends Equatable {
   AdminUsersState copyWith({
     List<Map<String, dynamic>>? users,
     List<Map<String, dynamic>>? rolePermissions,
+    List<RoleDefinitionDto>? roles,
+    List<PermissionDefinitionDto>? permissions,
     Map<String, dynamic>? selectedUserDetail,
     bool clearSelectedUserDetail = false,
     PaginationMeta? meta,
@@ -65,6 +71,8 @@ class AdminUsersState extends Equatable {
     return AdminUsersState(
       users: users ?? this.users,
       rolePermissions: rolePermissions ?? this.rolePermissions,
+      roles: roles ?? this.roles,
+      permissions: permissions ?? this.permissions,
       selectedUserDetail: clearSelectedUserDetail
           ? null
           : (selectedUserDetail ?? this.selectedUserDetail),
@@ -84,6 +92,8 @@ class AdminUsersState extends Equatable {
   List<Object?> get props => [
         users,
         rolePermissions,
+        roles,
+        permissions,
         selectedUserDetail,
         meta,
         isLoading,
@@ -120,15 +130,34 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
           ),
         ),
         _client.adminRbac.listRolePermissions(),
+        _client.adminRbac.listRoles().catchError(
+              (_) => const ApiEnvelope<List<RoleDefinitionDto>>(
+                success: false,
+                message: '',
+                data: [],
+              ),
+            ),
+        _client.adminRbac.listPermissions().catchError(
+              (_) => const ApiEnvelope<List<PermissionDefinitionDto>>(
+                success: false,
+                message: '',
+                data: [],
+              ),
+            ),
       ]);
       final usersResp = results[0] as ApiEnvelope<List<UserAdminDto>>;
       final rolesResp =
           results[1] as ApiEnvelope<List<RolePermissionsMatrixItemDto>>;
+      final roleDefsResp = results[2] as ApiEnvelope<List<RoleDefinitionDto>>;
+      final permDefsResp =
+          results[3] as ApiEnvelope<List<PermissionDefinitionDto>>;
       emit(
         state.copyWith(
           users: usersResp.data.map((u) => u.toJson()).toList(),
           meta: usersResp.pagination,
           rolePermissions: rolesResp.data.map((r) => r.toJson()).toList(),
+          roles: roleDefsResp.data,
+          permissions: permDefsResp.data,
           isLoading: false,
         ),
       );
@@ -258,6 +287,73 @@ class AdminUsersCubit extends Cubit<AdminUsersState> {
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.rolePermissionsUpdated(role),
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+      return null;
+    } catch (err) {
+      final (_, msg, _) = ApiErrorMapper.map(err);
+      return msg;
+    }
+  }
+
+  Future<String?> createRole(CreateRoleRequest request) async {
+    try {
+      await _client.adminRbac.createRole(request);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Role ${request.code} created.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+      return null;
+    } catch (err) {
+      final (_, msg, _) = ApiErrorMapper.map(err);
+      return msg;
+    }
+  }
+
+  Future<String?> updateRole(String role, UpdateRoleRequest request) async {
+    try {
+      await _client.adminRbac.updateRole(role, request);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Role $role updated.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+      return null;
+    } catch (err) {
+      final (_, msg, _) = ApiErrorMapper.map(err);
+      return msg;
+    }
+  }
+
+  Future<void> deleteRole(String role) async {
+    try {
+      await _client.adminRbac.deleteRole(role);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Role $role deleted.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<String?> createPermission(CreatePermissionRequest request) async {
+    try {
+      await _client.adminRbac.createPermission(request);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Permission ${request.code} registered.',
           feedbackSeverity: AppSnackSeverity.success,
         ),
       );

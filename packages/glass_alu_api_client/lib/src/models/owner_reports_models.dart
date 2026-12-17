@@ -21,6 +21,7 @@ class KpiComparisonMetric {
 
 class OwnerExecutiveDashboardDto {
   final String period;
+  final String currency;
   final String windowStart;
   final String windowEnd;
   final KpiComparisonMetric netRevenue;
@@ -41,6 +42,7 @@ class OwnerExecutiveDashboardDto {
 
   const OwnerExecutiveDashboardDto({
     required this.period,
+    this.currency = 'USD',
     required this.windowStart,
     required this.windowEnd,
     required this.netRevenue,
@@ -63,6 +65,7 @@ class OwnerExecutiveDashboardDto {
   factory OwnerExecutiveDashboardDto.fromJson(Map<String, dynamic> json) =>
       OwnerExecutiveDashboardDto(
         period: (json['period'] ?? 'MONTHLY') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         windowStart: (json['window_start'] ?? '') as String,
         windowEnd: (json['window_end'] ?? '') as String,
         netRevenue: KpiComparisonMetric.fromJson(
@@ -482,6 +485,7 @@ class ApAgingBucketRow {
 
 class CashflowAndApReportDto {
   final String period;
+  final String currency;
   final String windowStart;
   final String windowEnd;
   final double customerCashInflows;
@@ -495,6 +499,7 @@ class CashflowAndApReportDto {
 
   const CashflowAndApReportDto({
     required this.period,
+    this.currency = 'USD',
     required this.windowStart,
     required this.windowEnd,
     required this.customerCashInflows,
@@ -510,6 +515,7 @@ class CashflowAndApReportDto {
   factory CashflowAndApReportDto.fromJson(Map<String, dynamic> json) =>
       CashflowAndApReportDto(
         period: (json['period'] ?? 'MONTHLY') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         windowStart: (json['window_start'] ?? '') as String,
         windowEnd: (json['window_end'] ?? '') as String,
         customerCashInflows:

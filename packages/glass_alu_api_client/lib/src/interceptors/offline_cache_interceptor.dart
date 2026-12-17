@@ -75,9 +75,14 @@ class OfflineCacheInterceptor extends Interceptor {
                 path.endsWith('/convert')) ||
             (path.startsWith('/api/sales/orders/') &&
                 path.endsWith('/invoice')) ||
-            path == '/api/purchase-orders' ||
-            path == '/api/goods-receipts' ||
-            path == '/api/supplier-invoices')) {
+            path == '/api/sales/price-versions' ||
+            path == '/api/catalog-items' ||
+            path == '/api/inventory/transfers' ||
+            path == '/api/branch-inventory/adjust' ||
+            path == '/api/procurement/purchase-orders' ||
+            path == '/api/procurement/receipts' ||
+            path == '/api/procurement/cash-and-carry' ||
+            path == '/api/invoices')) {
       return true;
     }
     return false;

@@ -41,13 +41,14 @@ class SupplierInvoiceDetailState extends Equatable {
   const SupplierInvoiceDetailState({
     this.invoice,
     this.poDetail,
-    this.grnDetail,
+    this.receiptDetail,
     this.supplier,
     this.branch,
     this.branches = const [],
     this.suppliers = const [],
     this.purchaseOrders = const [],
-    this.grns = const [],
+    this.receipts = const [],
+    this.catalogItems = const [],
     this.isLoading = false,
     this.isSubmitting = false,
     this.feedbackMessage,
@@ -56,13 +57,14 @@ class SupplierInvoiceDetailState extends Equatable {
 
   final InvoiceDto? invoice;
   final PurchaseOrderDetailDto? poDetail;
-  final GrnDetailDto? grnDetail;
+  final StockReceiptDetailDto? receiptDetail;
   final SupplierDto? supplier;
   final BranchDto? branch;
   final List<BranchDto> branches;
   final List<SupplierDto> suppliers;
   final List<PurchaseOrderSummaryDto> purchaseOrders;
-  final List<GrnSummaryDto> grns;
+  final List<StockReceiptSummaryDto> receipts;
+  final List<CatalogItemDto> catalogItems;
   final bool isLoading;
   final bool isSubmitting;
   final String? feedbackMessage;
@@ -71,13 +73,14 @@ class SupplierInvoiceDetailState extends Equatable {
   SupplierInvoiceDetailState copyWith({
     InvoiceDto? invoice,
     PurchaseOrderDetailDto? poDetail,
-    GrnDetailDto? grnDetail,
+    StockReceiptDetailDto? receiptDetail,
     SupplierDto? supplier,
     BranchDto? branch,
     List<BranchDto>? branches,
     List<SupplierDto>? suppliers,
     List<PurchaseOrderSummaryDto>? purchaseOrders,
-    List<GrnSummaryDto>? grns,
+    List<StockReceiptSummaryDto>? receipts,
+    List<CatalogItemDto>? catalogItems,
     bool? isLoading,
     bool? isSubmitting,
     String? feedbackMessage,
@@ -88,13 +91,15 @@ class SupplierInvoiceDetailState extends Equatable {
     return SupplierInvoiceDetailState(
       invoice: clearContext ? null : (invoice ?? this.invoice),
       poDetail: clearContext ? null : (poDetail ?? this.poDetail),
-      grnDetail: clearContext ? null : (grnDetail ?? this.grnDetail),
+      receiptDetail:
+          clearContext ? null : (receiptDetail ?? this.receiptDetail),
       supplier: clearContext ? null : (supplier ?? this.supplier),
       branch: clearContext ? null : (branch ?? this.branch),
       branches: branches ?? this.branches,
       suppliers: suppliers ?? this.suppliers,
       purchaseOrders: purchaseOrders ?? this.purchaseOrders,
-      grns: grns ?? this.grns,
+      receipts: receipts ?? this.receipts,
+      catalogItems: catalogItems ?? this.catalogItems,
       isLoading: isLoading ?? this.isLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       feedbackMessage:
@@ -108,13 +113,14 @@ class SupplierInvoiceDetailState extends Equatable {
   List<Object?> get props => [
         invoice,
         poDetail,
-        grnDetail,
+        receiptDetail,
         supplier,
         branch,
         branches,
         suppliers,
         purchaseOrders,
-        grns,
+        receipts,
+        catalogItems,
         isLoading,
         isSubmitting,
         feedbackMessage,
@@ -159,11 +165,21 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
               ),
             ),
         _client.inventoryProcurement
-            .listGrns(
+            .listReceipts(
               page: const PageFilterQuery(page: 1, limit: 100),
               branchId: branchId,
             )
-            .catchError((_) => const ApiEnvelope<List<GrnSummaryDto>>(
+            .catchError((_) => const ApiEnvelope<List<StockReceiptSummaryDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.catalogUom
+            .listCatalogItems(
+              page: const PageFilterQuery(page: 1, limit: 100),
+              isActive: true,
+            )
+            .catchError((_) => const ApiEnvelope<List<CatalogItemDto>>(
                   success: false,
                   message: '',
                   data: [],
@@ -175,7 +191,10 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
           suppliers: (results[1] as ApiEnvelope<List<SupplierDto>>).data,
           purchaseOrders:
               (results[2] as ApiEnvelope<List<PurchaseOrderSummaryDto>>).data,
-          grns: (results[3] as ApiEnvelope<List<GrnSummaryDto>>).data,
+          receipts:
+              (results[3] as ApiEnvelope<List<StockReceiptSummaryDto>>).data,
+          catalogItems:
+              (results[4] as ApiEnvelope<List<CatalogItemDto>>).data,
         ),
       );
     } catch (_) {
@@ -191,23 +210,24 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
       final inv = invResp.data;
 
       PurchaseOrderDetailDto? poDetail;
-      GrnDetailDto? grnDetail;
+      StockReceiptDetailDto? receiptDetail;
       SupplierDto? supplier;
 
       final futures = <Future<void>>[
         if (inv.poId != null && inv.poId!.isNotEmpty)
           () async {
             try {
-              final r =
-                  await _client.inventoryProcurement.getPurchaseOrderById(inv.poId!);
+              final r = await _client.inventoryProcurement
+                  .getPurchaseOrderById(inv.poId!);
               poDetail = r.data;
             } catch (_) {}
           }(),
-        if (inv.grnId != null && inv.grnId!.isNotEmpty)
+        if (inv.stockReceiptId != null && inv.stockReceiptId!.isNotEmpty)
           () async {
             try {
-              final r = await _client.inventoryProcurement.getGrnById(inv.grnId!);
-              grnDetail = r.data;
+              final r = await _client.inventoryProcurement
+                  .getReceiptById(inv.stockReceiptId!);
+              receiptDetail = r.data;
             } catch (_) {}
           }(),
         if (inv.supplierId.isNotEmpty)
@@ -223,15 +243,14 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
         await Future.wait(futures);
       }
 
-      final branch = state.branches
-          .where((b) => b.id == inv.branchId)
-          .firstOrNull;
+      final branch =
+          state.branches.where((b) => b.id == inv.branchId).firstOrNull;
 
       emit(
         state.copyWith(
           invoice: inv,
           poDetail: poDetail,
-          grnDetail: grnDetail,
+          receiptDetail: receiptDetail,
           supplier: supplier ??
               state.suppliers
                   .where((s) => s.id == inv.supplierId)
@@ -281,10 +300,14 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
     }
   }
 
-  Future<bool> approveInvoice(String invoiceId) async {
+  Future<bool> approveInvoice(
+    String invoiceId, {
+    ApproveInvoiceReq? req,
+  }) async {
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
     try {
-      await _client.inventoryProcurement.approveSupplierInvoice(invoiceId);
+      await _client.inventoryProcurement
+          .approveSupplierInvoice(invoiceId, req);
       emit(
         state.copyWith(
           isSubmitting: false,
@@ -307,16 +330,44 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
     }
   }
 
+  Future<bool> disputeInvoice(String invoiceId, String reason) async {
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+    try {
+      await _client.inventoryProcurement.disputeSupplierInvoice(
+        invoiceId,
+        DisputeInvoiceReq(reason: reason),
+      );
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedbackMessage: 'Supplier invoice marked DISPUTED.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await loadInvoice(invoiceId);
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedbackMessage: msg,
+          feedbackSeverity: sev,
+        ),
+      );
+      return false;
+    }
+  }
+
   Future<bool> payInvoice(
     String invoiceId, {
     required double amount,
-    String? operatorId,
   }) async {
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
     try {
       await _client.inventoryProcurement.paySupplierInvoice(
         invoiceId,
-        SettleInvoiceReq(paymentAmount: amount, operatorId: operatorId),
+        SettleInvoiceReq(paymentAmount: amount),
       );
       emit(
         state.copyWith(
@@ -340,10 +391,13 @@ class SupplierInvoiceDetailCubit extends Cubit<SupplierInvoiceDetailState> {
     }
   }
 
-  Future<bool> voidInvoice(String invoiceId) async {
+  Future<bool> voidInvoice(String invoiceId, {String? reason}) async {
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
     try {
-      await _client.inventoryProcurement.voidSupplierInvoice(invoiceId);
+      await _client.inventoryProcurement.voidSupplierInvoice(
+        invoiceId,
+        reason != null ? VoidInvoiceReq(reason: reason) : null,
+      );
       emit(
         state.copyWith(
           isSubmitting: false,

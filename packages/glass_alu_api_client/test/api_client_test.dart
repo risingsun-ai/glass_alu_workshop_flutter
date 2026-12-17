@@ -16,8 +16,12 @@ void main() {
   });
 
   test('HiveCacheStore derives cross-module invalidation prefixes', () {
-    final prefixes = HiveCacheStore.deriveInvalidationPrefixes('/api/sales/orders/123/invoice');
-    expect(prefixes, containsAll(['/api/sales', '/api/jobs', '/api/stock', '/api/reports']));
+    final prefixes =
+        HiveCacheStore.deriveInvalidationPrefixes('/api/sales/orders/123/invoice');
+    expect(
+      prefixes,
+      containsAll(['/api/sales', '/api/jobs', '/api/branch-inventory', '/api/remnants', '/api/reports']),
+    );
   });
 
   test('Auth DTOs parse and serialize schema 009 fields', () {
@@ -72,33 +76,38 @@ void main() {
   });
 
   test('Inventory & Procurement DTOs parse schema 009 fields and omit null deprecated user IDs', () {
-    final stock = StockItemDto.fromJson({
-      'id': 's-1',
+    final inv = BranchInventoryDto.fromJson({
+      'id': 'inv-1',
       'branch_id': 'b-1',
       'branch_code': 'HQ',
       'branch_name': 'Main Branch',
+      'catalog_item_id': 'cat-1',
+      'sku': 'SKU-1',
+      'catalog_item_name': '6mm Clear Float Sheet 2440x1830',
       'material_id': 'm-1',
       'material_code': 'CLR-6',
       'material_name': '6mm Clear Float',
-      'material_category': 'GLASS',
-      'sku_or_qr': 'SKU-1',
-      'is_remnant': false,
-      'width_mm': 2440,
-      'height_mm': 1830,
-      'length_mm': 0,
-      'cost_per_sheet': 45.0,
-      'weighted_avg_cost': 45.0,
+      'material_category': 'FLOAT_GLASS',
+      'stock_unit_type': 'SHEET2D',
+      'valuation_method': 'WEIGHTED_AVG',
+      'stock_uom': 'SHEET',
+      'width_mm': 2440.0,
+      'height_mm': 1830.0,
+      'length_mm': 0.0,
       'quantity_on_hand': 10,
       'quantity_reserved': 2,
-      'status': 'AVAILABLE',
+      'available_qty': 8,
+      'weighted_avg_cost': 45.0,
+      'created_at': '2026-12-01T10:00:00Z',
       'updated_at': '2026-12-01T10:00:00Z',
     });
-    expect(stock.branchCode, 'HQ');
-    expect(stock.materialCode, 'CLR-6');
-    expect(stock.materialCategory, 'GLASS');
+    expect(inv.branchCode, 'HQ');
+    expect(inv.materialCode, 'CLR-6');
+    expect(inv.materialCategory, 'FLOAT_GLASS');
+    expect(inv.sku, 'SKU-1');
 
     const transferReq = TransferStockReq(
-      stockItemId: 's-1',
+      catalogItemId: 'cat-1',
       fromBranchId: 'b-1',
       toBranchId: 'b-2',
       quantity: 2,
@@ -106,30 +115,82 @@ void main() {
     expect(transferReq.toJson().containsKey('operator_id'), isFalse);
 
     const poReq = CreatePurchaseOrderReq(
-      poNumber: 'PO-1',
       branchId: 'b-1',
       supplierId: 'sup-1',
-      lines: [],
+      lines: [
+        PoLineInput(catalogItemId: 'cat-1', orderedQty: 5, unitCost: 42.0),
+      ],
     );
+    expect(poReq.toJson().containsKey('po_number'), isFalse);
     expect(poReq.toJson().containsKey('created_by'), isFalse);
 
-    const grnReq = ReceiveGrnReq(
-      grnNumber: 'GRN-1',
+    const receiptReq = ReceiveStockReceiptReq(
+      receiptType: 'PO_GRN',
       poId: 'po-1',
-      lines: [],
+      lines: [
+        StockReceiptLineInput(poLineId: 'pol-1', acceptedQty: 5),
+      ],
     );
-    expect(grnReq.toJson().containsKey('received_by'), isFalse);
+    expect(receiptReq.toJson().containsKey('grn_number'), isFalse);
+    expect(receiptReq.toJson().containsKey('received_by'), isFalse);
 
     const ccReq = CashAndCarryTenderReq(
       tenderRef: 'CC-1',
       branchId: 'b-1',
       supplierId: 'sup-1',
-      items: [],
+      items: [
+        CashCarryItemInput(
+          catalogItemId: 'cat-1',
+          quantity: 2,
+          unitCashPrice: 40.0,
+        ),
+      ],
     );
     expect(ccReq.toJson().containsKey('operator_id'), isFalse);
 
     const settleReq = SettleInvoiceReq(paymentAmount: 100.0);
     expect(settleReq.toJson().containsKey('operator_id'), isFalse);
+
+    final catalogItem = CatalogItemDto.fromJson({
+      'id': 'cat-1',
+      'material_id': 'm-1',
+      'sku': 'SKU-1',
+      'name': '6mm Clear Sheet',
+      'stock_uom': 'SHEET',
+      'purchase_uom': 'CRATE',
+      'standard_cost': 45.0,
+    });
+    expect(catalogItem.sku, 'SKU-1');
+
+    final remnant = RemnantDto.fromJson({
+      'id': 'rem-1',
+      'qr_code': 'QR-REM-1',
+      'branch_id': 'b-1',
+      'material_id': 'm-1',
+      'width_mm': 1200.0,
+      'height_mm': 800.0,
+      'valuation_cost': 18.5,
+      'status': 'AVAILABLE',
+    });
+    expect(remnant.qrCode, 'QR-REM-1');
+
+    final uomConv = UomConversionDto.fromJson({
+      'conversion_id': 'uc-1',
+      'material_id': 'm-1',
+      'from_uom': 'CRATE',
+      'to_uom': 'SHEET',
+      'conversion_factor': 20.0,
+    });
+    expect(uomConv.conversionFactor, 20.0);
+
+    final priceVer = SalesPriceVersionDto.fromJson({
+      'id': 'pv-1',
+      'version_number': 3,
+      'status': 'ACTIVE',
+      'unit_sell_price': 85.0,
+      'cost_basis_snapshot': 45.0,
+    });
+    expect(priceVer.unitSellPrice, 85.0);
   });
 
   test('Sales, Cutting & Reports DTOs parse schema 009 fields', () {

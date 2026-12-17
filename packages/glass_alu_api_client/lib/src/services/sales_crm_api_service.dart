@@ -77,6 +77,21 @@ abstract class SalesCrmApiService {
 
   Future<ApiEnvelope<SalesEntityStatusDto>> deleteQuote(String id);
 
+  Future<ApiEnvelope<SalesEntityStatusDto>> sendQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]);
+
+  Future<ApiEnvelope<SalesEntityStatusDto>> acceptQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]);
+
+  Future<ApiEnvelope<SalesEntityStatusDto>> rejectQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]);
+
   Future<ApiEnvelope<SalesOrderDto>> convertQuoteToOrder(
       String quoteId, ConvertQuoteToOrderReq body);
 
@@ -90,12 +105,22 @@ abstract class SalesCrmApiService {
     String? status,
   });
 
-  Future<ApiEnvelope<SalesOrderDto>> getOrderById(String id);
+  Future<ApiEnvelope<SalesOrderDetailDto>> getOrderById(String id);
 
   Future<ApiEnvelope<UpdatedSalesOrderDto>> updateOrder(
       String id, UpdateSalesOrderReq body);
 
   Future<ApiEnvelope<SalesEntityStatusDto>> cancelOrder(String id);
+
+  Future<ApiEnvelope<SalesEntityStatusDto>> dispatchOrder(
+    String id, [
+    OrderActionReq? body,
+  ]);
+
+  Future<ApiEnvelope<SalesEntityStatusDto>> deliverOrder(
+    String id, [
+    OrderActionReq? body,
+  ]);
 
   // ── Customer Invoices & Payments ─────────────────────────────────────────
 
@@ -110,13 +135,45 @@ abstract class SalesCrmApiService {
   Future<ApiEnvelope<CustomerInvoiceDetailDto>> getCustomerInvoiceById(
       String id);
 
-  Future<ApiEnvelope<SalesEntityStatusDto>> voidCustomerInvoice(String id);
+  Future<ApiEnvelope<SalesEntityStatusDto>> voidCustomerInvoice(
+    String id, [
+    VoidCustomerInvoiceReq? body,
+  ]);
 
   Future<ApiEnvelope<CustomerInvoiceDto>> issueCustomerInvoice(
       String orderId, IssueCustomerInvoiceReq body);
 
   Future<ApiEnvelope<CustomerPaymentReceipt>> recordCustomerPayment(
       String invoiceId, RecordCustomerPaymentReq body);
+
+  // ── Price Versions ───────────────────────────────────────────────────────
+
+  Future<ApiEnvelope<List<SalesPriceVersionDto>>> listPriceVersions({
+    PageFilterQuery? page,
+    String? branchId,
+    String? materialId,
+    String? catalogItemId,
+    String? status,
+  });
+
+  Future<ApiEnvelope<SalesPriceVersionDto>> getActivePriceVersion({
+    String? branchId,
+    String? materialId,
+    String? catalogItemId,
+  });
+
+  Future<ApiEnvelope<SalesPriceVersionDto>> getPriceVersionById(String id);
+
+  Future<ApiEnvelope<SalesPriceVersionDto>> createPriceVersion(
+      CreatePriceVersionReq body);
+
+  Future<ApiEnvelope<SalesPriceVersionDto>> updatePriceVersion(
+      String id, UpdatePriceVersionReq body);
+
+  Future<ApiEnvelope<SalesEntityStatusDto>> deletePriceVersion(String id);
+
+  Future<ApiEnvelope<SalesPriceVersionDto>> transitionPriceVersion(
+      String id, TransitionPriceVersionReq body);
 }
 
 // ─── Implementation ──────────────────────────────────────────────────────────
@@ -359,6 +416,45 @@ class _SalesCrmApiService implements SalesCrmApiService {
   }
 
   @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> sendQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/quotes/$id/send',
+      data: body?.toJson(),
+    );
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
+  }
+
+  @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> acceptQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/quotes/$id/accept',
+      data: body?.toJson(),
+    );
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
+  }
+
+  @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> rejectQuote(
+    String id, [
+    QuoteDecisionReq? body,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/quotes/$id/reject',
+      data: body?.toJson(),
+    );
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
+  }
+
+  @override
   Future<ApiEnvelope<SalesOrderDto>> convertQuoteToOrder(
       String quoteId, ConvertQuoteToOrderReq body) async {
     final resp = await _dio.post<Map<String, dynamic>>(
@@ -399,12 +495,12 @@ class _SalesCrmApiService implements SalesCrmApiService {
   }
 
   @override
-  Future<ApiEnvelope<SalesOrderDto>> getOrderById(String id) async {
+  Future<ApiEnvelope<SalesOrderDetailDto>> getOrderById(String id) async {
     final resp =
         await _dio.get<Map<String, dynamic>>('/api/sales/orders/$id');
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => SalesOrderDto.fromJson(raw as Map<String, dynamic>),
+      (raw) => SalesOrderDetailDto.fromJson(raw as Map<String, dynamic>),
       fromCache: resp.headers.value('x-offline-cache') == 'HIT',
     );
   }
@@ -422,6 +518,32 @@ class _SalesCrmApiService implements SalesCrmApiService {
   Future<ApiEnvelope<SalesEntityStatusDto>> cancelOrder(String id) async {
     final resp =
         await _dio.delete<Map<String, dynamic>>('/api/sales/orders/$id');
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
+  }
+
+  @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> dispatchOrder(
+    String id, [
+    OrderActionReq? body,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/orders/$id/dispatch',
+      data: body?.toJson(),
+    );
+    return ApiEnvelope.fromJson(resp.data!,
+        (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
+  }
+
+  @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> deliverOrder(
+    String id, [
+    OrderActionReq? body,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/orders/$id/deliver',
+      data: body?.toJson(),
+    );
     return ApiEnvelope.fromJson(resp.data!,
         (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
   }
@@ -465,9 +587,13 @@ class _SalesCrmApiService implements SalesCrmApiService {
 
   @override
   Future<ApiEnvelope<SalesEntityStatusDto>> voidCustomerInvoice(
-      String id) async {
-    final resp =
-        await _dio.delete<Map<String, dynamic>>('/api/sales/invoices/$id');
+    String id, [
+    VoidCustomerInvoiceReq? body,
+  ]) async {
+    final resp = await _dio.delete<Map<String, dynamic>>(
+      '/api/sales/invoices/$id',
+      data: body?.toJson(),
+    );
     return ApiEnvelope.fromJson(resp.data!,
         (raw) => SalesEntityStatusDto.fromJson(raw as Map<String, dynamic>));
   }
@@ -493,5 +619,130 @@ class _SalesCrmApiService implements SalesCrmApiService {
     );
     return ApiEnvelope.fromJson(resp.data!,
         (raw) => CustomerPaymentReceipt.fromJson(raw as Map<String, dynamic>));
+  }
+
+  // ── Price Versions ───────────────────────────────────────────────────────
+
+  @override
+  Future<ApiEnvelope<List<SalesPriceVersionDto>>> listPriceVersions({
+    PageFilterQuery? page,
+    String? branchId,
+    String? materialId,
+    String? catalogItemId,
+    String? status,
+  }) async {
+    final qp = (page ?? const PageFilterQuery()).toQueryParameters({
+      'branch_id': branchId,
+      'material_id': materialId,
+      'catalog_item_id': catalogItemId,
+      'status': status,
+    });
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/api/sales/price-versions',
+      queryParameters: qp,
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => ((raw as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SalesPriceVersionDto.fromJson)
+          .toList(),
+      fromCache: resp.headers.value('x-offline-cache') == 'HIT',
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesPriceVersionDto>> getActivePriceVersion({
+    String? branchId,
+    String? materialId,
+    String? catalogItemId,
+  }) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/api/sales/price-versions/active',
+      queryParameters: {
+        if (branchId != null) 'branch_id': branchId,
+        if (materialId != null) 'material_id': materialId,
+        if (catalogItemId != null) 'catalog_item_id': catalogItemId,
+      },
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesPriceVersionDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+      fromCache: resp.headers.value('x-offline-cache') == 'HIT',
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesPriceVersionDto>> getPriceVersionById(
+    String id,
+  ) async {
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/sales/price-versions/$id');
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesPriceVersionDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesPriceVersionDto>> createPriceVersion(
+    CreatePriceVersionReq body,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/price-versions',
+      data: body.toJson(),
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesPriceVersionDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesPriceVersionDto>> updatePriceVersion(
+    String id,
+    UpdatePriceVersionReq body,
+  ) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+      '/api/sales/price-versions/$id',
+      data: body.toJson(),
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesPriceVersionDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesEntityStatusDto>> deletePriceVersion(
+    String id,
+  ) async {
+    final resp = await _dio
+        .delete<Map<String, dynamic>>('/api/sales/price-versions/$id');
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesEntityStatusDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<SalesPriceVersionDto>> transitionPriceVersion(
+    String id,
+    TransitionPriceVersionReq body,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/sales/price-versions/$id/transition',
+      data: body.toJson(),
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) =>
+          SalesPriceVersionDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
   }
 }

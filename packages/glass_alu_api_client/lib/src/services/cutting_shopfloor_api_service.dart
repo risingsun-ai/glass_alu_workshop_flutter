@@ -3,7 +3,6 @@ import 'package:retrofit/retrofit.dart';
 import '../core/api_envelope.dart';
 import '../core/page_filter_query.dart';
 import '../models/cutting_models.dart';
-import '../models/inventory_models.dart';
 
 /// Retrofit API Service for OpenAPI Tag: `2D Cutting & Shop Floor`.
 @RestApi()
@@ -12,31 +11,6 @@ abstract class CuttingShopfloorApiService {
 
   @GET('/api/health')
   Future<ApiEnvelope<HealthCheckDto>> healthCheck();
-
-  // Stock Items Full CRUD
-  @GET('/api/stock')
-  Future<ApiEnvelope<List<StockItemDto>>> listStockItems({
-    PageFilterQuery? page,
-    String? materialId,
-    String? branchId,
-    bool? isRemnant,
-    String? status,
-  });
-
-  @GET('/api/stock/{stockId}')
-  Future<ApiEnvelope<StockItemDto>> getStockItemById(@Path('stockId') String stockId);
-
-  @POST('/api/stock')
-  Future<ApiEnvelope<StockItemDto>> createStockItem(@Body() CreateStockItemRequest request);
-
-  @PUT('/api/stock/{stockId}')
-  Future<ApiEnvelope<StockItemDto>> updateStockItem(
-    @Path('stockId') String stockId,
-    @Body() UpdateStockItemRequest request,
-  );
-
-  @DELETE('/api/stock/{stockId}')
-  Future<ApiEnvelope<EntityStatusResponseDto>> deleteStockItem(@Path('stockId') String stockId);
 
   // Cutting Jobs Full CRUD & 2D Guillotine Optimization Workflow
   @GET('/api/jobs')
@@ -106,73 +80,6 @@ class _CuttingShopfloorApiService implements CuttingShopfloorApiService {
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => HealthCheckDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<List<StockItemDto>>> listStockItems({
-    PageFilterQuery? page,
-    String? materialId,
-    String? branchId,
-    bool? isRemnant,
-    String? status,
-  }) async {
-    final qp = (page ?? const PageFilterQuery()).toQueryParameters({
-      'material_id': materialId,
-      'branch_id': branchId,
-      'is_remnant': isRemnant,
-      'status': status,
-    });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/stock', queryParameters: qp);
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => ((raw as List<dynamic>?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(StockItemDto.fromJson)
-          .toList(),
-      fromCache: resp.headers.value('x-offline-cache') == 'HIT',
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<StockItemDto>> getStockItemById(String stockId) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/stock/$stockId');
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => StockItemDto.fromJson(raw as Map<String, dynamic>),
-      fromCache: resp.headers.value('x-offline-cache') == 'HIT',
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<StockItemDto>> createStockItem(CreateStockItemRequest request) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/stock', data: request.toJson());
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => StockItemDto.fromJson(raw as Map<String, dynamic>),
-      queuedOffline: resp.headers.value('x-offline-queued') == 'TRUE',
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<StockItemDto>> updateStockItem(
-    String stockId,
-    UpdateStockItemRequest request,
-  ) async {
-    final resp = await _dio.put<Map<String, dynamic>>('/api/stock/$stockId', data: request.toJson());
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => StockItemDto.fromJson(raw as Map<String, dynamic>),
-      queuedOffline: resp.headers.value('x-offline-queued') == 'TRUE',
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<EntityStatusResponseDto>> deleteStockItem(String stockId) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/stock/$stockId');
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => EntityStatusResponseDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
     );
   }
 

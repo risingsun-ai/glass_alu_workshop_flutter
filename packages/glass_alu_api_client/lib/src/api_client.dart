@@ -10,6 +10,8 @@ import 'network/connectivity_service.dart';
 import 'network/http_client_factory.dart';
 import 'services/admin_rbac_api_service.dart';
 import 'services/auth_api_service.dart';
+import 'services/branch_inventory_api_service.dart';
+import 'services/catalog_uom_api_service.dart';
 import 'services/cutting_shopfloor_api_service.dart';
 import 'services/inventory_procurement_api_service.dart';
 import 'services/pdf_exports_api_service.dart';
@@ -43,6 +45,8 @@ class GlassAluApiClient {
   late final AdminRbacApiService adminRbac;
   late final CuttingShopfloorApiService cuttingFloor;
   late final PdfExportsApiService pdfExports;
+  late final CatalogUomApiService catalogUom;
+  late final BranchInventoryApiService branchInventory;
   late final InventoryProcurementApiService inventoryProcurement;
   late final SalesCrmApiService salesCrm;
   late final ReportsApiService reports;
@@ -64,6 +68,8 @@ class GlassAluApiClient {
     adminRbac = AdminRbacApiService(dio, baseUrl: config.baseUrl);
     cuttingFloor = CuttingShopfloorApiService(dio, baseUrl: config.baseUrl);
     pdfExports = PdfExportsApiService(dio, baseUrl: config.baseUrl);
+    catalogUom = CatalogUomApiService(dio, baseUrl: config.baseUrl);
+    branchInventory = BranchInventoryApiService(dio, baseUrl: config.baseUrl);
     inventoryProcurement = InventoryProcurementApiService(dio, baseUrl: config.baseUrl);
     salesCrm = SalesCrmApiService(dio, baseUrl: config.baseUrl);
     reports = ReportsApiService(dio, baseUrl: config.baseUrl);

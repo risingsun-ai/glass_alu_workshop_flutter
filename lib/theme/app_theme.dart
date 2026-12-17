@@ -242,6 +242,35 @@ abstract class AppTheme {
         showDuration: const Duration(seconds: 3),
       ),
 
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: ObsidianNeonTextStyles.titleMedium.copyWith(
+          color: AppPalette.onSurface,
+        ),
+        menuStyle: MenuStyle(
+          backgroundColor:
+              const WidgetStatePropertyAll(AppPalette.surfaceContainer),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppPalette.glassStroke, width: 1),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: radii.defaultBorder),
+          ),
+        ),
+      ),
+
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppPalette.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radii.defaultBorder,
+          side: const BorderSide(color: AppPalette.glassStroke, width: 1),
+        ),
+        textStyle: ObsidianNeonTextStyles.titleMedium.copyWith(
+          color: AppPalette.onSurface,
+        ),
+      ),
+
       // Native text selection on dark glass surfaces.
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: AppPalette.primaryContainer,

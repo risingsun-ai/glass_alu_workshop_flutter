@@ -517,9 +517,6 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
     CustomerInvoicesCubit cubit,
     CustomerInvoiceDto inv,
   ) async {
-    final payNoCtrl = TextEditingController(
-      text: 'PAY-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-    );
     final amountCtrl = TextEditingController(
       text: inv.balanceDue.toStringAsFixed(2),
     );
@@ -556,13 +553,6 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                   icon: Icons.account_balance_outlined,
                   child: Column(
                     children: [
-                      TextField(
-                        controller: payNoCtrl,
-                        decoration: InputDecoration(
-                          labelText: modalL10n.salesPaymentVoucherNumber,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: method,
@@ -576,12 +566,20 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
                             child: Text(modalL10n.salesTenderCash),
                           ),
                           DropdownMenuItem(
+                            value: 'CARD',
+                            child: Text('CARD'),
+                          ),
+                          DropdownMenuItem(
                             value: 'BANK_TRANSFER',
                             child: Text(modalL10n.salesTenderBankTransfer),
                           ),
                           DropdownMenuItem(
                             value: 'MOBILE_MONEY',
                             child: Text(modalL10n.salesTenderMobileMoney),
+                          ),
+                          DropdownMenuItem(
+                            value: 'CREDIT_ACCOUNT',
+                            child: Text('CREDIT_ACCOUNT'),
                           ),
                           DropdownMenuItem(
                             value: 'CHEQUE',
@@ -656,7 +654,6 @@ class _CustomerInvoicesViewState extends State<_CustomerInvoicesView> {
     if (ok == true) {
       final msg = await cubit.recordPayment(
         inv.id,
-        paymentNumber: payNoCtrl.text.trim(),
         paymentMethod: method,
         amount: double.tryParse(amountCtrl.text) ?? inv.balanceDue,
         referenceNo: refCtrl.text.trim(),

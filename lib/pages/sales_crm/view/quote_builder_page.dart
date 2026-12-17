@@ -30,9 +30,6 @@ class QuoteBuilderPage extends StatefulWidget {
 }
 
 class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
-  final _quoteNumberCtrl = TextEditingController(
-    text: 'QT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-  );
   final _validUntilCtrl = TextEditingController(
     text: DateTime.now()
         .add(const Duration(days: 14))
@@ -44,9 +41,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   bool _loadingLookups = true;
   bool _submitting = false;
+  bool _allowTestingPrices = false;
   List<BranchDto> _branches = const [];
   List<CustomerDto> _customers = const [];
   List<MaterialDto> _materials = const [];
+  List<CatalogItemDto> _catalogItems = const [];
   String? _branchId;
   String? _customerId;
   String _typeFilter = 'ALL';
@@ -62,7 +61,6 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   @override
   void dispose() {
-    _quoteNumberCtrl.dispose();
     _validUntilCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
@@ -76,17 +74,21 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
           page: const PageFilterQuery(limit: 100),
         ),
         widget.client.inventoryProcurement.listMaterials(),
+        widget.client.catalogUom
+            .listCatalogItems(page: const PageFilterQuery(limit: 100)),
       ]);
       if (!mounted) return;
       final branches = (res[0] as ApiEnvelope<List<BranchDto>>).data;
       final customers = (res[1] as ApiEnvelope<List<CustomerDto>>).data;
       final materials = (res[2] as ApiEnvelope<List<MaterialDto>>).data;
+      final catalogItems = (res[3] as ApiEnvelope<List<CatalogItemDto>>).data;
       final hasInitialCustomer = widget.initialCustomerId != null &&
           customers.any((c) => c.id == widget.initialCustomerId);
       setState(() {
         _branches = branches;
         _customers = customers;
         _materials = materials;
+        _catalogItems = catalogItems;
         _branchId = branches.isNotEmpty ? branches.first.id : null;
         _customerId = hasInitialCustomer
             ? widget.initialCustomerId
@@ -107,12 +109,12 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     final discount = (l['manual_discount_pct'] as num?)?.toDouble() ?? 0;
     final lineType = l['line_type']?.toString() ?? 'STOCK_ITEM';
     double gross;
-    if (lineType == 'CUT_GLASS_2D' || lineType == 'CUT_ACP_2D') {
+    if (lineType == 'CUT_GLASS2D' || lineType == 'CUT_ACP2D') {
       final w = (l['width_mm'] as num?)?.toDouble() ?? 0;
       final h = (l['height_mm'] as num?)?.toDouble() ?? 0;
       final areaSqm = (w * h * qty) / 1000000.0;
       gross = areaSqm * unitPrice;
-    } else if (lineType == 'PROFILE_1D') {
+    } else if (lineType == 'PROFILE1D') {
       final len = (l['length_mm'] as num?)?.toDouble() ?? 0;
       gross = ((len * qty) / 1000.0) * unitPrice;
     } else {
@@ -126,7 +128,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   double get _totalAreaSqm => _lines.fold<double>(0, (sum, l) {
         final lineType = l['line_type']?.toString() ?? '';
-        if (lineType == 'CUT_GLASS_2D' || lineType == 'CUT_ACP_2D') {
+        if (lineType == 'CUT_GLASS2D' || lineType == 'CUT_ACP2D') {
           final w = (l['width_mm'] as num?)?.toDouble() ?? 0;
           final h = (l['height_mm'] as num?)?.toDouble() ?? 0;
           final qty = (l['quantity'] as num?)?.toDouble() ?? 1;
@@ -145,11 +147,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   Color _typeAccent(String lineType) {
     switch (lineType) {
-      case 'CUT_GLASS_2D':
+      case 'CUT_GLASS2D':
         return AppPalette.primaryContainer;
-      case 'CUT_ACP_2D':
+      case 'CUT_ACP2D':
         return AppPalette.secondary;
-      case 'PROFILE_1D':
+      case 'PROFILE1D':
         return AppPalette.statusReserved;
       case 'STOCK_ITEM':
         return AppPalette.statusAvailable;
@@ -162,11 +164,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   IconData _typeIcon(String lineType) {
     switch (lineType) {
-      case 'CUT_GLASS_2D':
+      case 'CUT_GLASS2D':
         return Icons.crop_free;
-      case 'CUT_ACP_2D':
+      case 'CUT_ACP2D':
         return Icons.layers_outlined;
-      case 'PROFILE_1D':
+      case 'PROFILE1D':
         return Icons.horizontal_rule;
       case 'STOCK_ITEM':
         return Icons.inventory_2_outlined;
@@ -179,11 +181,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
 
   String _typeShortLabel(String lineType) {
     switch (lineType) {
-      case 'CUT_GLASS_2D':
+      case 'CUT_GLASS2D':
         return '2D GLASS';
-      case 'CUT_ACP_2D':
+      case 'CUT_ACP2D':
         return '2D ACP';
-      case 'PROFILE_1D':
+      case 'PROFILE1D':
         return '1D PROFILE';
       case 'STOCK_ITEM':
         return 'STOCK';
@@ -214,10 +216,10 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
   void _quickSeedLine(String lineType) {
     final idx = _lines.length + 1;
     setState(() {
-      if (lineType == 'CUT_GLASS_2D') {
+      if (lineType == 'CUT_GLASS2D') {
         _lines.add({
           'item_code': 'PANE-A$idx',
-          'line_type': 'CUT_GLASS_2D',
+          'line_type': 'CUT_GLASS2D',
           if (_materials.isNotEmpty) 'material_id': _materials.first.id,
           'description': '6mm Clear Float Annealed — Vision Panel',
           'width_mm': 1180.0,
@@ -227,10 +229,10 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
           'unit_sell_price_override': 62.50,
           'rotatable': true,
         });
-      } else if (lineType == 'CUT_ACP_2D') {
+      } else if (lineType == 'CUT_ACP2D') {
         _lines.add({
           'item_code': 'ACP-C$idx',
-          'line_type': 'CUT_ACP_2D',
+          'line_type': 'CUT_ACP2D',
           if (_materials.isNotEmpty) 'material_id': _materials.first.id,
           'description': '4mm Metallic Charcoal ACP Cassette',
           'width_mm': 1250.0,
@@ -243,7 +245,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
       } else {
         _lines.add({
           'item_code': 'EXT-U$idx',
-          'line_type': 'PROFILE_1D',
+          'line_type': 'PROFILE1D',
           'description': 'Anodized Structural Aluminum U-Channel',
           'length_mm': 2400.0,
           'quantity': 6,
@@ -260,6 +262,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
       final result = await showAddLineModal(
         context: context,
         materials: _materials,
+        client: widget.client,
+        branchId: _branchId,
+        catalogItems: _catalogItems,
         initialIndex: _lines.length + 1,
       );
       if (result == null || !mounted) break;
@@ -289,9 +294,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     try {
       final resp = await widget.client.salesCrm.createQuote(
         CreateSalesQuoteReq(
-          quoteNumber: _quoteNumberCtrl.text.trim(),
           branchId: _branchId!,
           customerId: _customerId!,
+          allowTestingPrices: _allowTestingPrices,
           notes:
               _notesCtrl.text.trim().isNotEmpty ? _notesCtrl.text.trim() : null,
           lines: _lines
@@ -305,7 +310,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   heightMm: (l['height_mm'] as num?)?.toDouble(),
                   lengthMm: (l['length_mm'] as num?)?.toDouble(),
                   materialId: l['material_id'] as String?,
-                  stockItemId: l['stock_item_id'] as String?,
+                  catalogItemId: l['catalog_item_id'] as String?,
+                  remnantId: l['remnant_id'] as String?,
+                  priceVersionId: l['price_version_id'] as String?,
                   unitSellPriceOverride:
                       (l['unit_sell_price_override'] as num?)?.toDouble(),
                   manualDiscountPct:
@@ -763,29 +770,6 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _quoteNumberCtrl,
-                      style: type.mono12Bold.copyWith(color: AppPalette.primary),
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context).salesQuoteNumber,
-                        filled: true,
-                        fillColor: AppPalette.surfaceContainerHigh,
-                        suffixIcon: IconButton(
-                          tooltip: AppLocalizations.of(context)
-                              .salesGenerateQuoteNumber,
-                          icon: const Icon(Icons.refresh, size: 16),
-                          onPressed: () {
-                            setState(() {
-                              _quoteNumberCtrl.text =
-                                  'QT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
                       controller: _validUntilCtrl,
                       readOnly: true,
                       onTap: _pickValidUntil,
@@ -893,6 +877,16 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   filled: true,
                   fillColor: AppPalette.surfaceContainerHigh,
                 ),
+              ),
+              const SizedBox(height: 6),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Allow Testing Price Versions',
+                  style: type.sans12.copyWith(color: AppPalette.onSurface),
+                ),
+                value: _allowTestingPrices,
+                onChanged: (v) => setState(() => _allowTestingPrices = v),
               ),
             ],
           ),
@@ -1207,9 +1201,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 children: [
                   for (final f in const [
                     ('ALL', 'ALL', AppPalette.primaryContainer),
-                    ('CUT_GLASS_2D', '2D GLASS', AppPalette.primaryContainer),
-                    ('CUT_ACP_2D', '2D ACP', AppPalette.secondary),
-                    ('PROFILE_1D', '1D PROFILE', AppPalette.statusReserved),
+                    ('CUT_GLASS2D', '2D GLASS', AppPalette.primaryContainer),
+                    ('CUT_ACP2D', '2D ACP', AppPalette.secondary),
+                    ('PROFILE1D', '1D PROFILE', AppPalette.statusReserved),
                     ('STOCK_ITEM', 'STOCK', AppPalette.statusAvailable),
                     ('FABRICATION_SERVICE', 'SERVICE', AppPalette.statusWarning),
                   ])
@@ -1327,17 +1321,17 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 alignment: WrapAlignment.center,
                 children: [
                   _quickSeedChip(
-                    'CUT_GLASS_2D',
+                    'CUT_GLASS2D',
                     '+ 2D Glass Panel',
                     AppPalette.primaryContainer,
                   ),
                   _quickSeedChip(
-                    'CUT_ACP_2D',
+                    'CUT_ACP2D',
                     '+ 2D ACP Cassette',
                     AppPalette.secondary,
                   ),
                   _quickSeedChip(
-                    'PROFILE_1D',
+                    'PROFILE1D',
                     '+ 1D Extrusion',
                     AppPalette.statusReserved,
                   ),
@@ -1379,7 +1373,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     final accent = _typeAccent(lineType);
     final qty = (line['quantity'] as int?) ?? 1;
     final subtotal = _lineSubtotal(line);
-    final is2d = lineType == 'CUT_GLASS_2D' || lineType == 'CUT_ACP_2D';
+    final is2d = lineType == 'CUT_GLASS2D' || lineType == 'CUT_ACP2D';
     final w = (line['width_mm'] as num?)?.toDouble() ?? 0;
     final h = (line['height_mm'] as num?)?.toDouble() ?? 0;
     final len = (line['length_mm'] as num?)?.toDouble() ?? 0;
@@ -1470,7 +1464,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                           Text(
                             is2d
                                 ? '${w.toInt()} × ${h.toInt()} mm • ${areaSqm.toStringAsFixed(2)} m² • \$${line['unit_price']}/m²'
-                                : lineType == 'PROFILE_1D'
+                                : lineType == 'PROFILE1D'
                                     ? '${len.toInt()} mm length • \$${line['unit_price']}/m'
                                     : 'Unit Rate: \$${line['unit_price']}',
                             style: type.mono10.copyWith(

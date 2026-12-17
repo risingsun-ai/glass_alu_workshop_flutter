@@ -41,6 +41,8 @@ export 'src/services/auth_api_service.dart';
 export 'src/services/admin_rbac_api_service.dart';
 export 'src/services/cutting_shopfloor_api_service.dart';
 export 'src/services/pdf_exports_api_service.dart';
+export 'src/services/catalog_uom_api_service.dart';
+export 'src/services/branch_inventory_api_service.dart';
 export 'src/services/inventory_procurement_api_service.dart';
 export 'src/services/sales_crm_api_service.dart';
 export 'src/services/reports_api_service.dart';

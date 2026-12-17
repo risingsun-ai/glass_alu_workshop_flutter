@@ -211,13 +211,6 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
     SalesQuotesCubit cubit,
     SalesQuoteDto quote,
   ) async {
-    final currentUpper = quote.status.toUpperCase();
-    const editableStatuses = ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED'];
-    var status = editableStatuses.contains(currentUpper) ? currentUpper : 'SENT';
-    final statusOptions = <String>[
-      ...editableStatuses,
-      if (!editableStatuses.contains(currentUpper)) currentUpper,
-    ];
     final notesCtrl = TextEditingController(text: quote.notes ?? '');
 
     final ok = await showObsidianModal<bool>(
@@ -226,8 +219,8 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
         builder: (ctx, setModalState) => ObsidianModal(
           width: 540,
           title: 'Edit Quote // ${quote.quoteNumber}',
-          subtitle: 'COMMERCIAL STATUS & ESTIMATOR NOTES',
-          endpointTag: 'PUT /api/sales/quotes/${quote.id}',
+          subtitle: 'ESTIMATOR & PRODUCTION NOTES',
+          endpointTag: 'PATCH /api/sales/quotes/${quote.id}',
           roleTag: 'ROLE::ESTIMATOR+',
           icon: Icons.edit_note_outlined,
           primaryLabel: 'Save Quote Updates',
@@ -237,35 +230,17 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
             children: [
               ObsidianModalSection(
                 number: '01',
-                title: 'Commercial Status Transition',
-                tag: 'STATUS',
-                icon: Icons.flag_outlined,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: status,
-                      dropdownColor: AppPalette.surfaceContainerLow,
-                      decoration: const InputDecoration(
-                        labelText: 'QUOTE STATUS',
-                      ),
-                      items: statusOptions
-                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                          .toList(),
-                      onChanged: (v) => setModalState(() => status = v ?? status),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: notesCtrl,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        labelText: 'INTERNAL PRODUCTION / ESTIMATOR NOTES',
-                        hintText:
-                            'Specify edge-polishing tolerances or job-site hoist instructions...',
-                      ),
-                    ),
-                  ],
+                title: 'Estimator & Production Notes',
+                tag: 'NOTES',
+                icon: Icons.notes_outlined,
+                child: TextField(
+                  controller: notesCtrl,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'INTERNAL PRODUCTION / ESTIMATOR NOTES',
+                    hintText:
+                        'Specify edge-polishing tolerances or job-site hoist instructions...',
+                  ),
                 ),
               ),
             ],
@@ -276,13 +251,12 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
 
     if (ok == true && mounted) {
       final success = await cubit.updateQuote(quote.id, {
-        'status': status,
         'notes': notesCtrl.text.trim(),
       });
       if (success && mounted) {
         AppSnack.show(
           this.context,
-          'Quote ${quote.quoteNumber} updated ($status).',
+          'Quote ${quote.quoteNumber} updated.',
           AppSnackSeverity.success,
         );
         final refreshed = await cubit.getQuoteDetail(quote.id);
@@ -303,7 +277,6 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
 
     final order = await cubit.convertQuote(
       quote.id,
-      orderNumber: result.orderNumber,
       fulfillmentMode: result.fulfillmentMode,
       requestedDeliveryDate: result.requestedDeliveryDate,
       autoCreateCuttingJobs: result.autoCreateCuttingJobs,
@@ -981,6 +954,15 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                   }.contains(_selected!.status.toUpperCase())
                       ? () => _showEditQuoteModal(context, cubit, _selected!)
                       : null,
+                  onSendQuote: _selected!.status.toUpperCase() == 'DRAFT'
+                      ? () => cubit.sendQuote(_selected!.id)
+                      : null,
+                  onAcceptQuote: _selected!.status.toUpperCase() == 'SENT'
+                      ? () => cubit.acceptQuote(_selected!.id)
+                      : null,
+                  onRejectQuote: _selected!.status.toUpperCase() == 'SENT'
+                      ? () => cubit.rejectQuote(_selected!.id)
+                      : null,
                   onConvert: const {
                     'DRAFT',
                     'SENT',
@@ -1010,6 +992,9 @@ class _QuoteDetailPane extends StatelessWidget {
     this.loadingConvertedOrder = false,
     required this.onToggleDiagnostics,
     required this.onEditQuote,
+    this.onSendQuote,
+    this.onAcceptQuote,
+    this.onRejectQuote,
     required this.onConvert,
     this.onDelete,
   });
@@ -1021,6 +1006,9 @@ class _QuoteDetailPane extends StatelessWidget {
   final bool loadingConvertedOrder;
   final VoidCallback onToggleDiagnostics;
   final VoidCallback? onEditQuote;
+  final VoidCallback? onSendQuote;
+  final VoidCallback? onAcceptQuote;
+  final VoidCallback? onRejectQuote;
   final VoidCallback? onConvert;
   final VoidCallback? onDelete;
 
@@ -1692,6 +1680,7 @@ class _QuoteDetailPane extends StatelessWidget {
                 ),
                 Wrap(
                   spacing: 10,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (onDelete != null)
@@ -1700,6 +1689,30 @@ class _QuoteDetailPane extends StatelessWidget {
                         child: Text(
                           'Discard Draft',
                           style: type.sans12.copyWith(color: AppPalette.outline),
+                        ),
+                      ),
+                    if (onSendQuote != null)
+                      NeonButton(
+                        label: 'Send Quote',
+                        icon: Icons.send_outlined,
+                        dense: true,
+                        onPressed: onSendQuote,
+                      ),
+                    if (onAcceptQuote != null)
+                      NeonButton(
+                        label: 'Accept Quote',
+                        icon: Icons.thumb_up_outlined,
+                        dense: true,
+                        onPressed: onAcceptQuote,
+                      ),
+                    if (onRejectQuote != null)
+                      TextButton(
+                        onPressed: onRejectQuote,
+                        child: Text(
+                          'Reject',
+                          style: type.sans12.copyWith(
+                            color: AppPalette.statusOccupied,
+                          ),
                         ),
                       ),
                     if (quote.status == 'CONVERTED') ...[

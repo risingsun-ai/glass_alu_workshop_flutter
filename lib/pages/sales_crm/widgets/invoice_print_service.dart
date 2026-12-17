@@ -12,11 +12,11 @@ class InvoicePrintService {
 
   static String formatSpecs(SalesOrderLineDto line) {
     final t = line.lineType.toUpperCase();
-    if (t == 'CUT_GLASS_2D' || t == 'CUT_ACP_2D') {
+    if (t == 'CUT_GLASS2D' || t == 'CUT_ACP2D') {
       return '${line.widthMm.toStringAsFixed(0)}x${line.heightMm.toStringAsFixed(0)}mm '
           '(${line.areaM2.toStringAsFixed(2)} m2)';
     }
-    if (t == 'PROFILE_1D') {
+    if (t == 'PROFILE1D') {
       return 'Len ${line.lengthMm.toStringAsFixed(0)}mm';
     }
     return 'Standard Unit';

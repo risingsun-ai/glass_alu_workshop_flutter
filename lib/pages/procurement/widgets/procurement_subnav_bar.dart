@@ -28,7 +28,7 @@ class ProcurementSubnavBar extends StatelessWidget {
           icon: Icons.description_outlined,
         ),
         _ProcNavItem(
-          route: '/procurement/grn/receive',
+          route: '/procurement/receipts',
           label: l10n.procTabGrnDock,
           icon: Icons.local_shipping_outlined,
         ),

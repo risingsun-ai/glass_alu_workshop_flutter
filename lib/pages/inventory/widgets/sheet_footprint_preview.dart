@@ -1,78 +1,133 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:glass_alu_api_client/glass_alu_api_client.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_radii.dart';
-import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 
-/// Proportional CAD-style blueprint preview for a [StockItemDto] (2D sheet or 1D bar).
+import '../../../theme/app_palette.dart';
+import '../../../theme/app_typography.dart';
+
+/// Proportional footprint diagram for a 2D sheet, 1D profile, or CNC remnant.
 class SheetFootprintPreview extends StatelessWidget {
-  const SheetFootprintPreview({super.key, required this.item});
+  const SheetFootprintPreview({
+    super.key,
+    this.item,
+    this.remnant,
+    this.widthMm,
+    this.heightMm,
+    this.lengthMm,
+    this.stockUnitType,
+    this.isRemnant,
+    this.codeLabel,
+  });
 
-  final StockItemDto item;
+  final BranchInventoryDto? item;
+  final RemnantDto? remnant;
+  final double? widthMm;
+  final double? heightMm;
+  final double? lengthMm;
+  final String? stockUnitType;
+  final bool? isRemnant;
+  final String? codeLabel;
 
   @override
   Widget build(BuildContext context) {
     final type = context.type;
-    final radii = context.radii;
-    final accent = item.isRemnant
-        ? AppPalette.statusAvailable
-        : AppPalette.primaryContainer;
+    final resolvedRemnant = isRemnant ?? (remnant != null);
+    final w = widthMm ?? remnant?.widthMm ?? item?.widthMm ?? 0.0;
+    final h = heightMm ?? remnant?.heightMm ?? item?.heightMm ?? 0.0;
+    final l = lengthMm ?? remnant?.lengthMm ?? item?.lengthMm ?? 0.0;
+    final unitType = stockUnitType ??
+        item?.stockUnitType ??
+        (w > 0 && h > 0 ? 'SHEET2D' : (l > 0 ? 'PROFILE1D' : 'PIECE_UNIT'));
+    final label = codeLabel ?? remnant?.qrCode ?? item?.sku ?? '';
+    final is1D = unitType == 'PROFILE1D' || (l > 0 && w == 0 && h == 0);
+    final is2D = !is1D && w > 0 && h > 0;
 
     return Container(
-      height: 164,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppPalette.chromePanelDeep,
-        borderRadius: radii.defaultBorder,
-        border: Border.all(color: AppPalette.a(accent, 0.35)),
+        color: AppPalette.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: resolvedRemnant
+              ? AppPalette.a(AppPalette.statusAvailable, 0.35)
+              : AppPalette.glassStroke,
+        ),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _BlueprintPainter(
-                widthMm: item.widthMm,
-                heightMm: item.heightMm,
-                isRemnant: item.isRemnant,
-                accent: accent,
+          Row(
+            children: [
+              Icon(
+                is1D
+                    ? Icons.straighten
+                    : is2D
+                        ? Icons.crop_free
+                        : Icons.inventory_2_outlined,
+                size: 14,
+                color: resolvedRemnant
+                    ? AppPalette.statusAvailable
+                    : AppPalette.primaryContainer,
               ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppPalette.a(accent, 0.14),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: AppPalette.a(accent, 0.4)),
-              ),
-              child: Text(
-                item.isRemnant ? 'QR REMNANT OFFCUT' : 'VIRGIN STOCK',
-                style: type.mono10.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(width: 6),
+              Text(
+                resolvedRemnant
+                    ? 'QR REMNANT OFFCUT'
+                    : (is1D
+                        ? '1D PROFILE BAR'
+                        : is2D
+                            ? '2D SHEET FOOTPRINT'
+                            : 'UNIT STOCK SPEC'),
+                style: type.mono10Bold.copyWith(
+                  color: resolvedRemnant
+                      ? AppPalette.statusAvailable
+                      : AppPalette.onSurfaceVariant,
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppPalette.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: AppPalette.glassStroke),
+              const Spacer(),
+              Text(
+                is2D
+                    ? '${w.toStringAsFixed(0)} × ${h.toStringAsFixed(0)} mm'
+                    : is1D
+                        ? '${l.toStringAsFixed(0)} mm'
+                        : unitType,
+                style: type.mono10Bold.copyWith(color: AppPalette.primary),
               ),
-              child: Text(
-                item.widthMm > 0 && item.heightMm > 0
-                    ? '${item.widthMm.toStringAsFixed(0)} × ${item.heightMm.toStringAsFixed(0)} mm'
-                    : 'UNIT / CONSUMABLE',
-                style: type.mono11.copyWith(color: AppPalette.onSurface),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 112,
+            child: CustomPaint(
+              painter: _FootprintPainter(
+                widthMm: w,
+                heightMm: h,
+                lengthMm: l,
+                is1D: is1D,
+                isRemnant: resolvedRemnant,
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (is2D)
+                      Text(
+                        '${((w * h) / 1000000.0).toStringAsFixed(2)} m²',
+                        style: type.mono12Bold.copyWith(
+                          color: AppPalette.onSurface,
+                        ),
+                      ),
+                    if (label.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -82,76 +137,77 @@ class SheetFootprintPreview extends StatelessWidget {
   }
 }
 
-class _BlueprintPainter extends CustomPainter {
-  _BlueprintPainter({
+class _FootprintPainter extends CustomPainter {
+  const _FootprintPainter({
     required this.widthMm,
     required this.heightMm,
+    required this.lengthMm,
+    required this.is1D,
     required this.isRemnant,
-    required this.accent,
   });
 
   final double widthMm;
   final double heightMm;
+  final double lengthMm;
+  final bool is1D;
   final bool isRemnant;
-  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final gridPaint = Paint()
-      ..color = const Color(0x14FFFFFF)
-      ..strokeWidth = 1;
-    const step = 18.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    final safeW = widthMm <= 0 ? 1000.0 : widthMm;
-    final safeH = heightMm <= 0 ? 1000.0 : heightMm;
-    final availW = size.width * 0.68;
-    final availH = size.height * 0.64;
-    final scale = math.min(availW / safeW, availH / safeH);
-    final rectW = (safeW * scale).clamp(32.0, availW);
-    final rectH = (safeH * scale).clamp(24.0, availH);
-
-    final rect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2),
-      width: rectW,
-      height: rectH,
-    );
-
-    final fillPaint = Paint()..color = accent.withValues(alpha: 0.12);
-    final strokePaint = Paint()
-      ..color = accent
+    final accent =
+        isRemnant ? AppPalette.statusAvailable : AppPalette.primaryContainer;
+    final fill = Paint()..color = AppPalette.a(accent, 0.10);
+    final stroke = Paint()
+      ..color = AppPalette.a(accent, 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
 
-    canvas.drawRect(rect, fillPaint);
-    canvas.drawRect(rect, strokePaint);
-
-    if (isRemnant) {
-      final hatchPaint = Paint()
-        ..color = accent.withValues(alpha: 0.25)
-        ..strokeWidth = 1;
-      for (double dx = -rect.height; dx < rect.width; dx += 12) {
-        final p1 = Offset(
-          (rect.left + dx).clamp(rect.left, rect.right),
-          rect.top,
-        );
-        final p2 = Offset(
-          (rect.left + dx + rect.height).clamp(rect.left, rect.right),
-          rect.bottom,
-        );
-        canvas.drawLine(p1, p2, hatchPaint);
-      }
+    if (is1D) {
+      final barRect = Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: size.width * 0.86,
+        height: 22,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(barRect, const Radius.circular(4)),
+        fill,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(barRect, const Radius.circular(4)),
+        stroke,
+      );
+      return;
     }
+
+    if (widthMm <= 0 || heightMm <= 0) {
+      final box = Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: 84,
+        height: 64,
+      );
+      canvas.drawRect(box, fill);
+      canvas.drawRect(box, stroke);
+      return;
+    }
+
+    final scale = (size.width * 0.82 / widthMm)
+        .clamp(0.0, size.height * 0.86 / heightMm);
+    final drawW = (widthMm * scale).clamp(28.0, size.width * 0.9);
+    final drawH = (heightMm * scale).clamp(24.0, size.height * 0.9);
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: drawW,
+      height: drawH,
+    );
+    canvas.drawRect(rect, fill);
+    canvas.drawRect(rect, stroke);
   }
 
   @override
-  bool shouldRepaint(covariant _BlueprintPainter oldDelegate) =>
+  bool shouldRepaint(covariant _FootprintPainter oldDelegate) =>
       oldDelegate.widthMm != widthMm ||
       oldDelegate.heightMm != heightMm ||
+      oldDelegate.lengthMm != lengthMm ||
+      oldDelegate.is1D != is1D ||
       oldDelegate.isRemnant != isRemnant;
 }

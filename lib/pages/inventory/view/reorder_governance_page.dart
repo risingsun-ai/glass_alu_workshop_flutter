@@ -73,12 +73,14 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
           final q = _search.trim().toLowerCase();
           final filteredRules = state.levels.where((r) {
             if (q.isEmpty) return true;
-            final mat = state.materials
-                    .where((m) => m.id == r.materialId)
-                    .map((m) => '${m.code} ${m.name}')
-                    .firstOrNull ??
-                r.materialId;
-            return mat.toLowerCase().contains(q);
+            final label = r.sku.isNotEmpty || r.catalogItemName.isNotEmpty
+                ? '${r.sku} ${r.catalogItemName} ${r.materialCode}'
+                : state.catalogItems
+                        .where((c) => c.id == r.catalogItemId)
+                        .map((c) => '${c.sku} ${c.name}')
+                        .firstOrNull ??
+                    r.catalogItemId;
+            return label.toLowerCase().contains(q);
           }).toList();
 
           return Padding(
@@ -240,7 +242,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                                               child: _AlertCalibrationCard(
                                                 alert: a,
                                                 onCreatePo: () => context.go(
-                                                  '/procurement/orders/new?branch_id=${a.branchId}&material_id=${a.materialId}&qty=${a.recommendedOrderQty}',
+                                                  '/procurement/orders/new?branch_id=${a.branchId}&catalog_item_id=${a.catalogItemId}&qty=${a.recommendedOrderQty}',
                                                 ),
                                               ),
                                             ),
@@ -399,17 +401,20 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                                                                     b.code)
                                                                 .firstOrNull ??
                                                             r.branchId;
-                                                final matLabel =
-                                                    r.materialCode.isNotEmpty
-                                                        ? '${r.materialCode} — ${r.materialName}'
-                                                        : state.materials
-                                                                .where((m) =>
-                                                                    m.id ==
-                                                                    r.materialId)
-                                                                .map((m) =>
-                                                                    '${m.code} — ${m.name}')
-                                                                .firstOrNull ??
-                                                            r.materialId;
+                                                final matLabel = r.sku.isNotEmpty
+                                                    ? '${r.sku} — ${r.catalogItemName}'
+                                                    : state.catalogItems
+                                                            .where(
+                                                              (c) =>
+                                                                  c.id ==
+                                                                  r.catalogItemId,
+                                                            )
+                                                            .map(
+                                                              (c) =>
+                                                                  '${c.sku} — ${c.name}',
+                                                            )
+                                                            .firstOrNull ??
+                                                        r.catalogItemId;
                                                 return DataRow(
                                                   cells: [
                                                     DataCell(
@@ -524,8 +529,8 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
   ) async {
     String? branchId = state.activeBranchId ??
         (state.branches.isNotEmpty ? state.branches.first.id : null);
-    String? materialId =
-        state.materials.isNotEmpty ? state.materials.first.id : null;
+    String? catalogItemId =
+        state.catalogItems.isNotEmpty ? state.catalogItems.first.id : null;
     String? supplierId;
     final reorderCtrl = TextEditingController(text: '10');
     final safetyCtrl = TextEditingController(text: '5');
@@ -543,7 +548,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
           roleTag: 'SUPERVISOR+',
           primaryLabel: AppLocalizations.of(ctx).invSaveParRule,
           onPrimary: () async {
-            if (branchId == null || materialId == null) return;
+            if (branchId == null || catalogItemId == null) return;
             final reorder = int.tryParse(reorderCtrl.text) ?? 0;
             final par = int.tryParse(parCtrl.text) ?? 0;
             if (par < reorder) {
@@ -555,7 +560,7 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
             final ok = await cubit.upsertReorderLevel(
               UpsertReorderLevelReq(
                 branchId: branchId!,
-                materialId: materialId!,
+                catalogItemId: catalogItemId!,
                 reorderPointQty: reorder,
                 safetyStockQty: int.tryParse(safetyCtrl.text),
                 parLevelQty: par,
@@ -587,24 +592,24 @@ class _ReorderGovernanceViewState extends State<_ReorderGovernanceView> {
                   onChanged: (v) => setState(() => branchId = v),
                 ),
               const SizedBox(height: 10),
-              if (state.materials.isNotEmpty)
+              if (state.catalogItems.isNotEmpty)
                 DropdownButtonFormField<String>(
                   isExpanded: true,
-                  initialValue: materialId,
+                  initialValue: catalogItemId,
                   dropdownColor: AppPalette.surfaceContainer,
-                  decoration: const InputDecoration(labelText: 'Material'),
-                  items: state.materials
+                  decoration: const InputDecoration(labelText: 'Catalog Item'),
+                  items: state.catalogItems
                       .map(
-                        (m) => DropdownMenuItem(
-                          value: m.id,
+                        (c) => DropdownMenuItem(
+                          value: c.id,
                           child: Text(
-                            '${m.code} — ${m.name}',
+                            '${c.sku} — ${c.name}',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => materialId = v),
+                  onChanged: (v) => setState(() => catalogItemId = v),
                 ),
               const SizedBox(height: 10),
               if (state.suppliers.isNotEmpty)
@@ -746,7 +751,9 @@ class _AlertCalibrationCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                alert.materialCode,
+                                alert.sku.isNotEmpty
+                                    ? alert.sku
+                                    : alert.materialCode,
                                 style: type.mono11.copyWith(
                                   color: AppPalette.onSurfaceVariant,
                                 ),
@@ -755,7 +762,7 @@ class _AlertCalibrationCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            alert.materialName,
+                            alert.catalogItemName,
                             style: type.sans16.copyWith(
                               color: AppPalette.onSurface,
                               fontWeight: FontWeight.w600,
@@ -841,6 +848,8 @@ class _AlertCalibrationCard extends StatelessWidget {
                         children: [
                           _legendCell(type, '${alert.availableQty}', 'On-Hand',
                               accent),
+                          _legendCell(type, '${alert.onOrderQty}', 'On Order',
+                              AppPalette.secondary),
                           _legendCell(type, '${alert.reorderPointQty}',
                               'Reorder (ROP)', AppPalette.statusWarning),
                           _legendCell(type, '${alert.parLevelQty}',

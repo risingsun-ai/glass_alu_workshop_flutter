@@ -758,10 +758,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                   onIssueInvoice: () =>
                       _showIssueInvoiceDialog(context, cubit, _selected!),
                   onAdvanceStatus: (nextStatus) async {
-                    final ok = await cubit.updateOrder(
-                      _selected!.id,
-                      {'status': nextStatus},
-                    );
+                    final ok = nextStatus == 'DELIVERED'
+                        ? await cubit.deliverOrder(_selected!.id)
+                        : await cubit.dispatchOrder(_selected!.id);
                     if (ok) {
                       await _selectOrder(cubit, _selected!);
                     }
@@ -785,19 +784,6 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     SalesOrdersCubit cubit,
     SalesOrderDto order,
   ) async {
-    const baseStatuses = [
-      'CONFIRMED',
-      'IN_PRODUCTION',
-      'READY_FOR_DISPATCH',
-      'DELIVERED',
-      'INVOICED',
-    ];
-    final currentUpper = order.status.toUpperCase();
-    final allowedStatuses = [
-      ...baseStatuses,
-      if (!baseStatuses.contains(currentUpper)) currentUpper,
-    ];
-    var status = currentUpper;
     final deliveryCtrl = TextEditingController(
       text: DateTime.now()
           .add(const Duration(days: 4))
@@ -813,8 +799,8 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
         builder: (ctx, setModalState) => ObsidianModal(
           width: 540,
           title: 'Update Sales Order // ${order.orderNumber}',
-          subtitle: 'STATUS TRANSITION & DELIVERY SCHEDULE',
-          endpointTag: 'PUT /api/sales/orders/${order.id}',
+          subtitle: 'DELIVERY SCHEDULE & DISPATCH NOTES',
+          endpointTag: 'PATCH /api/sales/orders/${order.id}',
           roleTag: 'ROLE::ESTIMATOR+',
           icon: Icons.edit_calendar_outlined,
           primaryLabel: 'Save Order Update',
@@ -824,31 +810,11 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
             children: [
               ObsidianModalSection(
                 number: '01',
-                title: 'Order Status & Requested Delivery Date',
+                title: 'Requested Delivery Date & Notes',
                 tag: 'DISPATCH',
                 icon: Icons.local_shipping_outlined,
                 child: Column(
                   children: [
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: status,
-                      dropdownColor: AppPalette.surfaceContainerLow,
-                      decoration: InputDecoration(
-                        labelText:
-                            AppLocalizations.of(ctx).salesOrderStatusLabel,
-                      ),
-                      items: allowedStatuses
-                          .map(
-                            (s) => DropdownMenuItem(
-                              value: s,
-                              child: Text(s),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) =>
-                          setModalState(() => status = v ?? status),
-                    ),
-                    const SizedBox(height: 12),
                     TextField(
                       controller: deliveryCtrl,
                       readOnly: true,
@@ -895,7 +861,6 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
 
     if (ok == true && context.mounted) {
       final body = <String, dynamic>{
-        'status': status,
         if (deliveryCtrl.text.trim().isNotEmpty)
           'requested_delivery_date': deliveryCtrl.text.trim(),
         if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
@@ -904,7 +869,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
       if (updated && context.mounted) {
         AppSnack.show(
           context,
-          'Updated ${order.orderNumber} -> $status',
+          'Updated ${order.orderNumber}',
           AppSnackSeverity.success,
         );
         await _selectOrder(cubit, order);
@@ -917,11 +882,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     SalesOrdersCubit cubit,
     SalesOrderDto order,
   ) async {
-    final invCtrl = TextEditingController(
-      text: 'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-    );
     var invoiceType = 'TAX_INVOICE';
     var deductDirectStock = true;
+    var supervisorCreditOverride = false;
 
     final unreleasedJobs = order.spawnedCuttingJobs
         .where((j) {
@@ -982,13 +945,6 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                 icon: Icons.description_outlined,
                 child: Column(
                   children: [
-                    TextField(
-                      controller: invCtrl,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(ctx).salesInvoiceNumber,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: invoiceType,
@@ -1008,6 +964,15 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
                       ],
                       onChanged: (v) =>
                           setState(() => invoiceType = v ?? invoiceType),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      value: supervisorCreditOverride,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Supervisor Credit Limit Override'),
+                      activeThumbColor: AppPalette.statusWarning,
+                      onChanged: (v) =>
+                          setState(() => supervisorCreditOverride = v),
                     ),
                   ],
                 ),
@@ -1035,9 +1000,9 @@ class _SalesOrdersViewState extends State<_SalesOrdersView> {
     if (ok == true) {
       final inv = await cubit.issueInvoice(
         order.id,
-        invoiceNumber: invCtrl.text.trim(),
         invoiceType: invoiceType,
         deductDirectStock: deductDirectStock,
+        supervisorCreditOverride: supervisorCreditOverride,
       );
       if (inv != null && context.mounted) {
         AppSnack.show(
@@ -1881,22 +1846,19 @@ class _OrderDetailPane extends StatelessWidget {
                           ? null
                           : onUpdateOrder,
                     ),
-                    if (order.status == 'CONFIRMED')
-                      NeonButton(
-                        label: AppLocalizations.of(context).salesStartProduction,
-                        icon: Icons.play_arrow,
-                        dense: true,
-                        onPressed: () => onAdvanceStatus('IN_PRODUCTION'),
-                      )
-                    else if (order.status == 'IN_PRODUCTION')
+                    if (const {
+                      'CONFIRMED',
+                      'IN_PRODUCTION',
+                      'READY_FOR_DISPATCH',
+                      'READY',
+                    }.contains(order.status.toUpperCase()))
                       NeonButton(
                         label: AppLocalizations.of(context).salesMarkReadyDispatch,
                         icon: Icons.local_shipping_outlined,
                         dense: true,
-                        onPressed: () => onAdvanceStatus('READY_FOR_DISPATCH'),
+                        onPressed: () => onAdvanceStatus('DISPATCHED'),
                       )
-                    else if (order.status == 'READY_FOR_DISPATCH' ||
-                        order.status == 'READY')
+                    else if (order.status.toUpperCase() == 'DISPATCHED')
                       NeonButton(
                         label: AppLocalizations.of(context).salesMarkDelivered,
                         icon: Icons.done_all,

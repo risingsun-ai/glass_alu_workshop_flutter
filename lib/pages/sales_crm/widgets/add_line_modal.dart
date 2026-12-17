@@ -26,6 +26,9 @@ class AddLineModalResult {
 Future<AddLineModalResult?> showAddLineModal({
   required BuildContext context,
   required List<MaterialDto> materials,
+  GlassAluApiClient? client,
+  String? branchId,
+  List<CatalogItemDto> catalogItems = const [],
   int initialIndex = 1,
 }) {
   return showGeneralDialog<AddLineModalResult>(
@@ -41,6 +44,9 @@ Future<AddLineModalResult?> showAddLineModal({
           color: Colors.transparent,
           child: _AddLineModalDialog(
             materials: materials,
+            client: client,
+            branchId: branchId,
+            catalogItems: catalogItems,
             initialIndex: initialIndex,
           ),
         ),
@@ -139,10 +145,16 @@ const List<_SubstratePreset> _kGlassPresets = [
 class _AddLineModalDialog extends StatefulWidget {
   const _AddLineModalDialog({
     required this.materials,
+    this.client,
+    this.branchId,
+    this.catalogItems = const [],
     required this.initialIndex,
   });
 
   final List<MaterialDto> materials;
+  final GlassAluApiClient? client;
+  final String? branchId;
+  final List<CatalogItemDto> catalogItems;
   final int initialIndex;
 
   @override
@@ -150,10 +162,13 @@ class _AddLineModalDialog extends StatefulWidget {
 }
 
 class _AddLineModalDialogState extends State<_AddLineModalDialog> {
-  String _lineType = 'CUT_GLASS_2D';
+  String _lineType = 'CUT_GLASS2D';
   int _glassSubTab = 0; // 0: Pane, 1: Notches, 2: Machining, 3: Remnant
   String _selectedPresetCode = _kGlassPresets.first.code;
   String? _materialId;
+  String? _catalogItemId;
+  String? _priceVersionId;
+  SalesPriceVersionDto? _activePriceVersion;
 
   late final TextEditingController _tagCtrl;
   final TextEditingController _locationCtrl =
@@ -185,6 +200,36 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
       _materialId = widget.materials.first.id;
     }
     _recomputeRate();
+    _lookupActivePrice();
+  }
+
+  Future<void> _lookupActivePrice() async {
+    final client = widget.client;
+    if (client == null || (_materialId == null && _catalogItemId == null)) {
+      return;
+    }
+    try {
+      final resp = await client.salesCrm.getActivePriceVersion(
+        branchId: widget.branchId,
+        materialId: _materialId,
+        catalogItemId: _catalogItemId,
+      );
+      if (!mounted) return;
+      final pv = resp.data;
+      setState(() {
+        _activePriceVersion = pv;
+        _priceVersionId = pv.id;
+        if (!_rateUnlocked && pv.unitSellPrice > 0) {
+          _rateCtrl.text = pv.unitSellPrice.toStringAsFixed(2);
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _activePriceVersion = null;
+        _priceVersionId = null;
+      });
+    }
   }
 
   @override
@@ -207,8 +252,8 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
       );
 
   bool get _is2d =>
-      _lineType == 'CUT_GLASS_2D' || _lineType == 'CUT_ACP_2D';
-  bool get _is1d => _lineType == 'PROFILE_1D';
+      _lineType == 'CUT_GLASS2D' || _lineType == 'CUT_ACP2D';
+  bool get _is1d => _lineType == 'PROFILE1D';
 
   double get _width => double.tryParse(_widthCtrl.text) ?? 0;
   double get _height => double.tryParse(_heightCtrl.text) ?? 0;
@@ -218,8 +263,8 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
       (double.tryParse(_discountCtrl.text) ?? 0).clamp(0.0, 90.0);
 
   double get _baseRate {
-    if (_lineType == 'CUT_ACP_2D') return 58.00;
-    if (_lineType == 'PROFILE_1D') return 24.00;
+    if (_lineType == 'CUT_ACP2D') return 58.00;
+    if (_lineType == 'PROFILE1D') return 24.00;
     if (_lineType == 'STOCK_ITEM') return 22.50;
     if (_lineType == 'FABRICATION_SERVICE') return 45.00;
     return _activePreset.baseRate;
@@ -228,7 +273,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
   double get _cncRate => _is2d ? 8.50 : 0.0;
 
   double get _finishingRate {
-    if (_lineType != 'CUT_GLASS_2D') return 0.0;
+    if (_lineType != 'CUT_GLASS2D') return 0.0;
     double r = 0;
     if (_edgeFlatPolish) r += 7.50;
     if (_edgeCornerEased) r += 4.50;
@@ -303,7 +348,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
     final specs = <String, dynamic>{
       'tag': tag,
       if (loc.isNotEmpty) 'location': loc,
-      if (_lineType == 'CUT_GLASS_2D') ...{
+      if (_lineType == 'CUT_GLASS2D') ...{
         'machining_profile': _machiningProfile,
         'edge_flat_polish': _edgeFlatPolish,
         'edge_corner_eased': _edgeCornerEased,
@@ -321,6 +366,8 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
           'item_code': tag.isNotEmpty ? tag : _selectedPresetCode,
           'line_type': _lineType,
           if (_materialId != null) 'material_id': _materialId,
+          if (_catalogItemId != null) 'catalog_item_id': _catalogItemId,
+          if (_priceVersionId != null) 'price_version_id': _priceVersionId,
           'description': fullDesc,
           if (_is2d) 'width_mm': _width,
           if (_is2d) 'height_mm': _height,
@@ -509,20 +556,20 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
             child: Row(
               children: [
                 _buildPrimaryTab(
-                  'CUT_GLASS_2D',
-                  '2D Cut Glass (CUT_GLASS_2D)',
+                  'CUT_GLASS2D',
+                  '2D Cut Glass (CUT_GLASS2D)',
                   Icons.crop_free,
                 ),
                 const SizedBox(width: 6),
                 _buildPrimaryTab(
-                  'CUT_ACP_2D',
-                  '2D ACP Sheet (CUT_ACP_2D)',
+                  'CUT_ACP2D',
+                  '2D ACP Sheet (CUT_ACP2D)',
                   Icons.layers,
                 ),
                 const SizedBox(width: 6),
                 _buildPrimaryTab(
-                  'PROFILE_1D',
-                  '1D Extrusion (PROFILE_1D)',
+                  'PROFILE1D',
+                  '1D Extrusion (PROFILE1D)',
                   Icons.horizontal_rule,
                 ),
                 const SizedBox(width: 6),
@@ -540,7 +587,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               ],
             ),
           ),
-          if (_lineType == 'CUT_GLASS_2D') ...[
+          if (_lineType == 'CUT_GLASS2D') ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.only(top: 10),
@@ -588,12 +635,12 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
       onTap: () {
         setState(() {
           _lineType = value;
-          if (value == 'CUT_ACP_2D') {
+          if (value == 'CUT_ACP2D') {
             _tagCtrl.text = 'CASSETTE-C04';
             _descCtrl.text = '4mm Alucobond Plus Metallic Charcoal';
             _widthCtrl.text = '1250';
             _heightCtrl.text = '2400';
-          } else if (value == 'PROFILE_1D') {
+          } else if (value == 'PROFILE1D') {
             _tagCtrl.text = 'EXT-U-CHANNEL';
             _descCtrl.text = 'Anodized Structural Aluminum';
             _lengthCtrl.text = '2400';
@@ -696,17 +743,17 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_lineType == 'CUT_GLASS_2D') ...[
+        if (_lineType == 'CUT_GLASS2D') ...[
           _buildPresetsCard(context),
           const SizedBox(height: 14),
         ],
         _buildMaterialCard(context),
         const SizedBox(height: 14),
-        if (_lineType == 'CUT_GLASS_2D' && _glassSubTab == 1)
+        if (_lineType == 'CUT_GLASS2D' && _glassSubTab == 1)
           _buildNotchesSubview(context)
-        else if (_lineType == 'CUT_GLASS_2D' && _glassSubTab == 2)
+        else if (_lineType == 'CUT_GLASS2D' && _glassSubTab == 2)
           _buildMachiningSubview(context)
-        else if (_lineType == 'CUT_GLASS_2D' && _glassSubTab == 3)
+        else if (_lineType == 'CUT_GLASS2D' && _glassSubTab == 3)
           _buildRemnantSubview(context)
         else
           _buildGeometryCard(context),
@@ -883,7 +930,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                     (m) => DropdownMenuItem(
                       value: m.id,
                       child: Text(
-                        '${m.name} (${m.code}) // ${m.thicknessMm.toStringAsFixed(1)}mm • ${m.stockUnitType}',
+                        '${m.name} (${m.code}) // ${m.thicknessMm?.toStringAsFixed(1) ?? '-'}mm • ${m.stockUnitType}',
                         overflow: TextOverflow.ellipsis,
                         style: type.sans12.copyWith(color: AppPalette.onSurface),
                       ),
@@ -893,12 +940,14 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               onChanged: (v) {
                 setState(() {
                   _materialId = v;
+                  _catalogItemId = null;
                   final found =
                       widget.materials.where((m) => m.id == v).firstOrNull;
                   if (found != null) {
                     _descCtrl.text = found.name;
                   }
                 });
+                _lookupActivePrice();
               },
             )
           else
@@ -1160,7 +1209,62 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                 Expanded(child: _buildQuantityStepper(context)),
               ],
             ),
-          if (_lineType == 'CUT_GLASS_2D') ...[
+          if (widget.catalogItems.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String?>(
+              isExpanded: true,
+              initialValue: _catalogItemId,
+              dropdownColor: AppPalette.surfaceContainerHigh,
+              decoration: const InputDecoration(
+                labelText: 'CATALOG ITEM SKU (OPTIONAL)',
+                filled: true,
+                fillColor: AppPalette.surfaceContainerHigh,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Any matching sheet/bar SKU'),
+                ),
+                ...widget.catalogItems
+                    .where((c) => _materialId == null || c.materialId == _materialId)
+                    .map(
+                      (c) => DropdownMenuItem<String?>(
+                        value: c.id,
+                        child: Text(
+                          '${c.sku} — ${c.name}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+              ],
+              onChanged: (v) {
+                setState(() => _catalogItemId = v);
+                _lookupActivePrice();
+              },
+            ),
+          ],
+          if (_activePriceVersion != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppPalette.a(AppPalette.statusAvailable, 0.12),
+                borderRadius: context.radii.defaultBorder,
+                border: Border.all(
+                  color: AppPalette.a(AppPalette.statusAvailable, 0.35),
+                ),
+              ),
+              child: Text(
+                'Active Price v${_activePriceVersion!.versionNumber} (${_activePriceVersion!.status}): \$${_activePriceVersion!.unitSellPrice.toStringAsFixed(2)}',
+                style: type.mono10Bold.copyWith(
+                  color: AppPalette.statusAvailable,
+                ),
+              ),
+            ),
+          ],
+          if (_lineType == 'CUT_GLASS2D') ...[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),

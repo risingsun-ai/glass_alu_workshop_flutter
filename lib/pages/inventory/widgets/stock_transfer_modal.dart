@@ -5,60 +5,76 @@ import 'package:glass_alu_workshop_flutter/theme/app_palette.dart';
 import 'package:glass_alu_workshop_flutter/theme/app_typography.dart';
 import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 
-/// Inter-Branch Stock Transfer Manifest Modal (`POST /api/stock/transfer`).
+/// Inter-Branch Stock Transfer Manifest Modal (`POST /api/inventory/transfers`).
 /// Displays unreserved availability guard and global WAC valuation invariance (ΔV = 0).
-Future<({String toBranchId, int quantity})?> showStockTransferModal({
+Future<({String toBranchId, int quantity, String? notes})?>
+    showStockTransferModal({
   required BuildContext context,
-  required StockItemDto item,
+  BranchInventoryDto? item,
+  RemnantDto? remnant,
   required List<BranchDto> branches,
 }) {
+  assert(item != null || remnant != null, 'Either item or remnant required');
+  final branchId = item?.branchId ?? remnant!.branchId;
+  final skuOrQr = item?.sku ?? remnant!.qrCode;
+  final availableQty = item != null
+      ? item.availableQty
+      : (remnant!.status == 'AVAILABLE' ? 1 : 0);
+  final unitValuation = item?.weightedAvgCost ?? remnant!.valuationCost;
   final destinations =
-      branches.where((b) => b.id != item.branchId && b.isActive).toList();
+      branches.where((b) => b.id != branchId && b.isActive).toList();
   String? toBranchId = destinations.isNotEmpty ? destinations.first.id : null;
   final qtyCtrl = TextEditingController(
-    text: item.availableQty > 0 ? '1' : '0',
+    text: availableQty > 0 ? '1' : '0',
   );
+  final notesCtrl = TextEditingController();
   String? errorText;
 
   final sourceBranch = branches
-      .where((b) => b.id == item.branchId)
-      .map((b) => '${b.code} — ${b.name}')
-      .firstOrNull ??
-      item.branchId;
+          .where((b) => b.id == branchId)
+          .map((b) => '${b.code} — ${b.name}')
+          .firstOrNull ??
+      branchId;
 
-  return showObsidianModal<({String toBranchId, int quantity})>(
+  return showObsidianModal<({String toBranchId, int quantity, String? notes})>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
         final modalL10n = AppLocalizations.of(ctx);
         final type = ctx.type;
-        final qty = int.tryParse(qtyCtrl.text) ?? 0;
-        final transferValue = qty * item.weightedAvgCost;
+        final qty = remnant != null ? 1 : (int.tryParse(qtyCtrl.text) ?? 0);
+        final transferValue = qty * unitValuation;
 
         return ObsidianModal(
           title: modalL10n.invInterBranchTransfer,
-          subtitle: '${item.skuOrQr} • Unreserved Available: ${item.availableQty}',
+          subtitle: '$skuOrQr • Unreserved Available: $availableQty',
           icon: Icons.compare_arrows_rounded,
-          endpointTag: 'POST /api/stock/transfer',
+          endpointTag: 'POST /api/inventory/transfers',
           roleTag: 'SUPERVISOR+',
           primaryLabel: modalL10n.invExecuteTransfer,
           primaryIcon: Icons.local_shipping_outlined,
-          onPrimary: destinations.isEmpty || item.availableQty <= 0
+          onPrimary: destinations.isEmpty || availableQty <= 0
               ? null
               : () {
-                  final parsed = int.tryParse(qtyCtrl.text.trim()) ?? 0;
+                  final parsed =
+                      remnant != null ? 1 : (int.tryParse(qtyCtrl.text.trim()) ?? 0);
                   if (toBranchId == null) {
                     setState(() => errorText = 'Select destination branch.');
                     return;
                   }
-                  if (parsed <= 0 || parsed > item.availableQty) {
+                  if (parsed <= 0 || parsed > availableQty) {
                     setState(
                       () => errorText =
-                          'Quantity must be between 1 and ${item.availableQty}.',
+                          'Quantity must be between 1 and $availableQty.',
                     );
                     return;
                   }
-                  Navigator.of(ctx).pop((toBranchId: toBranchId!, quantity: parsed));
+                  final notes = notesCtrl.text.trim();
+                  Navigator.of(ctx).pop((
+                    toBranchId: toBranchId!,
+                    quantity: parsed,
+                    notes: notes.isEmpty ? null : notes,
+                  ));
                 },
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,10 +162,19 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText:
-                      'Transfer Quantity (Max ${item.availableQty} unreserved)',
+                      'Transfer Quantity (Max $availableQty unreserved)',
                   errorText: errorText,
                 ),
+                readOnly: remnant != null,
                 onChanged: (_) => setState(() => errorText = null),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Transfer Notes (optional)',
+                  hintText: 'Driver / manifest / transfer reason',
+                ),
               ),
               const SizedBox(height: 12),
               Container(
@@ -178,7 +203,7 @@ Future<({String toBranchId, int quantity})?> showStockTransferModal({
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'TRANSFER_OUT (-$qty) ↔ TRANSFER_IN (+$qty) @ \$${item.weightedAvgCost.toStringAsFixed(2)} WAC',
+                            'TRANSFER_OUT (-$qty) ↔ TRANSFER_IN (+$qty) @ \$${(item?.weightedAvgCost ?? remnant?.valuationCost ?? 0.0).toStringAsFixed(2)} ${item != null ? 'WAC' : 'VAL'}',
                             style: type.mono11.copyWith(
                               color: AppPalette.onSurface,
                             ),

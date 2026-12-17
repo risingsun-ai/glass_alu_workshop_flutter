@@ -7,7 +7,7 @@ import '../models/inventory_models.dart';
 /// Retrofit API Service for OpenAPI Tags:
 /// - `Branches`
 /// - `Materials`
-/// - `Stock`
+/// - `Suppliers`
 /// - `Procurement`
 /// - `Invoices`
 @RestApi()
@@ -57,29 +57,6 @@ abstract class InventoryProcurementApiService {
   @DELETE('/api/materials/{id}')
   Future<ApiEnvelope<DeletedEntityDto>> deleteMaterial(@Path('id') String id);
 
-  // Inter-Branch Transfer & Par/Reorder Levels
-  @POST('/api/stock/transfer')
-  Future<ApiEnvelope<TransferStockReceipt>> transferStock(@Body() TransferStockReq request);
-
-  @GET('/api/inventory/reorder-levels')
-  Future<ApiEnvelope<List<ReorderLevelDto>>> listReorderLevels({
-    PageFilterQuery? page,
-    String? branchId,
-    String? materialId,
-  });
-
-  @GET('/api/inventory/reorder-levels/{id}')
-  Future<ApiEnvelope<ReorderLevelDto>> getReorderLevelById(@Path('id') String id);
-
-  @POST('/api/inventory/reorder-levels')
-  Future<ApiEnvelope<ReorderLevelDto>> upsertReorderLevel(@Body() UpsertReorderLevelReq request);
-
-  @DELETE('/api/inventory/reorder-levels/{id}')
-  Future<ApiEnvelope<DeletedEntityDto>> deleteReorderLevel(@Path('id') String id);
-
-  @GET('/api/inventory/reorder-alerts')
-  Future<ApiEnvelope<List<ReorderAlertDto>>> getReorderAlerts([PageFilterQuery? page]);
-
   // Suppliers Full CRUD
   @GET('/api/suppliers')
   Future<ApiEnvelope<List<SupplierDto>>> listSuppliers([PageFilterQuery? page]);
@@ -122,25 +99,34 @@ abstract class InventoryProcurementApiService {
     @Body() UpdatePurchaseOrderReq request,
   );
 
-  @DELETE('/api/procurement/purchase-orders/{id}')
-  Future<ApiEnvelope<EntityStatusResponseDto>> cancelPurchaseOrder(@Path('id') String id);
+  @POST('/api/procurement/purchase-orders/{id}/approve')
+  Future<ApiEnvelope<UpdatedPurchaseOrderDto>> approvePurchaseOrder(@Path('id') String id);
 
-  @GET('/api/procurement/grn')
-  Future<ApiEnvelope<List<GrnSummaryDto>>> listGrns({
+  @POST('/api/procurement/purchase-orders/{id}/cancel')
+  Future<ApiEnvelope<EntityStatusResponseDto>> cancelPurchaseOrder(
+    @Path('id') String id, [
+    @Body() CancelPurchaseOrderReq? request,
+  ]);
+
+  @GET('/api/procurement/receipts')
+  Future<ApiEnvelope<List<StockReceiptSummaryDto>>> listReceipts({
     PageFilterQuery? page,
     String? branchId,
     String? supplierId,
     String? poId,
+    String? receiptType,
   });
 
-  @GET('/api/procurement/grn/{id}')
-  Future<ApiEnvelope<GrnDetailDto>> getGrnById(@Path('id') String id);
+  @GET('/api/procurement/receipts/{id}')
+  Future<ApiEnvelope<StockReceiptDetailDto>> getReceiptById(@Path('id') String id);
 
-  @POST('/api/procurement/grn')
-  Future<ApiEnvelope<GrnReceiptDto>> receiveGoodsGrn(@Body() ReceiveGrnReq request);
+  @POST('/api/procurement/receipts')
+  Future<ApiEnvelope<StockReceiptCreatedDto>> receiveStockReceipt(
+    @Body() ReceiveStockReceiptReq request,
+  );
 
   @POST('/api/procurement/cash-and-carry')
-  Future<ApiEnvelope<GrnReceiptDto>> processCashAndCarryTender(
+  Future<ApiEnvelope<StockReceiptCreatedDto>> processCashAndCarryTender(
     @Body() CashAndCarryTenderReq request,
   );
 
@@ -159,12 +145,22 @@ abstract class InventoryProcurementApiService {
   @POST('/api/invoices')
   Future<ApiEnvelope<InvoiceDto>> createSupplierInvoice(@Body() CreateInvoiceReq request);
 
-  @DELETE('/api/invoices/{id}')
-  Future<ApiEnvelope<EntityStatusResponseDto>> voidSupplierInvoice(@Path('id') String id);
+  @POST('/api/invoices/{id}/void')
+  Future<ApiEnvelope<EntityStatusResponseDto>> voidSupplierInvoice(
+    @Path('id') String id, [
+    @Body() VoidInvoiceReq? request,
+  ]);
 
   @POST('/api/invoices/{invoiceId}/approve')
   Future<ApiEnvelope<ApprovedSupplierInvoiceDto>> approveSupplierInvoice(
+    @Path('invoiceId') String invoiceId, [
+    @Body() ApproveInvoiceReq? request,
+  ]);
+
+  @POST('/api/invoices/{invoiceId}/dispute')
+  Future<ApiEnvelope<InvoiceDto>> disputeSupplierInvoice(
     @Path('invoiceId') String invoiceId,
+    @Body() DisputeInvoiceReq request,
   );
 
   @POST('/api/invoices/{invoiceId}/pay')
@@ -267,80 +263,6 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => DeletedEntityDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<TransferStockReceipt>> transferStock(TransferStockReq request) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/stock/transfer', data: request.toJson());
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => TransferStockReceipt.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<List<ReorderLevelDto>>> listReorderLevels({
-    PageFilterQuery? page,
-    String? branchId,
-    String? materialId,
-  }) async {
-    final qp = (page ?? const PageFilterQuery()).toQueryParameters({
-      'branch_id': branchId,
-      'material_id': materialId,
-    });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/inventory/reorder-levels', queryParameters: qp);
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => ((raw as List<dynamic>?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(ReorderLevelDto.fromJson)
-          .toList(),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<ReorderLevelDto>> getReorderLevelById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/inventory/reorder-levels/$id');
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => ReorderLevelDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<ReorderLevelDto>> upsertReorderLevel(UpsertReorderLevelReq request) async {
-    final resp = await _dio.post<Map<String, dynamic>>(
-      '/api/inventory/reorder-levels',
-      data: request.toJson(),
-    );
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => ReorderLevelDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<DeletedEntityDto>> deleteReorderLevel(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/inventory/reorder-levels/$id');
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => DeletedEntityDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
-    );
-  }
-
-  @override
-  Future<ApiEnvelope<List<ReorderAlertDto>>> getReorderAlerts([PageFilterQuery? page]) async {
-    final resp = await _dio.get<Map<String, dynamic>>(
-      '/api/inventory/reorder-alerts',
-      queryParameters: page?.toQueryParameters(),
-    );
-    return ApiEnvelope.fromJson(
-      resp.data!,
-      (raw) => ((raw as List<dynamic>?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(ReorderAlertDto.fromJson)
-          .toList(),
     );
   }
 
@@ -450,8 +372,25 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
   }
 
   @override
-  Future<ApiEnvelope<EntityStatusResponseDto>> cancelPurchaseOrder(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/procurement/purchase-orders/$id');
+  Future<ApiEnvelope<UpdatedPurchaseOrderDto>> approvePurchaseOrder(String id) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/procurement/purchase-orders/$id/approve',
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => UpdatedPurchaseOrderDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<EntityStatusResponseDto>> cancelPurchaseOrder(
+    String id, [
+    CancelPurchaseOrderReq? request,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/procurement/purchase-orders/$id/cancel',
+      data: request?.toJson(),
+    );
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => EntityStatusResponseDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
@@ -459,50 +398,62 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
   }
 
   @override
-  Future<ApiEnvelope<List<GrnSummaryDto>>> listGrns({
+  Future<ApiEnvelope<List<StockReceiptSummaryDto>>> listReceipts({
     PageFilterQuery? page,
     String? branchId,
     String? supplierId,
     String? poId,
+    String? receiptType,
   }) async {
     final qp = (page ?? const PageFilterQuery()).toQueryParameters({
       'branch_id': branchId,
       'supplier_id': supplierId,
       'po_id': poId,
+      'receipt_type': receiptType,
     });
-    final resp = await _dio.get<Map<String, dynamic>>('/api/procurement/grn', queryParameters: qp);
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/api/procurement/receipts',
+      queryParameters: qp,
+    );
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ((raw as List<dynamic>?) ?? const [])
           .whereType<Map<String, dynamic>>()
-          .map(GrnSummaryDto.fromJson)
+          .map(StockReceiptSummaryDto.fromJson)
           .toList(),
     );
   }
 
   @override
-  Future<ApiEnvelope<GrnDetailDto>> getGrnById(String id) async {
-    final resp = await _dio.get<Map<String, dynamic>>('/api/procurement/grn/$id');
+  Future<ApiEnvelope<StockReceiptDetailDto>> getReceiptById(String id) async {
+    final resp =
+        await _dio.get<Map<String, dynamic>>('/api/procurement/receipts/$id');
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => GrnDetailDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+      (raw) => StockReceiptDetailDto.fromJson(
+        (raw as Map<String, dynamic>?) ?? const {},
+      ),
     );
   }
 
   @override
-  Future<ApiEnvelope<GrnReceiptDto>> receiveGoodsGrn(ReceiveGrnReq request) async {
+  Future<ApiEnvelope<StockReceiptCreatedDto>> receiveStockReceipt(
+    ReceiveStockReceiptReq request,
+  ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
-      '/api/procurement/grn',
+      '/api/procurement/receipts',
       data: request.toJson(),
     );
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => GrnReceiptDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+      (raw) => StockReceiptCreatedDto.fromJson(
+        (raw as Map<String, dynamic>?) ?? const {},
+      ),
     );
   }
 
   @override
-  Future<ApiEnvelope<GrnReceiptDto>> processCashAndCarryTender(
+  Future<ApiEnvelope<StockReceiptCreatedDto>> processCashAndCarryTender(
     CashAndCarryTenderReq request,
   ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
@@ -511,7 +462,9 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
     );
     return ApiEnvelope.fromJson(
       resp.data!,
-      (raw) => GrnReceiptDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+      (raw) => StockReceiptCreatedDto.fromJson(
+        (raw as Map<String, dynamic>?) ?? const {},
+      ),
     );
   }
 
@@ -556,8 +509,14 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
   }
 
   @override
-  Future<ApiEnvelope<EntityStatusResponseDto>> voidSupplierInvoice(String id) async {
-    final resp = await _dio.delete<Map<String, dynamic>>('/api/invoices/$id');
+  Future<ApiEnvelope<EntityStatusResponseDto>> voidSupplierInvoice(
+    String id, [
+    VoidInvoiceReq? request,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/invoices/$id/void',
+      data: request?.toJson(),
+    );
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => EntityStatusResponseDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
@@ -565,11 +524,32 @@ class _InventoryProcurementApiService implements InventoryProcurementApiService 
   }
 
   @override
-  Future<ApiEnvelope<ApprovedSupplierInvoiceDto>> approveSupplierInvoice(String invoiceId) async {
-    final resp = await _dio.post<Map<String, dynamic>>('/api/invoices/$invoiceId/approve');
+  Future<ApiEnvelope<ApprovedSupplierInvoiceDto>> approveSupplierInvoice(
+    String invoiceId, [
+    ApproveInvoiceReq? request,
+  ]) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/invoices/$invoiceId/approve',
+      data: request?.toJson(),
+    );
     return ApiEnvelope.fromJson(
       resp.data!,
       (raw) => ApprovedSupplierInvoiceDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
+    );
+  }
+
+  @override
+  Future<ApiEnvelope<InvoiceDto>> disputeSupplierInvoice(
+    String invoiceId,
+    DisputeInvoiceReq request,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/api/invoices/$invoiceId/dispute',
+      data: request.toJson(),
+    );
+    return ApiEnvelope.fromJson(
+      resp.data!,
+      (raw) => InvoiceDto.fromJson((raw as Map<String, dynamic>?) ?? const {}),
     );
   }
 

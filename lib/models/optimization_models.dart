@@ -184,7 +184,8 @@ class GuillotineBlockNode {
 
 class SheetPlanModel {
   final int sequenceNum;
-  final String stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
   final String sheetSku;
   final bool isRemnant;
   final double rawWidthMm;
@@ -199,9 +200,12 @@ class SheetPlanModel {
   final List<GuillotineStripNode> guillotineTree;
   final String cncGcode;
 
+  String get sourceId => remnantId ?? catalogItemId ?? '';
+
   SheetPlanModel({
     required this.sequenceNum,
-    required this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
     required this.sheetSku,
     required this.isRemnant,
     required this.rawWidthMm,
@@ -237,7 +241,8 @@ class SheetPlanModel {
     // Deliberately ignores `svg_diagram` — rendering natively on CAD Canvas
     return SheetPlanModel(
       sequenceNum: (json['sequence_num'] as num).toInt(),
-      stockItemId: json['stock_item_id'] as String,
+      catalogItemId: json['catalog_item_id']?.toString(),
+      remnantId: json['remnant_id']?.toString(),
       sheetSku: json['sheet_sku'] as String,
       isRemnant: json['is_remnant'] as bool? ?? false,
       rawWidthMm: (json['raw_width_mm'] as num).toDouble(),

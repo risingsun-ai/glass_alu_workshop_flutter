@@ -39,7 +39,6 @@ class PartInputDto {
 }
 
 class CreateJobRequest {
-  final String jobNumber;
   final String? customerName;
   final String materialId;
   final String? branchId;
@@ -51,7 +50,6 @@ class CreateJobRequest {
   final double minReusableHeightMm;
 
   const CreateJobRequest({
-    required this.jobNumber,
     this.customerName,
     required this.materialId,
     this.branchId,
@@ -64,7 +62,6 @@ class CreateJobRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'job_number': jobNumber,
         if (customerName != null) 'customer_name': customerName,
         'material_id': materialId,
         if (branchId != null) 'branch_id': branchId,
@@ -171,7 +168,8 @@ class OptimizeJobRequest {
 
 class SheetPlanDto {
   final int sequenceNum;
-  final String stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
   final String sheetSku;
   final bool isRemnant;
   final double rawWidthMm;
@@ -190,7 +188,8 @@ class SheetPlanDto {
 
   const SheetPlanDto({
     required this.sequenceNum,
-    required this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
     required this.sheetSku,
     required this.isRemnant,
     required this.rawWidthMm,
@@ -210,7 +209,8 @@ class SheetPlanDto {
 
   factory SheetPlanDto.fromJson(Map<String, dynamic> json) => SheetPlanDto(
         sequenceNum: (json['sequence_num'] as num?)?.toInt() ?? 1,
-        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        catalogItemId: json['catalog_item_id']?.toString(),
+        remnantId: json['remnant_id']?.toString(),
         sheetSku: (json['sheet_sku'] ?? '') as String,
         isRemnant: (json['is_remnant'] as bool?) ?? false,
         rawWidthMm: (json['raw_width_mm'] as num?)?.toDouble() ?? 0.0,
@@ -389,6 +389,7 @@ class CreateJobResponse {
   final String status;
   final int priority;
   final int totalPartPieces;
+  final String? priceVersionId;
 
   const CreateJobResponse({
     required this.jobId,
@@ -397,6 +398,7 @@ class CreateJobResponse {
     required this.status,
     required this.priority,
     required this.totalPartPieces,
+    this.priceVersionId,
   });
 
   factory CreateJobResponse.fromJson(Map<String, dynamic> json) => CreateJobResponse(
@@ -406,6 +408,7 @@ class CreateJobResponse {
         status: (json['status'] ?? 'DRAFT') as String,
         priority: (json['priority'] as num?)?.toInt() ?? 50,
         totalPartPieces: (json['total_part_pieces'] as num?)?.toInt() ?? 0,
+        priceVersionId: json['price_version_id']?.toString(),
       );
 }
 
@@ -421,6 +424,7 @@ class CuttingJobDetailDto {
   final String branchName;
   final String? salesOrderId;
   final String? salesOrderNumber;
+  final String? priceVersionId;
   final String status;
   final int priority;
   final double totalSheetCost;
@@ -445,6 +449,7 @@ class CuttingJobDetailDto {
     this.branchName = '',
     this.salesOrderId,
     this.salesOrderNumber,
+    this.priceVersionId,
     required this.status,
     required this.priority,
     required this.totalSheetCost,
@@ -470,6 +475,7 @@ class CuttingJobDetailDto {
         branchName: (json['branch_name'] ?? '') as String,
         salesOrderId: json['sales_order_id']?.toString(),
         salesOrderNumber: json['sales_order_number'] as String?,
+        priceVersionId: json['price_version_id']?.toString(),
         status: (json['status'] ?? 'DRAFT') as String,
         priority: (json['priority'] as num?)?.toInt() ?? 50,
         totalSheetCost: (json['total_sheet_cost'] as num?)?.toDouble() ?? 0.0,
@@ -533,14 +539,16 @@ class ReserveJobRequest {
 }
 
 class ReservedStockItemSummary {
-  final String stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
   final String skuOrQr;
   final int reservedQuantity;
   final int totalQuantityReserved;
   final int remainingUnreserved;
 
   const ReservedStockItemSummary({
-    required this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
     required this.skuOrQr,
     required this.reservedQuantity,
     required this.totalQuantityReserved,
@@ -548,7 +556,8 @@ class ReservedStockItemSummary {
   });
 
   factory ReservedStockItemSummary.fromJson(Map<String, dynamic> json) => ReservedStockItemSummary(
-        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        catalogItemId: json['catalog_item_id']?.toString(),
+        remnantId: json['remnant_id']?.toString(),
         skuOrQr: (json['sku_or_qr'] ?? '') as String,
         reservedQuantity: (json['reserved_quantity'] as num?)?.toInt() ?? 0,
         totalQuantityReserved: (json['total_quantity_reserved'] as num?)?.toInt() ?? 0,
@@ -593,25 +602,28 @@ class ReleaseJobRequest {
 }
 
 class RegisteredRemnantDto {
-  final String stockItemId;
+  final String remnantId;
   final String qrCode;
   final double widthMm;
   final double heightMm;
+  final double valuationCost;
   final int parentLayoutSeq;
 
   const RegisteredRemnantDto({
-    required this.stockItemId,
+    required this.remnantId,
     required this.qrCode,
     required this.widthMm,
     required this.heightMm,
+    this.valuationCost = 0.0,
     required this.parentLayoutSeq,
   });
 
   factory RegisteredRemnantDto.fromJson(Map<String, dynamic> json) => RegisteredRemnantDto(
-        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        remnantId: (json['remnant_id'] ?? '').toString(),
         qrCode: (json['qr_code'] ?? '') as String,
         widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
         heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
+        valuationCost: (json['valuation_cost'] as num?)?.toDouble() ?? 0.0,
         parentLayoutSeq: (json['parent_layout_seq'] as num?)?.toInt() ?? 0,
       );
 }
@@ -658,20 +670,23 @@ class CancelJobRequest {
 }
 
 class RestoredStockSummary {
-  final String stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
   final String skuOrQr;
   final int restoredQuantity;
   final int newQuantityOnHand;
 
   const RestoredStockSummary({
-    required this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
     required this.skuOrQr,
     required this.restoredQuantity,
     required this.newQuantityOnHand,
   });
 
   factory RestoredStockSummary.fromJson(Map<String, dynamic> json) => RestoredStockSummary(
-        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        catalogItemId: json['catalog_item_id']?.toString(),
+        remnantId: json['remnant_id']?.toString(),
         skuOrQr: (json['sku_or_qr'] ?? '') as String,
         restoredQuantity: (json['restored_quantity'] as num?)?.toInt() ?? 0,
         newQuantityOnHand: (json['new_quantity_on_hand'] as num?)?.toInt() ?? 0,
@@ -679,13 +694,13 @@ class RestoredStockSummary {
 }
 
 class VoidedRemnantSummary {
-  final String stockItemId;
+  final String remnantId;
   final String qrCode;
 
-  const VoidedRemnantSummary({required this.stockItemId, required this.qrCode});
+  const VoidedRemnantSummary({required this.remnantId, required this.qrCode});
 
   factory VoidedRemnantSummary.fromJson(Map<String, dynamic> json) => VoidedRemnantSummary(
-        stockItemId: (json['stock_item_id'] ?? '').toString(),
+        remnantId: (json['remnant_id'] ?? '').toString(),
         qrCode: (json['qr_code'] ?? '') as String,
       );
 }

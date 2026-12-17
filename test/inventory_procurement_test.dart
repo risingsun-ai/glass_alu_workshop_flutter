@@ -17,29 +17,31 @@ void main() {
           id: 'm1',
           code: 'GL-6MM-CLR',
           name: '6mm Clear Float Glass',
-          category: 'GLASS',
-          stockUnitType: 'SHEET_2D',
+          category: 'FLOAT_GLASS',
+          stockUnitType: 'SHEET2D',
           thicknessMm: 6.0,
           defaultLengthMm: 3210,
-          unitCostPerM2: 24.5,
+          referenceCostPerUom: 24.5,
+          baseUom: 'M2',
           valuationMethod: 'WEIGHTED_AVG',
         ),
         MaterialDto(
           id: 'm2',
           code: 'SEAL-STR-600',
           name: 'Structural Silicone 600ml',
-          category: 'SEALANT',
+          category: 'SEALANT_CONSUMABLE',
           stockUnitType: 'PIECE_UNIT',
-          thicknessMm: 0,
+          thicknessMm: null,
           defaultLengthMm: 0,
-          unitCostPerM2: 8.5,
+          referenceCostPerUom: 8.5,
+          baseUom: 'PIECE',
           valuationMethod: 'WEIGHTED_AVG',
         ),
       ];
 
       const state = MaterialCatalogState(
         materials: materials,
-        unitTypeFilter: 'SHEET_2D',
+        unitTypeFilter: 'SHEET2D',
         searchQuery: 'clear',
       );
 
@@ -110,18 +112,14 @@ void main() {
 
     testWidgets('SheetFootprintPreview renders virgin vs remnant badges',
         (tester) async {
-      const item = StockItemDto(
-        id: 'st1',
+      const remnant = RemnantDto(
+        id: 'rem1',
+        qrCode: 'QR-REM-001',
         branchId: 'b1',
         materialId: 'm1',
-        skuOrQr: 'QR-REM-001',
-        isRemnant: true,
         widthMm: 1450,
         heightMm: 920,
-        costPerSheet: 42.0,
-        weightedAvgCost: 42.0,
-        quantityOnHand: 3,
-        quantityReserved: 1,
+        valuationCost: 42.0,
         status: 'AVAILABLE',
       );
 
@@ -132,7 +130,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(
-            body: SheetFootprintPreview(item: item),
+            body: SheetFootprintPreview(remnant: remnant),
           ),
         ),
       );

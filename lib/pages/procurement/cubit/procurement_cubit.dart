@@ -31,9 +31,9 @@ class PurchaseOrderListCubit extends PaginatedResourceCubit<PurchaseOrderSummary
         );
 }
 
-/// Paginated Goods Received Notes (GRN) list controller wrapping `GET /api/procurement/grn`.
-class GrnListCubit extends PaginatedResourceCubit<GrnSummaryDto> {
-  GrnListCubit(GlassAluApiClient client, {String? branchId})
+/// Paginated Stock Receipts list controller wrapping `GET /api/procurement/receipts`.
+class StockReceiptListCubit extends PaginatedResourceCubit<StockReceiptSummaryDto> {
+  StockReceiptListCubit(GlassAluApiClient client, {String? branchId})
       : super(
           initialQuery: const PageFilterQuery(
             page: 1,
@@ -44,11 +44,12 @@ class GrnListCubit extends PaginatedResourceCubit<GrnSummaryDto> {
           initialFilters: {
             if (branchId != null && branchId.isNotEmpty) 'branch_id': branchId,
           },
-          fetcher: (query, filters) => client.inventoryProcurement.listGrns(
+          fetcher: (query, filters) => client.inventoryProcurement.listReceipts(
             page: query,
             branchId: filters['branch_id'] as String?,
             supplierId: filters['supplier_id'] as String?,
             poId: filters['po_id'] as String?,
+            receiptType: filters['receipt_type'] as String?,
           ),
         );
 }
@@ -57,13 +58,14 @@ class ProcurementState extends Equatable {
   const ProcurementState({
     this.purchaseOrders = const [],
     this.selectedPoDetail,
-    this.grns = const [],
-    this.selectedGrnDetail,
+    this.receipts = const [],
+    this.selectedReceiptDetail,
     this.supplierInvoices = const [],
     this.selectedInvoiceDetail,
     this.suppliers = const [],
     this.branches = const [],
     this.materials = const [],
+    this.catalogItems = const [],
     this.activeBranchId,
     this.isLoading = false,
     this.isDetailLoading = false,
@@ -73,13 +75,14 @@ class ProcurementState extends Equatable {
 
   final List<PurchaseOrderSummaryDto> purchaseOrders;
   final PurchaseOrderDetailDto? selectedPoDetail;
-  final List<GrnSummaryDto> grns;
-  final GrnDetailDto? selectedGrnDetail;
+  final List<StockReceiptSummaryDto> receipts;
+  final StockReceiptDetailDto? selectedReceiptDetail;
   final List<InvoiceDto> supplierInvoices;
   final InvoiceDto? selectedInvoiceDetail;
   final List<SupplierDto> suppliers;
   final List<BranchDto> branches;
   final List<MaterialDto> materials;
+  final List<CatalogItemDto> catalogItems;
   final String? activeBranchId;
   final bool isLoading;
   final bool isDetailLoading;
@@ -90,15 +93,16 @@ class ProcurementState extends Equatable {
     List<PurchaseOrderSummaryDto>? purchaseOrders,
     PurchaseOrderDetailDto? selectedPoDetail,
     bool clearSelectedPoDetail = false,
-    List<GrnSummaryDto>? grns,
-    GrnDetailDto? selectedGrnDetail,
-    bool clearSelectedGrnDetail = false,
+    List<StockReceiptSummaryDto>? receipts,
+    StockReceiptDetailDto? selectedReceiptDetail,
+    bool clearSelectedReceiptDetail = false,
     List<InvoiceDto>? supplierInvoices,
     InvoiceDto? selectedInvoiceDetail,
     bool clearSelectedInvoiceDetail = false,
     List<SupplierDto>? suppliers,
     List<BranchDto>? branches,
     List<MaterialDto>? materials,
+    List<CatalogItemDto>? catalogItems,
     String? activeBranchId,
     bool clearBranchId = false,
     bool? isLoading,
@@ -112,10 +116,10 @@ class ProcurementState extends Equatable {
       selectedPoDetail: clearSelectedPoDetail
           ? null
           : (selectedPoDetail ?? this.selectedPoDetail),
-      grns: grns ?? this.grns,
-      selectedGrnDetail: clearSelectedGrnDetail
+      receipts: receipts ?? this.receipts,
+      selectedReceiptDetail: clearSelectedReceiptDetail
           ? null
-          : (selectedGrnDetail ?? this.selectedGrnDetail),
+          : (selectedReceiptDetail ?? this.selectedReceiptDetail),
       supplierInvoices: supplierInvoices ?? this.supplierInvoices,
       selectedInvoiceDetail: clearSelectedInvoiceDetail
           ? null
@@ -123,6 +127,7 @@ class ProcurementState extends Equatable {
       suppliers: suppliers ?? this.suppliers,
       branches: branches ?? this.branches,
       materials: materials ?? this.materials,
+      catalogItems: catalogItems ?? this.catalogItems,
       activeBranchId:
           clearBranchId ? null : (activeBranchId ?? this.activeBranchId),
       isLoading: isLoading ?? this.isLoading,
@@ -138,13 +143,14 @@ class ProcurementState extends Equatable {
   List<Object?> get props => [
         purchaseOrders,
         selectedPoDetail,
-        grns,
-        selectedGrnDetail,
+        receipts,
+        selectedReceiptDetail,
         supplierInvoices,
         selectedInvoiceDetail,
         suppliers,
         branches,
         materials,
+        catalogItems,
         activeBranchId,
         isLoading,
         isDetailLoading,
@@ -153,7 +159,7 @@ class ProcurementState extends Equatable {
       ];
 }
 
-/// Strongly-typed Procurement Cubit covering POs, GRNs, Cash & Carry, and AP Invoices.
+/// Strongly-typed Procurement Cubit covering POs, Stock Receipts, Cash & Carry, and AP Invoices.
 class ProcurementCubit extends Cubit<ProcurementState> {
   ProcurementCubit(this._client) : super(const ProcurementState());
 
@@ -174,7 +180,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
           page: const PageFilterQuery(limit: 100),
           branchId: branchId,
         ),
-        _client.inventoryProcurement.listGrns(
+        _client.inventoryProcurement.listReceipts(
           page: const PageFilterQuery(limit: 100),
           branchId: branchId,
         ),
@@ -191,23 +197,37 @@ class ProcurementCubit extends Cubit<ProcurementState> {
         _client.inventoryProcurement.listMaterials(
           page: const PageFilterQuery(limit: 100),
         ),
+        _client.catalogUom
+            .listCatalogItems(
+              page: const PageFilterQuery(limit: 100),
+              isActive: true,
+            )
+            .catchError((_) => const ApiEnvelope<List<CatalogItemDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
       ]);
       final pos =
           (results[0] as ApiEnvelope<List<PurchaseOrderSummaryDto>>).data;
-      final grns = (results[1] as ApiEnvelope<List<GrnSummaryDto>>).data;
+      final receipts =
+          (results[1] as ApiEnvelope<List<StockReceiptSummaryDto>>).data;
       final invs = (results[2] as ApiEnvelope<List<InvoiceDto>>).data;
       final suppliers = (results[3] as ApiEnvelope<List<SupplierDto>>).data;
       final branches = (results[4] as ApiEnvelope<List<BranchDto>>).data;
       final materials = (results[5] as ApiEnvelope<List<MaterialDto>>).data;
+      final catalogItems =
+          (results[6] as ApiEnvelope<List<CatalogItemDto>>).data;
 
       emit(
         state.copyWith(
           purchaseOrders: pos,
-          grns: grns,
+          receipts: receipts,
           supplierInvoices: invs,
           suppliers: suppliers,
           branches: branches,
           materials: materials,
+          catalogItems: catalogItems,
           isLoading: false,
         ),
       );
@@ -248,13 +268,14 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<GrnDetailDto?> loadGrnDetail(String grnId) async {
+  Future<StockReceiptDetailDto?> loadReceiptDetail(String receiptId) async {
     emit(state.copyWith(isDetailLoading: true));
     try {
-      final resp = await _client.inventoryProcurement.getGrnById(grnId);
+      final resp =
+          await _client.inventoryProcurement.getReceiptById(receiptId);
       emit(
         state.copyWith(
-          selectedGrnDetail: resp.data,
+          selectedReceiptDetail: resp.data,
           isDetailLoading: false,
         ),
       );
@@ -341,10 +362,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
 
   Future<void> approvePo(String poId) async {
     try {
-      await _client.inventoryProcurement.updatePurchaseOrder(
-        poId,
-        const UpdatePurchaseOrderReq(status: 'APPROVED'),
-      );
+      await _client.inventoryProcurement.approvePurchaseOrder(poId);
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.poApproved,
@@ -359,9 +377,12 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<void> cancelPo(String poId) async {
+  Future<void> cancelPo(String poId, {String? reason}) async {
     try {
-      await _client.inventoryProcurement.cancelPurchaseOrder(poId);
+      await _client.inventoryProcurement.cancelPurchaseOrder(
+        poId,
+        reason != null ? CancelPurchaseOrderReq(reason: reason) : null,
+      );
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.poCancelled,
@@ -376,9 +397,12 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<GrnReceiptDto?> receiveGrn(ReceiveGrnReq req) async {
+  Future<StockReceiptCreatedDto?> receiveStockReceipt(
+    ReceiveStockReceiptReq req,
+  ) async {
     try {
-      final resp = await _client.inventoryProcurement.receiveGoodsGrn(req);
+      final resp =
+          await _client.inventoryProcurement.receiveStockReceipt(req);
       emit(
         state.copyWith(
           feedbackMessage: resp.message,
@@ -394,7 +418,7 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<GrnReceiptDto?> processCashAndCarry(
+  Future<StockReceiptCreatedDto?> processCashAndCarry(
     CashAndCarryTenderReq req,
   ) async {
     try {
@@ -434,9 +458,15 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<void> voidSupplierInvoice(String invoiceId) async {
+  Future<void> voidSupplierInvoice(
+    String invoiceId, {
+    String? reason,
+  }) async {
     try {
-      await _client.inventoryProcurement.voidSupplierInvoice(invoiceId);
+      await _client.inventoryProcurement.voidSupplierInvoice(
+        invoiceId,
+        reason != null ? VoidInvoiceReq(reason: reason) : null,
+      );
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.supplierInvoiceVoided,
@@ -453,9 +483,13 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
-  Future<void> approveSupplierInvoice(String invoiceId) async {
+  Future<void> approveSupplierInvoice(
+    String invoiceId, {
+    ApproveInvoiceReq? req,
+  }) async {
     try {
-      await _client.inventoryProcurement.approveSupplierInvoice(invoiceId);
+      await _client.inventoryProcurement
+          .approveSupplierInvoice(invoiceId, req);
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.supplierInvoiceApproved,
@@ -472,15 +506,39 @@ class ProcurementCubit extends Cubit<ProcurementState> {
     }
   }
 
+  Future<void> disputeSupplierInvoice(
+    String invoiceId,
+    String reason,
+  ) async {
+    try {
+      await _client.inventoryProcurement.disputeSupplierInvoice(
+        invoiceId,
+        DisputeInvoiceReq(reason: reason),
+      );
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Supplier invoice marked DISPUTED.',
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load(branchId: state.activeBranchId);
+      if (state.selectedInvoiceDetail?.id == invoiceId) {
+        await loadSupplierInvoiceDetail(invoiceId);
+      }
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
   Future<void> paySupplierInvoice(
     String invoiceId, {
-    String? operatorId,
     required double amount,
   }) async {
     try {
       await _client.inventoryProcurement.paySupplierInvoice(
         invoiceId,
-        SettleInvoiceReq(paymentAmount: amount, operatorId: operatorId),
+        SettleInvoiceReq(paymentAmount: amount),
       );
       emit(
         state.copyWith(

@@ -282,6 +282,7 @@ class CreateUserRequest {
   final String fullName;
   final String password;
   final WorkshopRole role;
+  final String? roleCode;
   final String? branchId;
 
   const CreateUserRequest({
@@ -289,35 +290,48 @@ class CreateUserRequest {
     required this.email,
     required this.fullName,
     required this.password,
-    required this.role,
+    this.role = WorkshopRole.viewer,
+    this.roleCode,
     this.branchId,
   });
+
+  String get effectiveRoleCode =>
+      (roleCode != null && roleCode!.trim().isNotEmpty)
+          ? roleCode!.trim()
+          : role.value;
 
   Map<String, dynamic> toJson() => {
         'username': username,
         'email': email,
         'full_name': fullName,
         'password': password,
-        'role': role.value,
+        'role': effectiveRoleCode,
         if (branchId != null) 'branch_id': branchId,
       };
 }
 
 class UpdateUserRbacRequest {
   final WorkshopRole role;
+  final String? roleCode;
   final List<String> extraPermissions;
   final List<String> revokedPermissions;
   final bool isActive;
 
   const UpdateUserRbacRequest({
-    required this.role,
+    this.role = WorkshopRole.viewer,
+    this.roleCode,
     this.extraPermissions = const [],
     this.revokedPermissions = const [],
     this.isActive = true,
   });
 
+  String get effectiveRoleCode =>
+      (roleCode != null && roleCode!.trim().isNotEmpty)
+          ? roleCode!.trim()
+          : role.value;
+
   Map<String, dynamic> toJson() => {
-        'role': role.value,
+        'role': effectiveRoleCode,
         'extra_permissions': extraPermissions,
         'revoked_permissions': revokedPermissions,
         'is_active': isActive,
@@ -545,23 +559,44 @@ class UnlockUserResponseDto {
 
 class RolePermissionsMatrixItemDto {
   final WorkshopRole role;
+  final String roleCode;
+  final String displayName;
   final int tierRank;
+  final bool crossBranchAccess;
+  final bool isSystem;
+  final bool isActive;
+  final String? inheritsFrom;
   final List<String> inheritedRoles;
   final List<String> directPermissions;
   final List<String> effectivePermissions;
 
   const RolePermissionsMatrixItemDto({
     required this.role,
+    String? roleCode,
+    this.displayName = '',
     required this.tierRank,
+    this.crossBranchAccess = false,
+    this.isSystem = true,
+    this.isActive = true,
+    this.inheritsFrom,
     this.inheritedRoles = const [],
     this.directPermissions = const [],
     this.effectivePermissions = const [],
-  });
+  }) : roleCode = roleCode ?? '';
+
+  String get effectiveCode => roleCode.isNotEmpty ? roleCode : role.value;
 
   factory RolePermissionsMatrixItemDto.fromJson(Map<String, dynamic> json) {
+    final rawRole = (json['role'] ?? 'VIEWER').toString();
     return RolePermissionsMatrixItemDto(
-      role: WorkshopRole.fromString((json['role'] ?? 'VIEWER') as String),
+      role: WorkshopRole.fromString(rawRole),
+      roleCode: rawRole,
+      displayName: (json['display_name'] ?? rawRole) as String,
       tierRank: (json['tier_rank'] as num?)?.toInt() ?? 0,
+      crossBranchAccess: (json['cross_branch_access'] as bool?) ?? false,
+      isSystem: (json['is_system'] as bool?) ?? true,
+      isActive: (json['is_active'] as bool?) ?? true,
+      inheritsFrom: json['inherits_from'] as String?,
       inheritedRoles: ((json['inherited_roles'] as List<dynamic>?) ?? const [])
           .map((e) => e.toString())
           .toList(),
@@ -575,8 +610,13 @@ class RolePermissionsMatrixItemDto {
   }
 
   Map<String, dynamic> toJson() => {
-        'role': role.value,
+        'role': effectiveCode,
+        'display_name': displayName.isNotEmpty ? displayName : effectiveCode,
         'tier_rank': tierRank,
+        'cross_branch_access': crossBranchAccess,
+        'is_system': isSystem,
+        'is_active': isActive,
+        if (inheritsFrom != null) 'inherits_from': inheritsFrom,
         'inherited_roles': inheritedRoles,
         'direct_permissions': directPermissions,
         'effective_permissions': effectivePermissions,
@@ -585,19 +625,186 @@ class RolePermissionsMatrixItemDto {
 
 class UpdatedRolePermissionsDto {
   final WorkshopRole role;
+  final String roleCode;
   final List<String> effectivePermissions;
 
   const UpdatedRolePermissionsDto({
     required this.role,
+    String? roleCode,
     this.effectivePermissions = const [],
-  });
+  }) : roleCode = roleCode ?? '';
 
   factory UpdatedRolePermissionsDto.fromJson(Map<String, dynamic> json) {
+    final rawRole = (json['role'] ?? 'VIEWER').toString();
     return UpdatedRolePermissionsDto(
-      role: WorkshopRole.fromString((json['role'] ?? 'VIEWER') as String),
+      role: WorkshopRole.fromString(rawRole),
+      roleCode: rawRole,
       effectivePermissions: ((json['effective_permissions'] as List<dynamic>?) ?? const [])
           .map((e) => e.toString())
           .toList(),
     );
   }
+}
+
+class PermissionDefinitionDto {
+  final String code;
+  final String module;
+  final String description;
+  final bool isSystem;
+
+  const PermissionDefinitionDto({
+    required this.code,
+    required this.module,
+    required this.description,
+    required this.isSystem,
+  });
+
+  factory PermissionDefinitionDto.fromJson(Map<String, dynamic> json) {
+    return PermissionDefinitionDto(
+      code: (json['code'] ?? '') as String,
+      module: (json['module'] ?? '') as String,
+      description: (json['description'] ?? '') as String,
+      isSystem: (json['is_system'] as bool?) ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'module': module,
+        'description': description,
+        'is_system': isSystem,
+      };
+}
+
+class CreatePermissionRequest {
+  final String code;
+  final String module;
+  final String? description;
+
+  const CreatePermissionRequest({
+    required this.code,
+    required this.module,
+    this.description,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'module': module,
+        if (description != null) 'description': description,
+      };
+}
+
+class RoleDefinitionDto {
+  final String code;
+  final String displayName;
+  final String description;
+  final int hierarchyRank;
+  final bool crossBranchAccess;
+  final String? inheritsFrom;
+  final bool isSystem;
+  final bool isActive;
+  final List<String> directPermissions;
+  final List<String> effectivePermissions;
+
+  const RoleDefinitionDto({
+    required this.code,
+    required this.displayName,
+    required this.description,
+    required this.hierarchyRank,
+    required this.crossBranchAccess,
+    this.inheritsFrom,
+    required this.isSystem,
+    required this.isActive,
+    this.directPermissions = const [],
+    this.effectivePermissions = const [],
+  });
+
+  factory RoleDefinitionDto.fromJson(Map<String, dynamic> json) {
+    return RoleDefinitionDto(
+      code: (json['code'] ?? '') as String,
+      displayName: (json['display_name'] ?? '') as String,
+      description: (json['description'] ?? '') as String,
+      hierarchyRank: (json['hierarchy_rank'] as num?)?.toInt() ?? 0,
+      crossBranchAccess: (json['cross_branch_access'] as bool?) ?? false,
+      inheritsFrom: json['inherits_from'] as String?,
+      isSystem: (json['is_system'] as bool?) ?? false,
+      isActive: (json['is_active'] as bool?) ?? true,
+      directPermissions: ((json['direct_permissions'] as List<dynamic>?) ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      effectivePermissions: ((json['effective_permissions'] as List<dynamic>?) ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'display_name': displayName,
+        'description': description,
+        'hierarchy_rank': hierarchyRank,
+        'cross_branch_access': crossBranchAccess,
+        'inherits_from': inheritsFrom,
+        'is_system': isSystem,
+        'is_active': isActive,
+        'direct_permissions': directPermissions,
+        'effective_permissions': effectivePermissions,
+      };
+}
+
+class CreateRoleRequest {
+  final String code;
+  final String displayName;
+  final String? description;
+  final int? hierarchyRank;
+  final bool? crossBranchAccess;
+  final String? inheritsFrom;
+  final List<String> permissions;
+
+  const CreateRoleRequest({
+    required this.code,
+    required this.displayName,
+    this.description,
+    this.hierarchyRank,
+    this.crossBranchAccess,
+    this.inheritsFrom,
+    this.permissions = const [],
+  });
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'display_name': displayName,
+        if (description != null) 'description': description,
+        if (hierarchyRank != null) 'hierarchy_rank': hierarchyRank,
+        if (crossBranchAccess != null) 'cross_branch_access': crossBranchAccess,
+        if (inheritsFrom != null) 'inherits_from': inheritsFrom,
+        if (permissions.isNotEmpty) 'permissions': permissions,
+      };
+}
+
+class UpdateRoleRequest {
+  final String? displayName;
+  final String? description;
+  final int? hierarchyRank;
+  final bool? crossBranchAccess;
+  final String? inheritsFrom;
+  final bool? isActive;
+
+  const UpdateRoleRequest({
+    this.displayName,
+    this.description,
+    this.hierarchyRank,
+    this.crossBranchAccess,
+    this.inheritsFrom,
+    this.isActive,
+  });
+
+  Map<String, dynamic> toJson() => {
+        if (displayName != null) 'display_name': displayName,
+        if (description != null) 'description': description,
+        if (hierarchyRank != null) 'hierarchy_rank': hierarchyRank,
+        if (crossBranchAccess != null) 'cross_branch_access': crossBranchAccess,
+        if (inheritsFrom != null) 'inherits_from': inheritsFrom,
+        if (isActive != null) 'is_active': isActive,
+      };
 }

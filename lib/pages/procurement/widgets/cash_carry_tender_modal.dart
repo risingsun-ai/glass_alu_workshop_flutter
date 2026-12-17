@@ -11,14 +11,14 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_modal.dart';
 
 class _CashCarryDraftItem {
   _CashCarryDraftItem({
-    required this.materialId,
-    required this.skuOrQr,
+    required this.catalogItemId,
+    required this.uom,
     required this.qty,
     required this.unitPrice,
   });
 
-  String materialId;
-  String skuOrQr;
+  String catalogItemId;
+  String uom;
   int qty;
   double unitPrice;
   String rackLocation = 'BAY-C1';
@@ -66,14 +66,14 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
           state.suppliers.where((s) => s.isCashVendor).firstOrNull;
       _supplierId = (cashVendor ?? state.suppliers.first).id;
     }
-    if (_items.isEmpty && state.materials.isNotEmpty) {
-      final m = state.materials.first;
+    if (_items.isEmpty && state.catalogItems.isNotEmpty) {
+      final c = state.catalogItems.first;
       _items.add(
         _CashCarryDraftItem(
-          materialId: m.id,
-          skuOrQr: m.code,
+          catalogItemId: c.id,
+          uom: c.purchaseUom,
           qty: 10,
-          unitPrice: m.unitCostPerM2 > 0 ? m.unitCostPerM2 : 12.50,
+          unitPrice: c.standardCost > 0 ? c.standardCost : 12.50,
         ),
       );
     }
@@ -103,8 +103,8 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
         items: _items
             .map(
               (i) => CashCarryItemInput(
-                materialId: i.materialId,
-                skuOrQr: i.skuOrQr,
+                catalogItemId: i.catalogItemId,
+                uom: i.uom.trim().isEmpty ? null : i.uom.trim(),
                 quantity: i.qty,
                 unitCashPrice: i.unitPrice,
                 rackLocation: i.rackLocation,
@@ -279,18 +279,18 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
                     icon: Icons.add,
                     variant: NeonButtonVariant.ghost,
                     dense: true,
-                    onPressed: state.materials.isEmpty
+                    onPressed: state.catalogItems.isEmpty
                         ? null
                         : () {
-                            final m = state.materials.first;
+                            final c = state.catalogItems.first;
                             setState(() {
                               _items.add(
                                 _CashCarryDraftItem(
-                                  materialId: m.id,
-                                  skuOrQr: m.code,
+                                  catalogItemId: c.id,
+                                  uom: c.purchaseUom,
                                   qty: 1,
-                                  unitPrice: m.unitCostPerM2 > 0
-                                      ? m.unitCostPerM2
+                                  unitPrice: c.standardCost > 0
+                                      ? c.standardCost
                                       : 10.0,
                                 ),
                               );
@@ -301,7 +301,7 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
               ),
               const SizedBox(height: 8),
               for (int i = 0; i < _items.length; i++) ...[
-                _buildItemRow(i, state.materials),
+                _buildItemRow(i, state.catalogItems),
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 8),
@@ -337,10 +337,10 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
     );
   }
 
-  Widget _buildItemRow(int idx, List<MaterialDto> materials) {
+  Widget _buildItemRow(int idx, List<CatalogItemDto> catalogItems) {
     final item = _items[idx];
     return Container(
-      key: ValueKey('cc-modal-item-$idx-${item.materialId}'),
+      key: ValueKey('cc-modal-item-$idx-${item.catalogItemId}'),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppPalette.surfaceContainerLowest,
@@ -354,20 +354,21 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   isExpanded: true,
-                  initialValue: materials.any((m) => m.id == item.materialId)
-                      ? item.materialId
-                      : null,
+                  initialValue:
+                      catalogItems.any((c) => c.id == item.catalogItemId)
+                          ? item.catalogItemId
+                          : null,
                   dropdownColor: AppPalette.surfaceContainer,
                   decoration: const InputDecoration(
-                    labelText: 'Material',
+                    labelText: 'Catalog Item',
                     isDense: true,
                   ),
-                  items: materials
+                  items: catalogItems
                       .map(
-                        (m) => DropdownMenuItem(
-                          value: m.id,
+                        (c) => DropdownMenuItem(
+                          value: c.id,
                           child: Text(
-                            '${m.code} — ${m.name}',
+                            '${c.sku} — ${c.name}',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -375,10 +376,11 @@ class _CashCarryTenderModalState extends State<CashCarryTenderModal> {
                       .toList(),
                   onChanged: (v) {
                     if (v == null) return;
-                    final m = materials.firstWhere((e) => e.id == v);
+                    final c = catalogItems.firstWhere((e) => e.id == v);
                     setState(() {
-                      item.materialId = m.id;
-                      item.skuOrQr = m.code;
+                      item.catalogItemId = c.id;
+                      item.uom = c.purchaseUom;
+                      if (c.standardCost > 0) item.unitPrice = c.standardCost;
                     });
                   },
                 ),

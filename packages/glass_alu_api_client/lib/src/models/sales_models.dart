@@ -78,7 +78,7 @@ Map<String, dynamic> _parseJsonObject(dynamic raw) {
 }
 
 class CreateCustomerReq {
-  final String code;
+  final String? code;
   final String name;
   final String? customerTier;
   final double? creditLimit;
@@ -93,7 +93,7 @@ class CreateCustomerReq {
   final String? customFieldsJson;
 
   const CreateCustomerReq({
-    required this.code,
+    this.code,
     required this.name,
     this.customerTier,
     this.creditLimit,
@@ -109,7 +109,7 @@ class CreateCustomerReq {
   });
 
   Map<String, dynamic> toJson() => {
-        'code': code,
+        if (code != null && code!.isNotEmpty) 'code': code,
         'name': name,
         if (customerTier != null) 'customer_tier': customerTier,
         if (creditLimit != null) 'credit_limit': creditLimit,
@@ -181,7 +181,9 @@ class SalesQuoteLineDto {
   final String description;
   final String lineType;
   final String? materialId;
-  final String? stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
+  final String? priceVersionId;
   final double widthMm;
   final double heightMm;
   final double lengthMm;
@@ -199,7 +201,9 @@ class SalesQuoteLineDto {
     required this.description,
     required this.lineType,
     this.materialId,
-    this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
+    this.priceVersionId,
     this.widthMm = 0.0,
     this.heightMm = 0.0,
     this.lengthMm = 0.0,
@@ -217,9 +221,11 @@ class SalesQuoteLineDto {
         lineNum: (json['line_num'] as num?)?.toInt() ?? 0,
         itemCode: (json['item_code'] ?? '') as String,
         description: (json['description'] ?? '') as String,
-        lineType: (json['line_type'] ?? 'GLASS') as String,
+        lineType: (json['line_type'] ?? 'CUT_GLASS2D') as String,
         materialId: json['material_id']?.toString(),
-        stockItemId: json['stock_item_id']?.toString(),
+        catalogItemId: json['catalog_item_id']?.toString(),
+        remnantId: json['remnant_id']?.toString(),
+        priceVersionId: json['price_version_id']?.toString(),
         widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
         heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
         lengthMm: (json['length_mm'] as num?)?.toDouble() ?? 0.0,
@@ -310,6 +316,11 @@ class SalesQuoteDto {
   final String salespersonName;
   final String status;
   final String validUntil;
+  final String currency;
+  final double subtotalAmount;
+  final double discountAmount;
+  final double taxRatePct;
+  final double taxAmount;
   final double totalAmount;
   final double estimatedCogs;
   final double estimatedMarginPct;
@@ -333,6 +344,11 @@ class SalesQuoteDto {
     this.salespersonName = '',
     required this.status,
     required this.validUntil,
+    this.currency = 'USD',
+    this.subtotalAmount = 0.0,
+    this.discountAmount = 0.0,
+    this.taxRatePct = 0.0,
+    this.taxAmount = 0.0,
     required this.totalAmount,
     required this.estimatedCogs,
     required this.estimatedMarginPct,
@@ -357,6 +373,11 @@ class SalesQuoteDto {
         salespersonName: (json['salesperson_name'] ?? '') as String,
         status: (json['status'] ?? 'DRAFT') as String,
         validUntil: (json['valid_until'] ?? '') as String,
+        currency: (json['currency'] ?? 'USD') as String,
+        subtotalAmount: (json['subtotal_amount'] as num?)?.toDouble() ?? 0.0,
+        discountAmount: (json['discount_amount'] as num?)?.toDouble() ?? 0.0,
+        taxRatePct: (json['tax_rate_pct'] as num?)?.toDouble() ?? 0.0,
+        taxAmount: (json['tax_amount'] as num?)?.toDouble() ?? 0.0,
         totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
         estimatedCogs: (json['estimated_cogs'] as num?)?.toDouble() ?? 0.0,
         estimatedMarginPct:
@@ -374,7 +395,7 @@ class SalesQuoteDto {
 }
 
 class SalesLineInput {
-  final String itemCode;
+  final String? itemCode;
   final String description;
   final int quantity;
   final String? lineType;
@@ -382,14 +403,16 @@ class SalesLineInput {
   final double? heightMm;
   final double? lengthMm;
   final String? materialId;
-  final String? stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
+  final String? priceVersionId;
   final double? unitSellPriceOverride;
   final double? manualDiscountPct;
   final bool? rotatable;
   final String? specsJson;
 
   const SalesLineInput({
-    required this.itemCode,
+    this.itemCode,
     required this.description,
     required this.quantity,
     this.lineType,
@@ -397,7 +420,9 @@ class SalesLineInput {
     this.heightMm,
     this.lengthMm,
     this.materialId,
-    this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
+    this.priceVersionId,
     this.unitSellPriceOverride,
     this.manualDiscountPct,
     this.rotatable,
@@ -405,7 +430,7 @@ class SalesLineInput {
   });
 
   Map<String, dynamic> toJson() => {
-        'item_code': itemCode,
+        if (itemCode != null && itemCode!.isNotEmpty) 'item_code': itemCode,
         'description': description,
         'quantity': quantity,
         if (lineType != null) 'line_type': lineType,
@@ -413,7 +438,9 @@ class SalesLineInput {
         if (heightMm != null) 'height_mm': heightMm,
         if (lengthMm != null) 'length_mm': lengthMm,
         if (materialId != null) 'material_id': materialId,
-        if (stockItemId != null) 'stock_item_id': stockItemId,
+        if (catalogItemId != null) 'catalog_item_id': catalogItemId,
+        if (remnantId != null) 'remnant_id': remnantId,
+        if (priceVersionId != null) 'price_version_id': priceVersionId,
         if (unitSellPriceOverride != null)
           'unit_sell_price_override': unitSellPriceOverride,
         if (manualDiscountPct != null) 'manual_discount_pct': manualDiscountPct,
@@ -423,44 +450,52 @@ class SalesLineInput {
 }
 
 class CreateSalesQuoteReq {
-  final String quoteNumber;
   final String branchId;
   final String customerId;
   final List<SalesLineInput> lines;
   final String? notes;
   final double? taxRatePctOverride;
+  final bool? allowTestingPrices;
   final String? customFieldsJson;
 
   const CreateSalesQuoteReq({
-    required this.quoteNumber,
     required this.branchId,
     required this.customerId,
     required this.lines,
     this.notes,
     this.taxRatePctOverride,
+    this.allowTestingPrices,
     this.customFieldsJson,
   });
 
   Map<String, dynamic> toJson() => {
-        'quote_number': quoteNumber,
         'branch_id': branchId,
         'customer_id': customerId,
         'lines': lines.map((l) => l.toJson()).toList(),
         if (notes != null) 'notes': notes,
         if (taxRatePctOverride != null)
           'tax_rate_pct_override': taxRatePctOverride,
+        if (allowTestingPrices != null)
+          'allow_testing_prices': allowTestingPrices,
         if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
       };
 }
 
 class UpdateSalesQuoteReq {
-  final String? status;
   final String? notes;
 
-  const UpdateSalesQuoteReq({this.status, this.notes});
+  const UpdateSalesQuoteReq({this.notes});
 
   Map<String, dynamic> toJson() => {
-        if (status != null) 'status': status,
+        if (notes != null) 'notes': notes,
+      };
+}
+
+class QuoteDecisionReq {
+  final String? notes;
+  const QuoteDecisionReq({this.notes});
+
+  Map<String, dynamic> toJson() => {
         if (notes != null) 'notes': notes,
       };
 }
@@ -488,14 +523,12 @@ class UpdatedSalesQuoteDto {
 }
 
 class ConvertQuoteToOrderReq {
-  final String orderNumber;
   final String? fulfillmentMode;
   final bool? autoCreateCuttingJobs;
   final String? requestedDeliveryDate;
   final String? notes;
 
   const ConvertQuoteToOrderReq({
-    required this.orderNumber,
     this.fulfillmentMode,
     this.autoCreateCuttingJobs,
     this.requestedDeliveryDate,
@@ -503,7 +536,6 @@ class ConvertQuoteToOrderReq {
   });
 
   Map<String, dynamic> toJson() => {
-        'order_number': orderNumber,
         if (fulfillmentMode != null) 'fulfillment_mode': fulfillmentMode,
         if (autoCreateCuttingJobs != null)
           'auto_create_cutting_jobs': autoCreateCuttingJobs,
@@ -531,7 +563,9 @@ class SalesOrderLineDto {
   final double discountPct;
   final double lineTotal;
   final String? materialId;
-  final String? stockItemId;
+  final String? catalogItemId;
+  final String? remnantId;
+  final String? priceVersionId;
   final String? linkedCuttingJobId;
 
   const SalesOrderLineDto({
@@ -550,7 +584,9 @@ class SalesOrderLineDto {
     required this.discountPct,
     required this.lineTotal,
     this.materialId,
-    this.stockItemId,
+    this.catalogItemId,
+    this.remnantId,
+    this.priceVersionId,
     this.linkedCuttingJobId,
   });
 
@@ -560,7 +596,7 @@ class SalesOrderLineDto {
         lineNum: (json['line_num'] as num?)?.toInt() ?? 0,
         itemCode: (json['item_code'] ?? '') as String,
         description: (json['description'] ?? '') as String,
-        lineType: (json['line_type'] ?? 'GLASS') as String,
+        lineType: (json['line_type'] ?? 'CUT_GLASS2D') as String,
         quantity: (json['quantity'] as num?)?.toDouble() ?? 0.0,
         widthMm: (json['width_mm'] as num?)?.toDouble() ?? 0.0,
         heightMm: (json['height_mm'] as num?)?.toDouble() ?? 0.0,
@@ -571,7 +607,9 @@ class SalesOrderLineDto {
         discountPct: (json['discount_pct'] as num?)?.toDouble() ?? 0.0,
         lineTotal: (json['line_total'] as num?)?.toDouble() ?? 0.0,
         materialId: json['material_id']?.toString(),
-        stockItemId: json['stock_item_id']?.toString(),
+        catalogItemId: json['catalog_item_id']?.toString(),
+        remnantId: json['remnant_id']?.toString(),
+        priceVersionId: json['price_version_id']?.toString(),
         linkedCuttingJobId: json['linked_cutting_job_id']?.toString(),
       );
 }
@@ -658,6 +696,7 @@ class SalesOrderDto {
   final String salespersonName;
   final String status;
   final String fulfillmentMode;
+  final String currency;
   final double totalAmount;
   final double subtotalAmount;
   final double taxAmount;
@@ -666,6 +705,8 @@ class SalesOrderDto {
   final double grossMarginAmount;
   final double grossMarginPct;
   final String? requestedDeliveryDate;
+  final String? notes;
+  final String createdAt;
   final List<Map<String, dynamic>> spawnedCuttingJobs;
   final List<SalesOrderLineDto> lines;
 
@@ -685,6 +726,7 @@ class SalesOrderDto {
     this.salespersonName = '',
     required this.status,
     required this.fulfillmentMode,
+    this.currency = 'USD',
     required this.totalAmount,
     required this.subtotalAmount,
     required this.taxAmount,
@@ -693,6 +735,8 @@ class SalesOrderDto {
     required this.grossMarginAmount,
     required this.grossMarginPct,
     this.requestedDeliveryDate,
+    this.notes,
+    this.createdAt = '',
     this.spawnedCuttingJobs = const [],
     this.lines = const [],
   });
@@ -714,6 +758,7 @@ class SalesOrderDto {
         status: (json['status'] ?? 'CONFIRMED') as String,
         fulfillmentMode:
             (json['fulfillment_mode'] ?? 'FABRICATE_AND_DELIVER') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
         subtotalAmount: (json['subtotal_amount'] as num?)?.toDouble() ?? 0.0,
         taxAmount: (json['tax_amount'] as num?)?.toDouble() ?? 0.0,
@@ -723,6 +768,8 @@ class SalesOrderDto {
             (json['gross_margin_amount'] as num?)?.toDouble() ?? 0.0,
         grossMarginPct: (json['gross_margin_pct'] as num?)?.toDouble() ?? 0.0,
         requestedDeliveryDate: json['requested_delivery_date'] as String?,
+        notes: json['notes'] as String?,
+        createdAt: (json['created_at'] ?? '') as String,
         spawnedCuttingJobs:
             ((json['spawned_cutting_jobs'] as List<dynamic>?) ?? const [])
                 .whereType<Map<String, dynamic>>()
@@ -734,18 +781,93 @@ class SalesOrderDto {
       );
 }
 
+class SalesOrderDetailDto extends SalesOrderDto {
+  const SalesOrderDetailDto({
+    required super.id,
+    required super.orderNumber,
+    super.quoteId,
+    super.quoteNumber,
+    required super.branchId,
+    super.branchName = '',
+    required super.customerId,
+    super.customerCode = '',
+    super.customerName,
+    super.customerPhone,
+    super.customerEmail,
+    required super.salespersonId,
+    super.salespersonName = '',
+    required super.status,
+    required super.fulfillmentMode,
+    super.currency = 'USD',
+    required super.totalAmount,
+    required super.subtotalAmount,
+    required super.taxAmount,
+    required super.discountAmount,
+    required super.actualCogs,
+    required super.grossMarginAmount,
+    required super.grossMarginPct,
+    super.requestedDeliveryDate,
+    super.notes,
+    super.createdAt = '',
+    super.lines = const [],
+  });
+
+  factory SalesOrderDetailDto.fromJson(Map<String, dynamic> json) =>
+      SalesOrderDetailDto(
+        id: (json['id'] ?? '').toString(),
+        orderNumber: (json['order_number'] ?? '') as String,
+        quoteId: json['quote_id']?.toString(),
+        quoteNumber: json['quote_number'] as String?,
+        branchId: (json['branch_id'] ?? '').toString(),
+        branchName: (json['branch_name'] ?? '') as String,
+        customerId: (json['customer_id'] ?? '').toString(),
+        customerCode: (json['customer_code'] ?? '') as String,
+        customerName: json['customer_name'] as String?,
+        customerPhone: json['customer_phone'] as String?,
+        customerEmail: json['customer_email'] as String?,
+        salespersonId: (json['salesperson_id'] ?? '').toString(),
+        salespersonName: (json['salesperson_name'] ?? '') as String,
+        status: (json['status'] ?? 'CONFIRMED') as String,
+        fulfillmentMode:
+            (json['fulfillment_mode'] ?? 'FABRICATE_AND_DELIVER') as String,
+        currency: (json['currency'] ?? 'USD') as String,
+        totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+        subtotalAmount: (json['subtotal_amount'] as num?)?.toDouble() ?? 0.0,
+        taxAmount: (json['tax_amount'] as num?)?.toDouble() ?? 0.0,
+        discountAmount: (json['discount_amount'] as num?)?.toDouble() ?? 0.0,
+        actualCogs: (json['actual_cogs'] as num?)?.toDouble() ?? 0.0,
+        grossMarginAmount:
+            (json['gross_margin_amount'] as num?)?.toDouble() ?? 0.0,
+        grossMarginPct: (json['gross_margin_pct'] as num?)?.toDouble() ?? 0.0,
+        requestedDeliveryDate: json['requested_delivery_date'] as String?,
+        notes: json['notes'] as String?,
+        createdAt: (json['created_at'] ?? '') as String,
+        lines: ((json['lines'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(SalesOrderLineDto.fromJson)
+            .toList(),
+      );
+}
+
 class UpdateSalesOrderReq {
-  final String? status;
   final String? notes;
   final String? requestedDeliveryDate;
 
-  const UpdateSalesOrderReq({this.status, this.notes, this.requestedDeliveryDate});
+  const UpdateSalesOrderReq({this.notes, this.requestedDeliveryDate});
 
   Map<String, dynamic> toJson() => {
-        if (status != null) 'status': status,
         if (notes != null) 'notes': notes,
         if (requestedDeliveryDate != null)
           'requested_delivery_date': requestedDeliveryDate,
+      };
+}
+
+class OrderActionReq {
+  final String? notes;
+  const OrderActionReq({this.notes});
+
+  Map<String, dynamic> toJson() => {
+        if (notes != null) 'notes': notes,
       };
 }
 
@@ -785,6 +907,10 @@ class CustomerInvoiceDto {
   final String customerName;
   final String invoiceType;
   final String status;
+  final String currency;
+  final double subtotalAmount;
+  final double discountAmount;
+  final double taxAmount;
   final double totalAmount;
   final double paidAmount;
   final double balanceDue;
@@ -806,6 +932,10 @@ class CustomerInvoiceDto {
     this.customerName = '',
     required this.invoiceType,
     required this.status,
+    this.currency = 'USD',
+    this.subtotalAmount = 0.0,
+    this.discountAmount = 0.0,
+    this.taxAmount = 0.0,
     required this.totalAmount,
     required this.paidAmount,
     required this.balanceDue,
@@ -829,6 +959,10 @@ class CustomerInvoiceDto {
         customerName: (json['customer_name'] ?? '') as String,
         invoiceType: (json['invoice_type'] ?? 'TAX_INVOICE') as String,
         status: (json['status'] ?? 'ISSUED') as String,
+        currency: (json['currency'] ?? 'USD') as String,
+        subtotalAmount: (json['subtotal_amount'] as num?)?.toDouble() ?? 0.0,
+        discountAmount: (json['discount_amount'] as num?)?.toDouble() ?? 0.0,
+        taxAmount: (json['tax_amount'] as num?)?.toDouble() ?? 0.0,
         totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
         paidAmount: (json['paid_amount'] as num?)?.toDouble() ?? 0.0,
         balanceDue: (json['balance_due'] as num?)?.toDouble() ?? 0.0,
@@ -841,20 +975,30 @@ class CustomerInvoiceDto {
 }
 
 class IssueCustomerInvoiceReq {
-  final String invoiceNumber;
   final String? invoiceType;
   final bool? deductDirectStock;
+  final bool? supervisorCreditOverride;
 
   const IssueCustomerInvoiceReq({
-    required this.invoiceNumber,
     this.invoiceType,
     this.deductDirectStock,
+    this.supervisorCreditOverride,
   });
 
   Map<String, dynamic> toJson() => {
-        'invoice_number': invoiceNumber,
         if (invoiceType != null) 'invoice_type': invoiceType,
         if (deductDirectStock != null) 'deduct_direct_stock': deductDirectStock,
+        if (supervisorCreditOverride != null)
+          'supervisor_credit_override': supervisorCreditOverride,
+      };
+}
+
+class VoidCustomerInvoiceReq {
+  final String? reason;
+  const VoidCustomerInvoiceReq({this.reason});
+
+  Map<String, dynamic> toJson() => {
+        if (reason != null) 'reason': reason,
       };
 }
 
@@ -908,9 +1052,6 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
   final String? customerEmail;
   final String? customerBillingAddress;
   final String? customerTaxId;
-  final double subtotalAmount;
-  final double taxAmount;
-  final double discountAmount;
   final List<CustomerInvoicePaymentDto> payments;
 
   const CustomerInvoiceDetailDto({
@@ -929,6 +1070,7 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
     this.customerTaxId,
     required super.invoiceType,
     required super.status,
+    super.currency = 'USD',
     required super.totalAmount,
     required super.paidAmount,
     required super.balanceDue,
@@ -937,9 +1079,9 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
     required super.issuedAt,
     required super.issuedBy,
     super.issuedByName = '',
-    required this.subtotalAmount,
-    required this.taxAmount,
-    required this.discountAmount,
+    required super.subtotalAmount,
+    required super.taxAmount,
+    required super.discountAmount,
     this.payments = const [],
   });
 
@@ -960,6 +1102,7 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
         customerTaxId: json['customer_tax_id'] as String?,
         invoiceType: (json['invoice_type'] ?? 'TAX_INVOICE') as String,
         status: (json['status'] ?? 'ISSUED') as String,
+        currency: (json['currency'] ?? 'USD') as String,
         totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
         paidAmount: (json['paid_amount'] as num?)?.toDouble() ?? 0.0,
         balanceDue: (json['balance_due'] as num?)?.toDouble() ?? 0.0,
@@ -993,6 +1136,7 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
         'customer_tax_id': customerTaxId,
         'invoice_type': invoiceType,
         'status': status,
+        'currency': currency,
         'total_amount': totalAmount,
         'paid_amount': paidAmount,
         'balance_due': balanceDue,
@@ -1009,20 +1153,17 @@ class CustomerInvoiceDetailDto extends CustomerInvoiceDto {
 }
 
 class RecordCustomerPaymentReq {
-  final String paymentNumber;
   final double amount;
   final String paymentMethod;
   final String? referenceNo;
 
   const RecordCustomerPaymentReq({
-    required this.paymentNumber,
     required this.amount,
     required this.paymentMethod,
     this.referenceNo,
   });
 
   Map<String, dynamic> toJson() => {
-        'payment_number': paymentNumber,
         'amount': amount,
         'payment_method': paymentMethod,
         if (referenceNo != null) 'reference_no': referenceNo,
@@ -1340,5 +1481,177 @@ class UpdatePricingRuleReq {
         if (flatFeePerUnit != null) 'flat_fee_per_unit': flatFeePerUnit,
         if (isActive != null) 'is_active': isActive,
         if (priority != null) 'priority': priority,
+      };
+}
+
+// ─── Sales Price Versions ────────────────────────────────────────────────────
+
+class SalesPriceVersionDto {
+  final String id;
+  final int versionNumber;
+  final String status;
+  final String? branchId;
+  final String? branchName;
+  final String? materialId;
+  final String? materialCode;
+  final String? catalogItemId;
+  final String? catalogSku;
+  final double unitSellPrice;
+  final double? minMarginPct;
+  final double costBasisSnapshot;
+  final String? effectiveFrom;
+  final String? effectiveTo;
+  final String? changeReason;
+  final String? createdBy;
+  final String? activatedBy;
+  final String? activatedAt;
+  final String? archivedAt;
+  final String createdAt;
+  final String updatedAt;
+
+  const SalesPriceVersionDto({
+    required this.id,
+    required this.versionNumber,
+    required this.status,
+    this.branchId,
+    this.branchName,
+    this.materialId,
+    this.materialCode,
+    this.catalogItemId,
+    this.catalogSku,
+    required this.unitSellPrice,
+    this.minMarginPct,
+    required this.costBasisSnapshot,
+    this.effectiveFrom,
+    this.effectiveTo,
+    this.changeReason,
+    this.createdBy,
+    this.activatedBy,
+    this.activatedAt,
+    this.archivedAt,
+    this.createdAt = '',
+    this.updatedAt = '',
+  });
+
+  factory SalesPriceVersionDto.fromJson(Map<String, dynamic> json) =>
+      SalesPriceVersionDto(
+        id: (json['id'] ?? '').toString(),
+        versionNumber: (json['version_number'] as num?)?.toInt() ?? 1,
+        status: (json['status'] ?? 'DRAFT') as String,
+        branchId: json['branch_id']?.toString(),
+        branchName: json['branch_name'] as String?,
+        materialId: json['material_id']?.toString(),
+        materialCode: json['material_code'] as String?,
+        catalogItemId: json['catalog_item_id']?.toString(),
+        catalogSku: json['catalog_sku'] as String?,
+        unitSellPrice: (json['unit_sell_price'] as num?)?.toDouble() ?? 0.0,
+        minMarginPct: (json['min_margin_pct'] as num?)?.toDouble(),
+        costBasisSnapshot:
+            (json['cost_basis_snapshot'] as num?)?.toDouble() ?? 0.0,
+        effectiveFrom: json['effective_from'] as String?,
+        effectiveTo: json['effective_to'] as String?,
+        changeReason: json['change_reason'] as String?,
+        createdBy: json['created_by']?.toString(),
+        activatedBy: json['activated_by']?.toString(),
+        activatedAt: json['activated_at'] as String?,
+        archivedAt: json['archived_at'] as String?,
+        createdAt: (json['created_at'] ?? '') as String,
+        updatedAt: (json['updated_at'] ?? '') as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'version_number': versionNumber,
+        'status': status,
+        'branch_id': branchId,
+        'branch_name': branchName,
+        'material_id': materialId,
+        'material_code': materialCode,
+        'catalog_item_id': catalogItemId,
+        'catalog_sku': catalogSku,
+        'unit_sell_price': unitSellPrice,
+        'min_margin_pct': minMarginPct,
+        'cost_basis_snapshot': costBasisSnapshot,
+        'effective_from': effectiveFrom,
+        'effective_to': effectiveTo,
+        'change_reason': changeReason,
+        'created_by': createdBy,
+        'activated_by': activatedBy,
+        'activated_at': activatedAt,
+        'archived_at': archivedAt,
+        'created_at': createdAt,
+        'updated_at': updatedAt,
+      };
+}
+
+class CreatePriceVersionReq {
+  final String? branchId;
+  final String? materialId;
+  final String? catalogItemId;
+  final double unitSellPrice;
+  final double? minMarginPct;
+  final String? effectiveFrom;
+  final String? effectiveTo;
+  final String? changeReason;
+
+  const CreatePriceVersionReq({
+    this.branchId,
+    this.materialId,
+    this.catalogItemId,
+    required this.unitSellPrice,
+    this.minMarginPct,
+    this.effectiveFrom,
+    this.effectiveTo,
+    this.changeReason,
+  });
+
+  Map<String, dynamic> toJson() => {
+        if (branchId != null) 'branch_id': branchId,
+        if (materialId != null) 'material_id': materialId,
+        if (catalogItemId != null) 'catalog_item_id': catalogItemId,
+        'unit_sell_price': unitSellPrice,
+        if (minMarginPct != null) 'min_margin_pct': minMarginPct,
+        if (effectiveFrom != null) 'effective_from': effectiveFrom,
+        if (effectiveTo != null) 'effective_to': effectiveTo,
+        if (changeReason != null) 'change_reason': changeReason,
+      };
+}
+
+class UpdatePriceVersionReq {
+  final double? unitSellPrice;
+  final double? minMarginPct;
+  final String? effectiveFrom;
+  final String? effectiveTo;
+  final String? changeReason;
+
+  const UpdatePriceVersionReq({
+    this.unitSellPrice,
+    this.minMarginPct,
+    this.effectiveFrom,
+    this.effectiveTo,
+    this.changeReason,
+  });
+
+  Map<String, dynamic> toJson() => {
+        if (unitSellPrice != null) 'unit_sell_price': unitSellPrice,
+        if (minMarginPct != null) 'min_margin_pct': minMarginPct,
+        if (effectiveFrom != null) 'effective_from': effectiveFrom,
+        if (effectiveTo != null) 'effective_to': effectiveTo,
+        if (changeReason != null) 'change_reason': changeReason,
+      };
+}
+
+class TransitionPriceVersionReq {
+  final String targetStatus; // DRAFT | TESTING | ACTIVE | ARCHIVED
+  final String? changeReason;
+
+  const TransitionPriceVersionReq({
+    required this.targetStatus,
+    this.changeReason,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'target_status': targetStatus,
+        if (changeReason != null) 'change_reason': changeReason,
       };
 }

@@ -117,16 +117,38 @@ class HiveCacheStore {
 
     // Cross-module dependency invalidation rules
     if (mutationPath.contains('/jobs')) {
-      prefixes.addAll(['/api/jobs', '/api/stock', '/api/reports']);
+      prefixes.addAll(['/api/jobs', '/api/branch-inventory', '/api/remnants', '/api/reports']);
     }
     if (mutationPath.contains('/pieces/')) {
       prefixes.addAll(['/api/jobs', '/api/reports']);
     }
-    if (mutationPath.contains('/stock') || mutationPath.contains('/procurement')) {
-      prefixes.addAll(['/api/stock', '/api/inventory', '/api/procurement', '/api/invoices', '/api/reports']);
+    if (mutationPath.contains('/branch-inventory') ||
+        mutationPath.contains('/remnants') ||
+        mutationPath.contains('/catalog-items') ||
+        mutationPath.contains('/uom-conversions') ||
+        mutationPath.contains('/inventory') ||
+        mutationPath.contains('/procurement') ||
+        mutationPath.contains('/invoices')) {
+      prefixes.addAll([
+        '/api/branch-inventory',
+        '/api/remnants',
+        '/api/catalog-items',
+        '/api/uom-conversions',
+        '/api/inventory',
+        '/api/procurement',
+        '/api/invoices',
+        '/api/reports',
+      ]);
     }
     if (mutationPath.contains('/sales')) {
-      prefixes.addAll(['/api/sales', '/api/jobs', '/api/stock', '/api/reports']);
+      prefixes.addAll([
+        '/api/sales',
+        '/api/sales/price-versions',
+        '/api/jobs',
+        '/api/branch-inventory',
+        '/api/remnants',
+        '/api/reports',
+      ]);
     }
     if (mutationPath.contains('/admin')) {
       prefixes.addAll(['/api/admin', '/auth/me']);

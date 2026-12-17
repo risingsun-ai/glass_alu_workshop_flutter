@@ -132,7 +132,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
     final procCubit = context.read<ProcurementCubit>();
     final poListCubit = context.read<PurchaseOrderListCubit>();
 
-    final receipt = await showObsidianModal<GrnReceiptDto?>(
+    final receipt = await showObsidianModal<StockReceiptCreatedDto?>(
       context: context,
       builder: (_) => BlocProvider.value(
         value: procCubit,
@@ -143,13 +143,15 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
     if (receipt != null && mounted) {
       AppSnack.show(
         context,
-        'Cash & Carry ${receipt.grnNumber} settled (\$${receipt.totalReceivedCost.toStringAsFixed(2)}).',
+        'Cash & Carry ${receipt.receiptNumber} settled (\$${receipt.totalReceivedCost.toStringAsFixed(2)}).',
         AppSnackSeverity.success,
       );
       await poListCubit.load(page: 1);
       if (!mounted) return;
-      setState(() => _selectedPoId = receipt.poId);
-      await procCubit.loadPurchaseOrderDetail(receipt.poId);
+      if (receipt.poId != null) {
+        setState(() => _selectedPoId = receipt.poId);
+        await procCubit.loadPurchaseOrderDetail(receipt.poId!);
+      }
     }
   }
 
@@ -195,61 +197,22 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
     PurchaseOrderDetailDto detail,
   ) async {
     final notesCtrl = TextEditingController(text: detail.notes ?? '');
-    var status = detail.status.toUpperCase();
-    final statusOptions = <String>[
-      'DRAFT',
-      'APPROVED',
-      'PARTIALLY_RECEIVED',
-      'RECEIVED',
-      'CANCELLED',
-      if (!{
-        'DRAFT',
-        'APPROVED',
-        'PARTIALLY_RECEIVED',
-        'RECEIVED',
-        'CANCELLED',
-      }.contains(status))
-        status,
-    ];
-
     final ok = await showObsidianModal<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => ObsidianModal(
-          title: 'Modify Purchase Order',
-          subtitle: detail.poNumber,
-          icon: Icons.edit_outlined,
-          endpointTag: 'PUT /api/procurement/purchase-orders/${detail.id}',
-          roleTag: 'SUPERVISOR+',
-          primaryLabel: 'Save Changes',
-          onPrimary: () => Navigator.of(ctx).pop(true),
-          body: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: status,
-                dropdownColor: AppPalette.surfaceContainer,
-                decoration: const InputDecoration(labelText: 'Order Status'),
-                items: statusOptions
-                    .map(
-                      (s) => DropdownMenuItem(value: s, child: Text(s)),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setModalState(() => status = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: notesCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Procurement Notes',
-                  hintText: 'Delivery instructions, vendor terms, etc.',
-                ),
-              ),
-            ],
+      builder: (ctx) => ObsidianModal(
+        title: 'Modify Purchase Order',
+        subtitle: detail.poNumber,
+        icon: Icons.edit_outlined,
+        endpointTag: 'PUT /api/procurement/purchase-orders/${detail.id}',
+        roleTag: 'SUPERVISOR+',
+        primaryLabel: 'Save Changes',
+        onPrimary: () => Navigator.of(ctx).pop(true),
+        body: TextFormField(
+          controller: notesCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Procurement Notes',
+            hintText: 'Delivery instructions, vendor terms, etc.',
           ),
         ),
       ),
@@ -259,7 +222,6 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
       final updated = await procCubit.updatePurchaseOrder(
         detail.id,
         UpdatePurchaseOrderReq(
-          status: status,
           notes: notesCtrl.text.trim(),
         ),
       );
@@ -392,7 +354,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                       ),
                       VitreousKpiItem(
                         label: l10n.procGrnReceipts,
-                        value: '${procState.grns.length}',
+                        value: '${procState.receipts.length}',
                         icon: Icons.local_shipping_outlined,
                         accentColor: AppPalette.statusWarning,
                         footerLeft: 'Dock unloading logs',
@@ -1062,7 +1024,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                     variant: NeonButtonVariant.primary,
                     dense: true,
                     onPressed: () =>
-                        context.go('/procurement/grn/receive?po_id=${detail.id}'),
+                        context.go('/procurement/receipts?po_id=${detail.id}'),
                   ),
                 NeonButton(
                   label: 'View Invoices',
@@ -1134,13 +1096,13 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (_, idx) {
                   final line = detail.lines[idx];
-                  final matName = line.materialCode.isNotEmpty
-                      ? '${line.materialCode}${line.materialName.isNotEmpty ? ' — ${line.materialName}' : ''}'
-                      : procState.materials
-                              .where((m) => m.id == line.materialId)
-                              .map((m) => '${m.code} — ${m.name}')
+                  final matName = line.catalogItemName.isNotEmpty
+                      ? '${line.sku} — ${line.catalogItemName}'
+                      : procState.catalogItems
+                              .where((c) => c.id == line.catalogItemId)
+                              .map((c) => '${c.sku} — ${c.name}')
                               .firstOrNull ??
-                          line.skuOrQr;
+                          line.sku;
                   final pct = line.orderedQty > 0
                       ? (line.receivedQty / line.orderedQty).clamp(0.0, 1.0)
                       : 0.0;
@@ -1178,7 +1140,7 @@ class _ProcurementHubViewState extends State<_ProcurementHubView> {
                                     runSpacing: 4,
                                     children: [
                                       Text(
-                                        'SKU: ${line.skuOrQr}',
+                                        'SKU: ${line.sku}',
                                         style: type.mono10.copyWith(
                                           color: AppPalette.primaryContainer,
                                         ),

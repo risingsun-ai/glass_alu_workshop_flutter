@@ -65,13 +65,13 @@ class GrnReceivePage extends StatelessWidget {
               cubit.loadPurchaseOrderDetail(poId!);
             }
             if (initialGrnId != null && initialGrnId!.isNotEmpty) {
-              cubit.loadGrnDetail(initialGrnId!);
+              cubit.loadReceiptDetail(initialGrnId!);
             }
             return cubit;
           },
         ),
         BlocProvider(
-          create: (_) => GrnListCubit(client, branchId: branchId)..load(),
+          create: (_) => StockReceiptListCubit(client, branchId: branchId)..load(),
         ),
       ],
       child: _GrnReceiveView(
@@ -107,16 +107,16 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
     }
   }
 
-  void _selectGrn(ProcurementCubit procCubit, GrnSummaryDto grn) {
+  void _selectGrn(ProcurementCubit procCubit, StockReceiptSummaryDto grn) {
     setState(() => _selectedGrnId = grn.id);
-    procCubit.loadGrnDetail(grn.id);
+    procCubit.loadReceiptDetail(grn.id);
   }
 
   Future<void> _openReceiveModal({String? initialPoId}) async {
     final procCubit = context.read<ProcurementCubit>();
-    final grnCubit = context.read<GrnListCubit>();
+    final grnCubit = context.read<StockReceiptListCubit>();
 
-    final receipt = await showObsidianModal<GrnReceiptDto?>(
+    final receipt = await showObsidianModal<StockReceiptCreatedDto?>(
       context: context,
       builder: (_) => BlocProvider.value(
         value: procCubit,
@@ -127,19 +127,19 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
     if (receipt != null && mounted) {
       AppSnack.show(
         context,
-        'GRN ${receipt.grnNumber} posted • PO: ${receipt.poStatus} • Received: \$${receipt.totalReceivedCost.toStringAsFixed(2)}',
+        'Receipt ${receipt.receiptNumber} posted • PO: ${receipt.poStatus ?? 'N/A'} • Received: \$${receipt.totalReceivedCost.toStringAsFixed(2)}',
         AppSnackSeverity.success,
       );
       await grnCubit.load(page: 1);
       if (!mounted) return;
-      setState(() => _selectedGrnId = receipt.grnId);
-      await procCubit.loadGrnDetail(receipt.grnId);
+      setState(() => _selectedGrnId = receipt.receiptId);
+      await procCubit.loadReceiptDetail(receipt.receiptId);
     }
   }
 
   Future<void> _pickDateRange(
     BuildContext context,
-    GrnListCubit grnCubit,
+    StockReceiptListCubit grnCubit,
     PageFilterQuery query,
   ) async {
     final now = DateTime.now();
@@ -190,7 +190,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
     final type = context.type;
     final l10n = AppLocalizations.of(context);
     final procCubit = context.read<ProcurementCubit>();
-    final grnCubit = context.read<GrnListCubit>();
+    final grnCubit = context.read<StockReceiptListCubit>();
 
     return MultiBlocListener(
       listeners: [
@@ -213,7 +213,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
             }
           },
         ),
-        BlocListener<GrnListCubit, PaginatedState<GrnSummaryDto>>(
+        BlocListener<StockReceiptListCubit,
+            PaginatedState<StockReceiptSummaryDto>>(
           listener: (context, state) {
             if (state.errorMessage != null) {
               AppSnack.show(
@@ -240,7 +241,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
         ),
         body: BlocBuilder<ProcurementCubit, ProcurementState>(
           builder: (context, procState) {
-            return BlocBuilder<GrnListCubit, PaginatedState<GrnSummaryDto>>(
+            return BlocBuilder<StockReceiptListCubit,
+                PaginatedState<StockReceiptSummaryDto>>(
               builder: (context, grnState) {
                 return ObsidianMasterDetail(
                   hasSelection: _selectedGrnId != null,
@@ -250,7 +252,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const ProcurementSubnavBar(
-                        currentRoute: '/procurement/grn/receive',
+                        currentRoute: '/procurement/receipts',
                       ),
                       const SizedBox(height: 10),
                       ObsidianPageHeader(
@@ -289,9 +291,9 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
   Widget _buildMasterPanel(
     BuildContext context,
     ProcurementState procState,
-    PaginatedState<GrnSummaryDto> grnState,
+    PaginatedState<StockReceiptSummaryDto> grnState,
     ProcurementCubit procCubit,
-    GrnListCubit grnCubit,
+    StockReceiptListCubit grnCubit,
   ) {
     final type = context.type;
     final meta = grnState.meta;
@@ -383,8 +385,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   child: Text('Sort: Highest Value'),
                 ),
                 DropdownMenuItem(
-                  value: 'grn_number:asc',
-                  child: Text('Sort: GRN # A-Z'),
+                  value: 'receipt_number:asc',
+                  child: Text('Sort: Receipt # A-Z'),
                 ),
               ],
               onChanged: (v) {
@@ -479,18 +481,21 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                         final branchLabel = g.branchName.isNotEmpty
                             ? g.branchName
                             : g.branchId;
-                        final supLabel = g.supplierName.isNotEmpty
-                            ? g.supplierName
-                            : g.supplierId;
-                        final poLabel =
-                            g.poNumber.isNotEmpty ? g.poNumber : g.poId;
+                        final supLabel = (g.supplierName != null &&
+                                g.supplierName!.isNotEmpty)
+                            ? g.supplierName!
+                            : (g.supplierId ?? 'DIRECT');
+                        final poLabel = (g.poNumber != null &&
+                                g.poNumber!.isNotEmpty)
+                            ? g.poNumber!
+                            : (g.poId ?? 'N/A');
                         final receiver = g.receivedByName.isNotEmpty
                             ? g.receivedByName
                             : g.receivedBy;
 
                         return _GrnListCard(
                           selected: selected,
-                          grnNumber: g.grnNumber,
+                          grnNumber: g.receiptNumber,
                           supplierLabel: supLabel,
                           branchLabel: branchLabel,
                           poLabel: poLabel,
@@ -561,7 +566,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
   Widget _buildPaginationFooter(
     BuildContext context,
     PaginationMeta meta,
-    GrnListCubit grnCubit,
+    StockReceiptListCubit grnCubit,
   ) {
     final type = context.type;
     return GlassPanel(
@@ -601,7 +606,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
   Widget _buildDetailPanel(
     BuildContext context,
     ProcurementState procState,
-    PaginatedState<GrnSummaryDto> grnState,
+    PaginatedState<StockReceiptSummaryDto> grnState,
   ) {
     final type = context.type;
     final radii = context.radii;
@@ -654,8 +659,8 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
       );
     }
 
-    final detail = procState.selectedGrnDetail?.id == _selectedGrnId
-        ? procState.selectedGrnDetail
+    final detail = procState.selectedReceiptDetail?.id == _selectedGrnId
+        ? procState.selectedReceiptDetail
         : null;
 
     if (procState.isDetailLoading && detail == null) {
@@ -757,7 +762,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    detail.grnNumber,
+                    detail.receiptNumber,
                     style: type.sans18.copyWith(
                       color: AppPalette.onSurface,
                       fontWeight: FontWeight.w800,
@@ -768,18 +773,25 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                     spacing: 14,
                     runSpacing: 6,
                     children: [
-                      _metaPill(
-                        context,
-                        Icons.storefront_outlined,
-                        detail.supplierName.isNotEmpty
-                            ? detail.supplierName
-                            : detail.supplierId,
-                      ),
-                      _metaPill(
-                        context,
-                        Icons.assignment_outlined,
-                        'PO: ${detail.poNumber.isNotEmpty ? detail.poNumber : detail.poId}',
-                      ),
+                      if ((detail.supplierName != null &&
+                              detail.supplierName!.isNotEmpty) ||
+                          detail.supplierId != null)
+                        _metaPill(
+                          context,
+                          Icons.storefront_outlined,
+                          (detail.supplierName != null &&
+                                  detail.supplierName!.isNotEmpty)
+                              ? detail.supplierName!
+                              : (detail.supplierId ?? ''),
+                        ),
+                      if (detail.poId != null ||
+                          (detail.poNumber != null &&
+                              detail.poNumber!.isNotEmpty))
+                        _metaPill(
+                          context,
+                          Icons.assignment_outlined,
+                          'PO: ${(detail.poNumber != null && detail.poNumber!.isNotEmpty) ? detail.poNumber : detail.poId}',
+                        ),
                       _metaPill(
                         context,
                         Icons.person_outline,
@@ -797,19 +809,20 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                           Icons.description_outlined,
                           'DN: ${detail.deliveryNoteRef}',
                         ),
+                      if (detail.poId != null)
+                        InkWell(
+                          onTap: () => context.go(
+                            '/procurement?po_id=${detail.poId}',
+                          ),
+                          child: _metaPill(
+                            context,
+                            Icons.open_in_new,
+                            'Open PO →',
+                          ),
+                        ),
                       InkWell(
                         onTap: () => context.go(
-                          '/procurement?po_id=${detail.poId}',
-                        ),
-                        child: _metaPill(
-                          context,
-                          Icons.open_in_new,
-                          'Open PO →',
-                        ),
-                      ),
-                      InkWell(
-                        onTap: () => context.go(
-                          '/procurement/invoices?grn_id=${detail.id}',
+                          '/procurement/invoices?receipt_id=${detail.id}',
                         ),
                         child: _metaPill(
                           context,
@@ -911,12 +924,14 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                   final lineAcceptRatio = lineTotal > 0
                       ? (line.acceptedQty / lineTotal).clamp(0.0, 1.0)
                       : 1.0;
-                  final lineCost = line.acceptedQty * line.unitCost;
-                  final matTitle = line.materialCode.isNotEmpty
-                      ? '${line.materialCode}${line.materialName.isNotEmpty ? ' — ${line.materialName}' : ''}'
-                      : (line.skuOrQr.isNotEmpty
-                          ? line.skuOrQr
-                          : line.stockItemId);
+                  final lineCost = line.acceptedQty * line.actualUnitCost;
+                  final matTitle = line.catalogItemName.isNotEmpty
+                      ? line.catalogItemName
+                      : (line.materialCode.isNotEmpty
+                          ? '${line.materialCode}${line.materialName.isNotEmpty ? ' — ${line.materialName}' : ''}'
+                          : (line.sku.isNotEmpty
+                              ? line.sku
+                              : line.catalogItemId));
 
                   return Container(
                     padding: const EdgeInsets.all(12),
@@ -947,9 +962,9 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                                     spacing: 8,
                                     runSpacing: 4,
                                     children: [
-                                      if (line.skuOrQr.isNotEmpty)
+                                      if (line.sku.isNotEmpty)
                                         Text(
-                                          'SKU: ${line.skuOrQr}',
+                                          'SKU: ${line.sku} (${line.receivedUom})',
                                           style: type.mono10.copyWith(
                                             color: AppPalette.primaryContainer,
                                           ),
@@ -976,7 +991,7 @@ class _GrnReceiveViewState extends State<_GrnReceiveView> {
                                   ),
                                 ),
                                 Text(
-                                  '@ \$${line.unitCost.toStringAsFixed(2)} / unit',
+                                  '@ \$${line.actualUnitCost.toStringAsFixed(2)} / ${line.receivedUom}',
                                   style: type.mono10.copyWith(
                                     color: AppPalette.onSurfaceVariant,
                                   ),
@@ -1241,7 +1256,6 @@ class _ReceiveGrnModal extends StatefulWidget {
 
 class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
   String? _selectedPoId;
-  late final TextEditingController _grnCtrl;
   final _deliveryRefCtrl = TextEditingController();
   late final TextEditingController _invoiceCtrl;
   final _taxCtrl = TextEditingController(text: '15.0');
@@ -1254,14 +1268,12 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
   void initState() {
     super.initState();
     final ts = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
-    _grnCtrl = TextEditingController(text: 'GRN-$ts');
     _invoiceCtrl = TextEditingController(text: 'SINV-$ts');
     _selectedPoId = widget.initialPoId;
   }
 
   @override
   void dispose() {
-    _grnCtrl.dispose();
     _deliveryRefCtrl.dispose();
     _invoiceCtrl.dispose();
     _taxCtrl.dispose();
@@ -1299,7 +1311,7 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
     }
     final inputs = _lineDrafts
         .map(
-          (d) => GrnLineInput(
+          (d) => StockReceiptLineInput(
             poLineId: d.line.id,
             acceptedQty: int.tryParse(d.acceptedCtrl.text) ?? 0,
             rejectedQty: int.tryParse(d.rejectedCtrl.text) ?? 0,
@@ -1320,9 +1332,9 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
     }
 
     setState(() => _submitting = true);
-    final receipt = await cubit.receiveGrn(
-      ReceiveGrnReq(
-        grnNumber: _grnCtrl.text.trim(),
+    final receipt = await cubit.receiveStockReceipt(
+      ReceiveStockReceiptReq(
+        receiptType: 'PO_GRN',
         poId: _selectedPoId!,
         deliveryNoteRef: _deliveryRefCtrl.text.trim().isEmpty
             ? null
@@ -1374,11 +1386,11 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
           title: l10n.procReceiveDelivery,
           subtitle: 'Atomic stock intake, moving WAC & optional AP invoice',
           icon: Icons.local_shipping_outlined,
-          endpointTag: 'POST /api/procurement/grn',
+          endpointTag: 'POST /api/procurement/receipts',
           roleTag: 'SUPERVISOR+',
           primaryLabel: _submitting
-              ? 'Posting GRN...'
-              : 'Commit GRN & Update Moving WAC',
+              ? 'Posting Receipt...'
+              : 'Commit Stock Receipt & Update WAC',
           onPrimary:
               _submitting || openPos.isEmpty ? null : () => _submit(cubit),
           body: openPos.isEmpty && !state.isLoading
@@ -1433,15 +1445,6 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
                               });
                               cubit.loadPurchaseOrderDetail(v);
                             },
-                          ),
-                        ),
-                        SizedBox(
-                          width: 200,
-                          child: TextFormField(
-                            controller: _grnCtrl,
-                            decoration: InputDecoration(
-                              labelText: l10n.procGrnNumber,
-                            ),
                           ),
                         ),
                         SizedBox(
@@ -1532,7 +1535,9 @@ class _ReceiveGrnModalState extends State<_ReceiveGrnModal> {
                 .where((m) => m.id == d.line.materialId)
                 .map((m) => '${m.code} — ${m.name}')
                 .firstOrNull ??
-            d.line.skuOrQr;
+            (d.line.sku.isNotEmpty
+                ? '${d.line.sku} — ${d.line.catalogItemName}'
+                : d.line.catalogItemName);
     final remaining =
         (d.line.orderedQty - d.line.receivedQty).clamp(0, d.line.orderedQty);
 

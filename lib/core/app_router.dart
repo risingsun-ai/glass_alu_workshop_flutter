@@ -251,18 +251,36 @@ GoRouter createAppRouter({
             builder: (_, state) => PoCreatePage(
               client: client,
               prefillBranchId: state.uri.queryParameters['branch_id'],
+              prefillCatalogItemId:
+                  state.uri.queryParameters['catalog_item_id'],
               prefillMaterialId: state.uri.queryParameters['material_id'],
               prefillQty:
                   int.tryParse(state.uri.queryParameters['qty'] ?? ''),
             ),
           ),
           GoRoute(
-            path: '/procurement/grn/receive',
+            path: '/procurement/receipts',
             builder: (_, state) => GrnReceivePage(
               client: client,
               poId: state.uri.queryParameters['po_id'],
-              initialGrnId: state.uri.queryParameters['grn_id'],
+              initialGrnId: state.uri.queryParameters['receipt_id'] ??
+                  state.uri.queryParameters['grn_id'],
             ),
+          ),
+          GoRoute(
+            path: '/procurement/grn/receive',
+            redirect: (_, state) {
+              final qp = Map<String, String>.from(state.uri.queryParameters);
+              if (qp.containsKey('grn_id') && !qp.containsKey('receipt_id')) {
+                qp['receipt_id'] = qp.remove('grn_id')!;
+              } else {
+                qp.remove('grn_id');
+              }
+              return Uri(
+                path: '/procurement/receipts',
+                queryParameters: qp.isEmpty ? null : qp,
+              ).toString();
+            },
           ),
           GoRoute(
             path: '/procurement/cash-and-carry',
@@ -282,7 +300,8 @@ GoRouter createAppRouter({
               initialSupplierId: state.uri.queryParameters['supplier_id'],
               initialStatus: state.uri.queryParameters['status'],
               initialPoId: state.uri.queryParameters['po_id'],
-              initialGrnId: state.uri.queryParameters['grn_id'],
+              initialGrnId: state.uri.queryParameters['receipt_id'] ??
+                  state.uri.queryParameters['grn_id'],
             ),
           ),
           GoRoute(

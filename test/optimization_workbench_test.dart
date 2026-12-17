@@ -66,7 +66,7 @@ SheetPlanDto _makeSheetDto({
 }) {
   final raw = <String, dynamic>{
     'sequence_num': seq,
-    'stock_item_id': 'stock-$seq',
+    'catalog_item_id': 'cat-$seq',
     'sheet_sku': sku,
     'is_remnant': false,
     'raw_width_mm': widthMm,

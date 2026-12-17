@@ -19,6 +19,15 @@ enum WorkshopRole {
     );
   }
 
+  /// Returns `null` for dynamic/custom roles created via `/api/admin/roles`.
+  static WorkshopRole? tryFromString(String raw) {
+    final upper = raw.trim().toUpperCase();
+    for (final r in WorkshopRole.values) {
+      if (r.value == upper) return r;
+    }
+    return null;
+  }
+
   bool isAtLeast(WorkshopRole minimum) => rank >= minimum.rank;
 }
 

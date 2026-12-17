@@ -22,24 +22,26 @@ class SupplierInvoiceDocumentView extends StatefulWidget {
     super.key,
     required this.invoice,
     required this.poDetail,
-    required this.grnDetail,
+    required this.receiptDetail,
     required this.supplier,
     required this.branch,
     required this.isLoading,
     required this.isSubmitting,
     this.onApprove,
+    this.onDispute,
     this.onPay,
     this.onVoid,
   });
 
   final InvoiceDto invoice;
   final PurchaseOrderDetailDto? poDetail;
-  final GrnDetailDto? grnDetail;
+  final StockReceiptDetailDto? receiptDetail;
   final SupplierDto? supplier;
   final BranchDto? branch;
   final bool isLoading;
   final bool isSubmitting;
   final VoidCallback? onApprove;
+  final VoidCallback? onDispute;
   final VoidCallback? onPay;
   final VoidCallback? onVoid;
 
@@ -156,7 +158,7 @@ class _SupplierInvoiceDocumentViewState
                           SupplierInvoicePrintService.printThermal80mm(
                         invoice: inv,
                         poDetail: widget.poDetail,
-                        grnDetail: widget.grnDetail,
+                        receiptDetail: widget.receiptDetail,
                         supplier: widget.supplier,
                         branch: widget.branch,
                       ),
@@ -169,12 +171,12 @@ class _SupplierInvoiceDocumentViewState
                           SupplierInvoicePrintService.printA4Invoice(
                         invoice: inv,
                         poDetail: widget.poDetail,
-                        grnDetail: widget.grnDetail,
+                        receiptDetail: widget.receiptDetail,
                         supplier: widget.supplier,
                         branch: widget.branch,
                       ),
                     ),
-                    if (statusUpper == 'PENDING_MATCH')
+                    if (statusUpper == 'PENDING_MATCH') ...[
                       NeonButton(
                         label: 'Approve Match',
                         icon: Icons.verified_outlined,
@@ -182,6 +184,16 @@ class _SupplierInvoiceDocumentViewState
                         dense: true,
                         onPressed: canApprove ? widget.onApprove : null,
                       ),
+                      if (widget.onDispute != null)
+                        NeonButton(
+                          label: 'Dispute',
+                          icon: Icons.report_problem_outlined,
+                          variant: NeonButtonVariant.ghost,
+                          dense: true,
+                          onPressed:
+                              !widget.isSubmitting ? widget.onDispute : null,
+                        ),
+                    ],
                     NeonButton(
                       label: l10n.salesRecordPayment,
                       icon: Icons.payments_outlined,
@@ -209,7 +221,7 @@ class _SupplierInvoiceDocumentViewState
               _Thermal80mmPreview(
                 invoice: inv,
                 poDetail: widget.poDetail,
-                grnDetail: widget.grnDetail,
+                receiptDetail: widget.receiptDetail,
                 supplier: widget.supplier,
                 branch: widget.branch,
               )
@@ -217,7 +229,7 @@ class _SupplierInvoiceDocumentViewState
               _StudioSupplierInvoiceBody(
                 invoice: inv,
                 poDetail: widget.poDetail,
-                grnDetail: widget.grnDetail,
+                receiptDetail: widget.receiptDetail,
                 supplier: widget.supplier,
                 branch: widget.branch,
                 statusColor: _statusColor(inv.status),
@@ -277,7 +289,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
   const _StudioSupplierInvoiceBody({
     required this.invoice,
     required this.poDetail,
-    required this.grnDetail,
+    required this.receiptDetail,
     required this.supplier,
     required this.branch,
     required this.statusColor,
@@ -286,7 +298,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
 
   final InvoiceDto invoice;
   final PurchaseOrderDetailDto? poDetail;
-  final GrnDetailDto? grnDetail;
+  final StockReceiptDetailDto? receiptDetail;
   final SupplierDto? supplier;
   final BranchDto? branch;
   final Color statusColor;
@@ -302,9 +314,10 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
         (invoice.totalAmount - invoice.paidAmount).clamp(0.0, double.infinity);
 
     final poLines = poDetail?.lines ?? const <PurchaseOrderLineDto>[];
-    final grnLines = grnDetail?.lines ?? const <GrnLineDetailDto>[];
-    final grnByPoLine = {
-      for (final g in grnLines) g.poLineId: g,
+    final receiptLines =
+        receiptDetail?.lines ?? const <StockReceiptLineDetailDto>[];
+    final receiptByPoLine = {
+      for (final g in receiptLines) g.poLineId: g,
     };
 
     return Column(
@@ -433,7 +446,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
             final matchCard = _ThreeWayMatchCard(
               invoice: invoice,
               poDetail: poDetail,
-              grnDetail: grnDetail,
+              receiptDetail: receiptDetail,
               type: type,
             );
             if (narrow) {
@@ -475,7 +488,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'SUPPLIER DELIVERY & MATERIAL SCHEDULE (${poLines.isNotEmpty ? poLines.length : grnLines.length} ITEMS)',
+                      'SUPPLIER DELIVERY & MATERIAL SCHEDULE (${poLines.isNotEmpty ? poLines.length : receiptLines.length} ITEMS)',
                       style: type.mono10.copyWith(
                         color: AppPalette.primaryContainer,
                         fontWeight: FontWeight.w700,
@@ -545,7 +558,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                   ),
                   itemBuilder: (_, i) {
                     final l = poLines[i];
-                    final grnMatch = grnByPoLine[l.id];
+                    final receiptMatch = receiptByPoLine[l.id];
                     final lineTotal = l.orderedQty * l.unitCost;
                     return Padding(
                       padding: const EdgeInsets.symmetric(
@@ -585,10 +598,10 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                                         color: AppPalette.primaryContainer,
                                       ),
                                     ),
-                                    if (grnMatch != null &&
-                                        grnMatch.rejectedQty > 0)
+                                    if (receiptMatch != null &&
+                                        receiptMatch.rejectedQty > 0)
                                       Text(
-                                        'Rej: ${grnMatch.rejectedQty}',
+                                        'Rej: ${receiptMatch.rejectedQty}',
                                         style: type.mono10.copyWith(
                                           color: AppPalette.statusOccupied,
                                         ),
@@ -609,10 +622,10 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                                     color: AppPalette.onSurface,
                                   ),
                                 ),
-                                if (grnMatch?.rackLocation != null &&
-                                    grnMatch!.rackLocation!.isNotEmpty)
+                                if (receiptMatch?.rackLocation != null &&
+                                    receiptMatch!.rackLocation!.isNotEmpty)
                                   Text(
-                                    grnMatch.rackLocation!,
+                                    receiptMatch.rackLocation!,
                                     style: type.mono9.copyWith(
                                       color: AppPalette.outline,
                                     ),
@@ -645,18 +658,18 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                     );
                   },
                 )
-              else if (grnLines.isNotEmpty)
+              else if (receiptLines.isNotEmpty)
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: grnLines.length,
+                  itemCount: receiptLines.length,
                   separatorBuilder: (_, __) => const Divider(
                     height: 1,
                     color: AppPalette.glassStroke,
                   ),
                   itemBuilder: (_, i) {
-                    final g = grnLines[i];
-                    final lineTotal = g.acceptedQty * g.unitCost;
+                    final g = receiptLines[i];
+                    final lineTotal = g.acceptedQty * g.actualUnitCost;
                     return Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -670,16 +683,18 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  g.materialName.isNotEmpty
-                                      ? g.materialName
-                                      : g.materialCode,
+                                  g.catalogItemName.isNotEmpty
+                                      ? g.catalogItemName
+                                      : (g.materialName.isNotEmpty
+                                          ? g.materialName
+                                          : g.materialCode),
                                   style: type.sans12.copyWith(
                                     color: AppPalette.onSurface,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
-                                  '${g.materialCode} • ${g.skuOrQr}',
+                                  '${g.materialCode} • ${g.sku}',
                                   style: type.mono10.copyWith(
                                     color: AppPalette.secondary,
                                   ),
@@ -710,7 +725,7 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                           SizedBox(
                             width: 76,
                             child: Text(
-                              '\$${g.unitCost.toStringAsFixed(2)}',
+                              '\$${g.actualUnitCost.toStringAsFixed(2)}',
                               textAlign: TextAlign.right,
                               style: type.mono11.copyWith(
                                 color: AppPalette.onSurfaceVariant,
@@ -790,11 +805,11 @@ class _StudioSupplierInvoiceBody extends StatelessWidget {
                             ? 'Awaiting 3-Way Match Approval'
                             : 'Auto-approved on receipt'),
                   ),
-                  if (grnDetail != null)
+                  if (receiptDetail != null)
                     _auditLine(
                       type,
-                      'GRN Receiver',
-                      '${grnDetail!.receivedByName} • ${_shortDate(grnDetail!.receivedAt)}',
+                      'Receipt By',
+                      '${receiptDetail!.receivedByName} • ${_shortDate(receiptDetail!.receivedAt)}',
                     ),
                   if (invoice.paidAt != null && invoice.paidAt!.isNotEmpty)
                     _auditLine(
@@ -1030,19 +1045,20 @@ class _ThreeWayMatchCard extends StatelessWidget {
   const _ThreeWayMatchCard({
     required this.invoice,
     required this.poDetail,
-    required this.grnDetail,
+    required this.receiptDetail,
     required this.type,
   });
 
   final InvoiceDto invoice;
   final PurchaseOrderDetailDto? poDetail;
-  final GrnDetailDto? grnDetail;
+  final StockReceiptDetailDto? receiptDetail;
   final AppTypography type;
 
   @override
   Widget build(BuildContext context) {
     final hasPo = invoice.poId != null && invoice.poId!.isNotEmpty;
-    final hasGrn = invoice.grnId != null && invoice.grnId!.isNotEmpty;
+    final hasReceipt =
+        invoice.stockReceiptId != null && invoice.stockReceiptId!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1055,13 +1071,13 @@ class _ThreeWayMatchCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '3-WAY MATCH CHAIN (PO ↔ GRN ↔ AP)',
+            '3-WAY MATCH CHAIN (PO ↔ RECEIPT ↔ AP)',
             style: type.mono9Bold.copyWith(color: AppPalette.outline),
           ),
           const SizedBox(height: 8),
-          if (!hasPo && !hasGrn)
+          if (!hasPo && !hasReceipt)
             Text(
-              'Manual AP entry without linked PO or GRN.',
+              'Manual AP entry without linked PO or Stock Receipt.',
               style: type.sans12.copyWith(color: AppPalette.onSurfaceVariant),
             )
           else
@@ -1095,10 +1111,10 @@ class _ThreeWayMatchCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (hasGrn)
+                if (hasReceipt)
                   InkWell(
                     onTap: () => context.go(
-                      '/procurement/grn/receive?grn_id=${invoice.grnId}',
+                      '/procurement/receipts?receipt_id=${invoice.stockReceiptId}',
                     ),
                     borderRadius: context.radii.defaultBorder,
                     child: Container(
@@ -1114,7 +1130,7 @@ class _ThreeWayMatchCard extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'GRN: ${invoice.grnNumber ?? grnDetail?.grnNumber ?? invoice.grnId} →',
+                        'RCPT: ${invoice.receiptNumber ?? receiptDetail?.receiptNumber ?? invoice.stockReceiptId} →',
                         style: type.mono10.copyWith(
                           color: AppPalette.statusAvailable,
                           fontWeight: FontWeight.w700,
@@ -1124,11 +1140,11 @@ class _ThreeWayMatchCard extends StatelessWidget {
                   ),
               ],
             ),
-          if (grnDetail?.deliveryNoteRef != null &&
-              grnDetail!.deliveryNoteRef!.isNotEmpty) ...[
+          if (receiptDetail?.deliveryNoteRef != null &&
+              receiptDetail!.deliveryNoteRef!.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Delivery Note: ${grnDetail!.deliveryNoteRef}',
+              'Delivery Note: ${receiptDetail!.deliveryNoteRef}',
               style: type.mono10.copyWith(color: AppPalette.onSurfaceVariant),
             ),
           ],
@@ -1143,14 +1159,14 @@ class _Thermal80mmPreview extends StatelessWidget {
   const _Thermal80mmPreview({
     required this.invoice,
     required this.poDetail,
-    required this.grnDetail,
+    required this.receiptDetail,
     required this.supplier,
     required this.branch,
   });
 
   final InvoiceDto invoice;
   final PurchaseOrderDetailDto? poDetail;
-  final GrnDetailDto? grnDetail;
+  final StockReceiptDetailDto? receiptDetail;
   final SupplierDto? supplier;
   final BranchDto? branch;
 
@@ -1162,7 +1178,8 @@ class _Thermal80mmPreview extends StatelessWidget {
     final balanceDue =
         (invoice.totalAmount - invoice.paidAmount).clamp(0.0, double.infinity);
     final poLines = poDetail?.lines ?? const <PurchaseOrderLineDto>[];
-    final grnLines = grnDetail?.lines ?? const <GrnLineDetailDto>[];
+    final receiptLines =
+        receiptDetail?.lines ?? const <StockReceiptLineDetailDto>[];
 
     const ink = Color(0xFF14181F);
     const mutedInk = Color(0xFF4A5568);
@@ -1220,8 +1237,9 @@ class _Thermal80mmPreview extends StatelessWidget {
             _kv(mono, 'STATUS', invoice.status),
             if (invoice.poNumber != null && invoice.poNumber!.isNotEmpty)
               _kv(mono, 'PO #', invoice.poNumber!),
-            if (invoice.grnNumber != null && invoice.grnNumber!.isNotEmpty)
-              _kv(mono, 'GRN #', invoice.grnNumber!),
+            if (invoice.receiptNumber != null &&
+                invoice.receiptNumber!.isNotEmpty)
+              _kv(mono, 'RCPT #', invoice.receiptNumber!),
             _kv(mono, 'LOGGED', _shortDate(invoice.createdAt)),
             if (invoice.dueDate != null)
               _kv(mono, 'DUE DATE', _shortDate(invoice.dueDate!)),
@@ -1281,29 +1299,31 @@ class _Thermal80mmPreview extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
               ]
-            else if (grnLines.isNotEmpty)
-              for (final g in grnLines) ...[
+            else if (receiptLines.isNotEmpty)
+              for (final g in receiptLines) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Text(
-                        g.materialName.isNotEmpty
-                            ? g.materialName
-                            : g.materialCode,
+                        g.catalogItemName.isNotEmpty
+                            ? g.catalogItemName
+                            : (g.materialName.isNotEmpty
+                                ? g.materialName
+                                : g.materialCode),
                         style: mono.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '${g.acceptedQty}x \$${(g.acceptedQty * g.unitCost).toStringAsFixed(2)}',
+                      '${g.acceptedQty}x \$${(g.acceptedQty * g.actualUnitCost).toStringAsFixed(2)}',
                       style: mono,
                     ),
                   ],
                 ),
                 Text(
-                  '  [${g.materialCode}] Rack: ${g.rackLocation ?? '-'}',
+                  '  [${g.sku.isNotEmpty ? g.sku : g.materialCode}] Rack: ${g.rackLocation ?? '-'}',
                   style: mono.copyWith(fontSize: 10, color: mutedInk),
                 ),
                 const SizedBox(height: 3),

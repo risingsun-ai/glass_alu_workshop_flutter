@@ -11,13 +11,11 @@ import 'package:go_router/go_router.dart';
 /// Result from the Stitch-cloned Convert to Sales Order modal.
 class ConvertQuoteModalResult {
   const ConvertQuoteModalResult({
-    required this.orderNumber,
     required this.fulfillmentMode,
     required this.requestedDeliveryDate,
     required this.autoCreateCuttingJobs,
   });
 
-  final String orderNumber;
   final String fulfillmentMode;
   final String requestedDeliveryDate;
   final bool autoCreateCuttingJobs;
@@ -378,17 +376,13 @@ class _ConvertQuoteModalDialog extends StatefulWidget {
 }
 
 class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
-  late final TextEditingController _orderCtrl;
   late final TextEditingController _deliveryCtrl;
   String _fulfillmentMode = 'FABRICATE_AND_DELIVER';
   bool _autoCreateJobs = true;
-  bool _orderLocked = true;
 
   @override
   void initState() {
     super.initState();
-    final suffix = widget.quote.quoteNumber.replaceFirst('QT-', '');
-    _orderCtrl = TextEditingController(text: 'SO-$suffix');
     final targetDate = DateTime.now().add(const Duration(days: 7));
     _deliveryCtrl = TextEditingController(
       text: targetDate.toIso8601String().split('T').first,
@@ -397,7 +391,6 @@ class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
 
   @override
   void dispose() {
-    _orderCtrl.dispose();
     _deliveryCtrl.dispose();
     super.dispose();
   }
@@ -711,58 +704,43 @@ class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Sales Order ID (order_number) [NEXT_VAL]',
-                                  style: type.mono10.copyWith(
-                                    color: AppPalette.onSurfaceVariant,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.a(
-                                      AppPalette.statusAvailable,
-                                      0.12,
-                                    ),
-                                    borderRadius: context.radii.defaultBorder,
-                                  ),
-                                  child: Text(
-                                    _orderLocked
-                                        ? 'LOCKED AUTO-GEN'
-                                        : 'MANUAL OVERRIDE',
-                                    style: type.mono10.copyWith(
-                                      color: AppPalette.statusAvailable,
-                                      fontSize: 9,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'Sales Order ID (order_number)',
+                              style: type.mono10.copyWith(
+                                color: AppPalette.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            TextField(
-                              controller: _orderCtrl,
-                              readOnly: _orderLocked,
-                              style: type.mono16BoldTight.copyWith(
-                                color: AppPalette.primary,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 14,
                               ),
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: AppPalette.surfaceContainerHighest,
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _orderLocked ? Icons.lock : Icons.lock_open,
-                                    size: 18,
-                                    color: AppPalette.outline,
-                                  ),
-                                  onPressed: () => setState(
-                                      () => _orderLocked = !_orderLocked),
+                              decoration: BoxDecoration(
+                                color: AppPalette.surfaceContainerHighest,
+                                borderRadius: context.radii.defaultBorder,
+                                border: Border.all(
+                                  color: AppPalette.glassStroke,
                                 ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.auto_awesome,
+                                    size: 16,
+                                    color: AppPalette.statusAvailable,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'AUTO-GENERATED ON CONVERSION',
+                                      style: type.mono12Bold.copyWith(
+                                        color: AppPalette.statusAvailable,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -959,7 +937,6 @@ class _ConvertQuoteModalDialogState extends State<_ConvertQuoteModalDialog> {
                       Navigator.pop(
                         context,
                         ConvertQuoteModalResult(
-                          orderNumber: _orderCtrl.text.trim(),
                           fulfillmentMode: _fulfillmentMode,
                           requestedDeliveryDate: _deliveryCtrl.text.trim(),
                           autoCreateCuttingJobs: _autoCreateJobs,

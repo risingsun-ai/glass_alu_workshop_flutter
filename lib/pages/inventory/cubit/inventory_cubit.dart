@@ -6,16 +6,18 @@ import 'package:glass_alu_workshop_flutter/core/app_feedback.dart';
 import 'package:glass_alu_workshop_flutter/core/cubits/paginated_resource_cubit.dart';
 import 'package:glass_alu_workshop_flutter/widgets/app_snack.dart';
 
-/// Paginated Stock, QR Remnants & Inter-Branch Transfer Controller.
-class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
+/// Paginated Branch Inventory & Inter-Branch Transfer Controller (`/api/branch-inventory`).
+class StockInventoryCubit extends PaginatedResourceCubit<BranchInventoryDto> {
   StockInventoryCubit(this._client, {String? branchId})
       : _activeBranchId = branchId,
         super(
-          fetcher: (query, filters) => _client.cuttingFloor.listStockItems(
+          fetcher: (query, filters) =>
+              _client.branchInventory.listBranchInventory(
             page: query,
             branchId: filters['branch_id'] as String?,
-            isRemnant: filters['is_remnant'] as bool?,
-            status: filters['status'] as String?,
+            materialId: filters['material_id'] as String?,
+            catalogItemId: filters['catalog_item_id'] as String?,
+            includeZero: filters['include_zero'] as bool?,
           ),
         ) {
     if (branchId != null) {
@@ -33,24 +35,11 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     setFilter('branch_id', branchId);
   }
 
-  Future<StockItemDto?> createStockItem(CreateStockItemRequest req) async {
-    try {
-      final resp = await _client.cuttingFloor.createStockItem(req);
-      await load();
-      return resp.data;
-    } catch (err) {
-      final (sev, msg, _) = ApiErrorMapper.map(err);
-      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
-      return null;
-    }
-  }
-
-  Future<StockItemDto?> updateStockItem(
-    String id,
-    UpdateStockItemRequest req,
+  Future<BranchInventoryDto?> adjustInventory(
+    AdjustBranchInventoryReq req,
   ) async {
     try {
-      final resp = await _client.cuttingFloor.updateStockItem(id, req);
+      final resp = await _client.branchInventory.adjustBranchInventory(req);
       await load();
       return resp.data;
     } catch (err) {
@@ -60,33 +49,100 @@ class StockInventoryCubit extends PaginatedResourceCubit<StockItemDto> {
     }
   }
 
-  Future<bool> deleteStockItem(String id) async {
+  Future<List<CostLayerDto>> loadCostLayers(String branchInventoryId) async {
     try {
-      await _client.cuttingFloor.deleteStockItem(id);
-      await load();
-      return true;
+      final resp =
+          await _client.branchInventory.listCostLayers(branchInventoryId);
+      return resp.data;
     } catch (err) {
       final (sev, msg, _) = ApiErrorMapper.map(err);
       emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
-      return false;
+      return const [];
     }
   }
 
   Future<TransferStockReceipt?> transferStock({
     required String fromBranchId,
     required String toBranchId,
-    required String stockItemId,
+    String? catalogItemId,
+    String? remnantId,
     required int quantity,
-    String? operatorId,
+    String? notes,
   }) async {
     try {
-      final resp = await _client.inventoryProcurement.transferStock(
+      final resp = await _client.branchInventory.transferInventory(
         TransferStockReq(
           fromBranchId: fromBranchId,
           toBranchId: toBranchId,
-          stockItemId: stockItemId,
+          catalogItemId: catalogItemId,
+          remnantId: remnantId,
           quantity: quantity,
-          operatorId: operatorId,
+          notes: notes,
+        ),
+      );
+      await load();
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return null;
+    }
+  }
+}
+
+/// Paginated QR Remnants Controller (`/api/remnants`).
+class RemnantsCubit extends PaginatedResourceCubit<RemnantDto> {
+  RemnantsCubit(this._client, {String? branchId})
+      : _activeBranchId = branchId,
+        super(
+          fetcher: (query, filters) => _client.branchInventory.listRemnants(
+            page: query,
+            branchId: filters['branch_id'] as String?,
+            materialId: filters['material_id'] as String?,
+            status: filters['status'] as String?,
+          ),
+        ) {
+    if (branchId != null) {
+      setFilter('branch_id', branchId);
+    }
+  }
+
+  final GlassAluApiClient _client;
+  String? _activeBranchId;
+
+  void syncBranch(String? branchId) {
+    if (_activeBranchId == branchId) return;
+    _activeBranchId = branchId;
+    setFilter('branch_id', branchId);
+  }
+
+  Future<RemnantDto?> scrapRemnant(String id, String reason) async {
+    try {
+      final resp = await _client.branchInventory
+          .scrapRemnant(id, ScrapRemnantReq(reason: reason));
+      await load();
+      return resp.data;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return null;
+    }
+  }
+
+  Future<TransferStockReceipt?> transferRemnant({
+    required String fromBranchId,
+    required String toBranchId,
+    required String remnantId,
+    String? notes,
+  }) async {
+    try {
+      final resp = await _client.branchInventory.transferInventory(
+        TransferStockReq(
+          fromBranchId: fromBranchId,
+          toBranchId: toBranchId,
+          remnantId: remnantId,
+          quantity: 1,
+          notes: notes,
         ),
       );
       await load();
@@ -104,7 +160,7 @@ class ReorderState extends Equatable {
     this.alerts = const [],
     this.levels = const [],
     this.branches = const [],
-    this.materials = const [],
+    this.catalogItems = const [],
     this.suppliers = const [],
     this.activeBranchId,
     this.isLoading = false,
@@ -115,7 +171,7 @@ class ReorderState extends Equatable {
   final List<ReorderAlertDto> alerts;
   final List<ReorderLevelDto> levels;
   final List<BranchDto> branches;
-  final List<MaterialDto> materials;
+  final List<CatalogItemDto> catalogItems;
   final List<SupplierDto> suppliers;
   final String? activeBranchId;
   final bool isLoading;
@@ -126,7 +182,7 @@ class ReorderState extends Equatable {
     List<ReorderAlertDto>? alerts,
     List<ReorderLevelDto>? levels,
     List<BranchDto>? branches,
-    List<MaterialDto>? materials,
+    List<CatalogItemDto>? catalogItems,
     List<SupplierDto>? suppliers,
     String? activeBranchId,
     bool clearBranchId = false,
@@ -139,7 +195,7 @@ class ReorderState extends Equatable {
       alerts: alerts ?? this.alerts,
       levels: levels ?? this.levels,
       branches: branches ?? this.branches,
-      materials: materials ?? this.materials,
+      catalogItems: catalogItems ?? this.catalogItems,
       suppliers: suppliers ?? this.suppliers,
       activeBranchId:
           clearBranchId ? null : (activeBranchId ?? this.activeBranchId),
@@ -156,7 +212,7 @@ class ReorderState extends Equatable {
         alerts,
         levels,
         branches,
-        materials,
+        catalogItems,
         suppliers,
         activeBranchId,
         isLoading,
@@ -182,18 +238,19 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
     );
     try {
       final results = await Future.wait([
-        _client.inventoryProcurement.getReorderAlerts(
+        _client.branchInventory.getReorderAlerts(
           const PageFilterQuery(limit: 100),
         ),
-        _client.inventoryProcurement.listReorderLevels(
+        _client.branchInventory.listReorderLevels(
           page: const PageFilterQuery(limit: 100),
           branchId: branchId,
         ),
         _client.inventoryProcurement.listBranches(
           const PageFilterQuery(limit: 100),
         ),
-        _client.inventoryProcurement.listMaterials(
+        _client.catalogUom.listCatalogItems(
           page: const PageFilterQuery(limit: 100),
+          isActive: true,
         ),
         _client.inventoryProcurement.listSuppliers(
           const PageFilterQuery(limit: 100),
@@ -205,7 +262,8 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
           : allAlerts.where((a) => a.branchId == branchId).toList();
       final levels = (results[1] as ApiEnvelope<List<ReorderLevelDto>>).data;
       final branches = (results[2] as ApiEnvelope<List<BranchDto>>).data;
-      final materials = (results[3] as ApiEnvelope<List<MaterialDto>>).data;
+      final catalogItems =
+          (results[3] as ApiEnvelope<List<CatalogItemDto>>).data;
       final suppliers = (results[4] as ApiEnvelope<List<SupplierDto>>).data;
 
       emit(
@@ -213,7 +271,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
           alerts: filteredAlerts,
           levels: levels,
           branches: branches,
-          materials: materials,
+          catalogItems: catalogItems,
           suppliers: suppliers,
           isLoading: false,
         ),
@@ -232,7 +290,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
 
   Future<bool> upsertReorderLevel(UpsertReorderLevelReq req) async {
     try {
-      await _client.inventoryProcurement.upsertReorderLevel(req);
+      await _client.branchInventory.upsertReorderLevel(req);
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.parThresholdSaved,
@@ -250,7 +308,7 @@ class ReorderGovernanceCubit extends Cubit<ReorderState> {
 
   Future<void> deleteReorderLevel(String id) async {
     try {
-      await _client.inventoryProcurement.deleteReorderLevel(id);
+      await _client.branchInventory.deleteReorderLevel(id);
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.reorderRuleDeleted,

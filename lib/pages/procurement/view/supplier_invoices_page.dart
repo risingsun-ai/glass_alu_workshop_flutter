@@ -223,7 +223,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 }
                 if (widget.initialGrnId != null &&
                     widget.initialGrnId!.isNotEmpty &&
-                    i.grnId != widget.initialGrnId) {
+                    i.stockReceiptId != widget.initialGrnId) {
                   return false;
                 }
                 return true;
@@ -396,7 +396,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
               ),
             if (widget.initialGrnId != null && widget.initialGrnId!.isNotEmpty)
               ChipBadge(
-                label: 'GRN Filter â€¢ Clear',
+                label: 'Receipt Filter • Clear',
                 tone: StatusTone.cyan,
                 selected: true,
                 onTap: () => context.go('/procurement/invoices'),
@@ -557,7 +557,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                           supplierName: supName,
                           branchLabel: branchLabel,
                           poNumber: inv.poNumber,
-                          grnNumber: inv.grnNumber,
+                          grnNumber: inv.receiptNumber,
                           totalAmount: inv.totalAmount,
                           paidAmount: inv.paidAmount,
                           dueDate: inv.dueDate,
@@ -748,7 +748,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
     return SupplierInvoiceDocumentView(
       invoice: detail,
       poDetail: detailState.poDetail,
-      grnDetail: detailState.grnDetail,
+      receiptDetail: detailState.receiptDetail,
       supplier: detailState.supplier,
       branch: detailState.branch,
       isLoading: detailState.isLoading,
@@ -757,6 +757,12 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
         final ok = await detailCubit.approveInvoice(detail.id);
         if (ok) await invListCubit.load();
       },
+      onDispute: () => _showDisputeModal(
+        context,
+        detailCubit,
+        invListCubit,
+        detail,
+      ),
       onPay: () => _showPayModal(
         context,
         detailCubit,
@@ -912,7 +918,7 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                 branchId: branchId!,
                 supplierId: supplierId!,
                 poId: poId,
-                grnId: grnId,
+                stockReceiptId: grnId,
                 subtotalAmount: double.tryParse(subCtrl.text) ?? 0,
                 taxAmount: double.tryParse(taxCtrl.text),
                 paymentMethod: paymentMethod,
@@ -1007,18 +1013,18 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
                       initialValue: grnId,
                       dropdownColor: AppPalette.surfaceContainer,
                       decoration: const InputDecoration(
-                        labelText: 'GRN (Optional)',
+                        labelText: 'Stock Receipt (Optional)',
                       ),
                       items: [
                         const DropdownMenuItem<String?>(
                           value: null,
                           child: Text('None'),
                         ),
-                        ...state.grns.map(
+                        ...state.receipts.map(
                           (g) => DropdownMenuItem<String?>(
                             value: g.id,
                             child: Text(
-                              g.grnNumber,
+                              g.receiptNumber,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -1124,6 +1130,51 @@ class _SupplierInvoicesViewState extends State<_SupplierInvoicesView> {
     numCtrl.dispose();
     subCtrl.dispose();
     taxCtrl.dispose();
+  }
+  Future<void> _showDisputeModal(
+    BuildContext context,
+    SupplierInvoiceDetailCubit detailCubit,
+    SupplierInvoiceListCubit invListCubit,
+    InvoiceDto invoice,
+  ) async {
+    final reasonCtrl = TextEditingController();
+    String? errorText;
+    await showObsidianModal<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ObsidianModal(
+          title: 'Dispute Invoice ${invoice.invoiceNumber}',
+          subtitle: 'Flag 3-way match variance or quantity discrepancy.',
+          icon: Icons.report_problem_outlined,
+          endpointTag: 'POST /api/invoices/${invoice.id}/dispute',
+          roleTag: 'SUPERVISOR+',
+          primaryLabel: 'Submit Dispute',
+          onPrimary: () async {
+            final reason = reasonCtrl.text.trim();
+            if (reason.isEmpty) {
+              setModalState(() => errorText = 'Dispute reason is required.');
+              return;
+            }
+            final ok = await detailCubit.disputeInvoice(invoice.id, reason);
+            if (ok && ctx.mounted) {
+              Navigator.pop(ctx);
+              await invListCubit.load();
+            }
+          },
+          body: TextField(
+            controller: reasonCtrl,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText: 'Dispute Reason *',
+              hintText: 'Unit price / received quantity mismatch',
+              errorText: errorText,
+            ),
+            onChanged: (_) => setModalState(() => errorText = null),
+          ),
+        ),
+      ),
+    );
+    reasonCtrl.dispose();
   }
 }
 
@@ -1281,7 +1332,7 @@ class _InvoiceListCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'GRN: $grnNumber',
+                        'RCPT: $grnNumber',
                         overflow: TextOverflow.ellipsis,
                         style: type.mono10.copyWith(
                           color: AppPalette.onSurfaceVariant,

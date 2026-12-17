@@ -16,22 +16,16 @@ import 'package:go_router/go_router.dart';
 
 class _PoDraftLine {
   _PoDraftLine({
-    required this.materialId,
-    required this.skuOrQr,
+    required this.catalogItemId,
+    required this.purchaseUom,
     required this.qty,
     required this.unitCost,
-    this.widthMm,
-    this.heightMm,
-    this.lengthMm,
   });
 
-  String materialId;
-  String skuOrQr;
+  String catalogItemId;
+  String purchaseUom;
   int qty;
   double unitCost;
-  double? widthMm;
-  double? heightMm;
-  double? lengthMm;
 }
 
 /// Multi-Line Purchase Order Builder (`/procurement/orders/new`).
@@ -40,12 +34,14 @@ class PoCreatePage extends StatefulWidget {
     super.key,
     required this.client,
     this.prefillBranchId,
+    this.prefillCatalogItemId,
     this.prefillMaterialId,
     this.prefillQty,
   });
 
   final GlassAluApiClient client;
   final String? prefillBranchId;
+  final String? prefillCatalogItemId;
   final String? prefillMaterialId;
   final int? prefillQty;
 
@@ -54,9 +50,6 @@ class PoCreatePage extends StatefulWidget {
 }
 
 class _PoCreatePageState extends State<PoCreatePage> {
-  final _poCtrl = TextEditingController(
-    text: 'PO-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-  );
   final _notesCtrl = TextEditingController();
 
   bool _loading = true;
@@ -64,7 +57,7 @@ class _PoCreatePageState extends State<PoCreatePage> {
   bool _autoApprove = true;
   List<BranchDto> _branches = const [];
   List<SupplierDto> _suppliers = const [];
-  List<MaterialDto> _materials = const [];
+  List<CatalogItemDto> _catalogItems = const [];
   String? _branchId;
   String? _supplierId;
   final List<_PoDraftLine> _lines = [];
@@ -82,13 +75,13 @@ class _PoCreatePageState extends State<PoCreatePage> {
             .listBranches(const PageFilterQuery(limit: 100)),
         widget.client.inventoryProcurement
             .listSuppliers(const PageFilterQuery(limit: 100)),
-        widget.client.inventoryProcurement
-            .listMaterials(page: const PageFilterQuery(limit: 100)),
+        widget.client.catalogUom
+            .listCatalogItems(page: const PageFilterQuery(limit: 100)),
       ]);
       if (!mounted) return;
       _branches = (res[0] as ApiEnvelope<List<BranchDto>>).data;
       _suppliers = (res[1] as ApiEnvelope<List<SupplierDto>>).data;
-      _materials = (res[2] as ApiEnvelope<List<MaterialDto>>).data;
+      _catalogItems = (res[2] as ApiEnvelope<List<CatalogItemDto>>).data;
 
       final activeBranch =
           context.read<BranchContextCubit>().state.activeBranchId;
@@ -97,20 +90,20 @@ class _PoCreatePageState extends State<PoCreatePage> {
           (_branches.isNotEmpty ? _branches.first.id : null);
       _supplierId = _suppliers.isNotEmpty ? _suppliers.first.id : null;
 
-      if (_materials.isNotEmpty) {
-        final matId = widget.prefillMaterialId ?? _materials.first.id;
-        final mat =
-            _materials.where((m) => m.id == matId).firstOrNull ??
-                _materials.first;
+      if (_catalogItems.isNotEmpty) {
+        final item = _catalogItems
+                .where((c) => c.id == widget.prefillCatalogItemId)
+                .firstOrNull ??
+            _catalogItems
+                .where((c) => c.materialId == widget.prefillMaterialId)
+                .firstOrNull ??
+            _catalogItems.first;
         _lines.add(
           _PoDraftLine(
-            materialId: mat.id,
-            skuOrQr: mat.code,
+            catalogItemId: item.id,
+            purchaseUom: item.purchaseUom,
             qty: widget.prefillQty ?? 20,
-            unitCost: mat.unitCostPerM2 > 0 ? mat.unitCostPerM2 : 112.0,
-            widthMm: mat.stockUnitType == 'SHEET_2D' ? 3210 : null,
-            heightMm: mat.stockUnitType == 'SHEET_2D' ? 2250 : null,
-            lengthMm: mat.stockUnitType == 'PROFILE_1D' ? 6000 : null,
+            unitCost: item.standardCost > 0 ? item.standardCost : 50.0,
           ),
         );
       }
@@ -125,18 +118,15 @@ class _PoCreatePageState extends State<PoCreatePage> {
   }
 
   void _addLine() {
-    if (_materials.isEmpty) return;
-    final mat = _materials.first;
+    if (_catalogItems.isEmpty) return;
+    final item = _catalogItems.first;
     setState(() {
       _lines.add(
         _PoDraftLine(
-          materialId: mat.id,
-          skuOrQr: mat.code,
+          catalogItemId: item.id,
+          purchaseUom: item.purchaseUom,
           qty: 10,
-          unitCost: mat.unitCostPerM2 > 0 ? mat.unitCostPerM2 : 50.0,
-          widthMm: mat.stockUnitType == 'SHEET_2D' ? 3210 : null,
-          heightMm: mat.stockUnitType == 'SHEET_2D' ? 2250 : null,
-          lengthMm: mat.stockUnitType == 'PROFILE_1D' ? 6000 : null,
+          unitCost: item.standardCost > 0 ? item.standardCost : 50.0,
         ),
       );
     });
@@ -155,7 +145,6 @@ class _PoCreatePageState extends State<PoCreatePage> {
     try {
       final resp = await widget.client.inventoryProcurement.createPurchaseOrder(
         CreatePurchaseOrderReq(
-          poNumber: _poCtrl.text.trim(),
           branchId: _branchId!,
           supplierId: _supplierId!,
           autoApprove: _autoApprove,
@@ -163,11 +152,9 @@ class _PoCreatePageState extends State<PoCreatePage> {
           lines: _lines
               .map(
                 (l) => PoLineInput(
-                  materialId: l.materialId,
-                  skuOrQr: l.skuOrQr,
-                  widthMm: l.widthMm,
-                  heightMm: l.heightMm,
-                  lengthMm: l.lengthMm,
+                  catalogItemId: l.catalogItemId,
+                  purchaseUom:
+                      l.purchaseUom.trim().isEmpty ? null : l.purchaseUom.trim(),
                   orderedQty: l.qty,
                   unitCost: l.unitCost,
                 ),
@@ -232,15 +219,6 @@ class _PoCreatePageState extends State<PoCreatePage> {
                             spacing: 12,
                             runSpacing: 12,
                             children: [
-                              SizedBox(
-                                width: 220,
-                                child: TextFormField(
-                                  controller: _poCtrl,
-                                  decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(context).procPoNumber,
-                                  ),
-                                ),
-                              ),
                               SizedBox(
                                 width: 260,
                                 child: DropdownButtonFormField<String>(
@@ -385,21 +363,21 @@ class _PoCreatePageState extends State<PoCreatePage> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(
-            width: 260,
+            width: 280,
             child: DropdownButtonFormField<String>(
               isExpanded: true,
-              initialValue: line.materialId,
+              initialValue: line.catalogItemId,
               dropdownColor: AppPalette.surfaceContainer,
               decoration: const InputDecoration(
-                labelText: 'Material',
+                labelText: 'Catalog Item',
                 isDense: true,
               ),
-              items: _materials
+              items: _catalogItems
                   .map(
-                    (m) => DropdownMenuItem(
-                      value: m.id,
+                    (c) => DropdownMenuItem(
+                      value: c.id,
                       child: Text(
-                        '${m.code} — ${m.name}',
+                        '${c.sku} — ${c.name}',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -407,23 +385,25 @@ class _PoCreatePageState extends State<PoCreatePage> {
                   .toList(),
               onChanged: (v) {
                 if (v == null) return;
-                final mat = _materials.firstWhere((m) => m.id == v);
+                final item = _catalogItems.firstWhere((c) => c.id == v);
                 setState(() {
-                  line.materialId = mat.id;
-                  line.skuOrQr = mat.code;
+                  line.catalogItemId = item.id;
+                  line.purchaseUom = item.purchaseUom;
+                  if (item.standardCost > 0) line.unitCost = item.standardCost;
                 });
               },
             ),
           ),
           SizedBox(
-            width: 140,
+            width: 120,
             child: TextFormField(
-              initialValue: line.skuOrQr,
+              key: ValueKey('uom-${line.catalogItemId}-$idx'),
+              initialValue: line.purchaseUom,
               decoration: const InputDecoration(
-                labelText: 'SKU / Batch',
+                labelText: 'Purchase UoM',
                 isDense: true,
               ),
-              onChanged: (v) => line.skuOrQr = v,
+              onChanged: (v) => line.purchaseUom = v,
             ),
           ),
           SizedBox(

@@ -100,18 +100,18 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
       final rawLines = (body['lines'] as List<dynamic>?) ?? const [];
       final resp = await _client.salesCrm.createQuote(
         CreateSalesQuoteReq(
-          quoteNumber: (body['quote_number'] ?? '') as String,
           branchId: (body['branch_id'] ?? '') as String,
           customerId: (body['customer_id'] ?? '') as String,
           notes: body['notes'] as String?,
           taxRatePctOverride:
               (body['tax_rate_pct_override'] as num?)?.toDouble(),
+          allowTestingPrices: body['allow_testing_prices'] as bool?,
           customFieldsJson: body['custom_fields_json'] as String?,
           lines: rawLines
               .whereType<Map<String, dynamic>>()
               .map(
                 (l) => SalesLineInput(
-                  itemCode: (l['item_code'] ?? '') as String,
+                  itemCode: l['item_code'] as String?,
                   description: (l['description'] ?? '') as String,
                   quantity: (l['quantity'] as int?)?.toInt() ?? 1,
                   lineType: l['line_type'] as String?,
@@ -119,7 +119,9 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
                   heightMm: (l['height_mm'] as num?)?.toDouble(),
                   lengthMm: (l['length_mm'] as num?)?.toDouble(),
                   materialId: l['material_id'] as String?,
-                  stockItemId: l['stock_item_id'] as String?,
+                  catalogItemId: l['catalog_item_id'] as String?,
+                  remnantId: l['remnant_id'] as String?,
+                  priceVersionId: l['price_version_id'] as String?,
                   unitSellPriceOverride:
                       (l['unit_sell_price_override'] as num?)?.toDouble(),
                   manualDiscountPct:
@@ -145,9 +147,53 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
       await _client.salesCrm.updateQuote(
         id,
         UpdateSalesQuoteReq(
-          status: body['status'] as String?,
           notes: body['notes'] as String?,
         ),
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<bool> sendQuote(String id, {String? notes}) async {
+    try {
+      await _client.salesCrm.sendQuote(
+        id,
+        notes != null ? QuoteDecisionReq(notes: notes) : null,
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<bool> acceptQuote(String id, {String? notes}) async {
+    try {
+      await _client.salesCrm.acceptQuote(
+        id,
+        notes != null ? QuoteDecisionReq(notes: notes) : null,
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<bool> rejectQuote(String id, {String? notes}) async {
+    try {
+      await _client.salesCrm.rejectQuote(
+        id,
+        notes != null ? QuoteDecisionReq(notes: notes) : null,
       );
       await load();
       return true;
@@ -172,7 +218,6 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 
   Future<SalesOrderDto?> convertQuote(
     String quoteId, {
-    required String orderNumber,
     String fulfillmentMode = 'FABRICATE_AND_DELIVER',
     bool autoCreateCuttingJobs = true,
     String? requestedDeliveryDate,
@@ -182,7 +227,6 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
       final resp = await _client.salesCrm.convertQuoteToOrder(
         quoteId,
         ConvertQuoteToOrderReq(
-          orderNumber: orderNumber,
           fulfillmentMode: fulfillmentMode,
           autoCreateCuttingJobs: autoCreateCuttingJobs,
           requestedDeliveryDate: requestedDeliveryDate,
@@ -301,10 +345,39 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
       await _client.salesCrm.updateOrder(
         orderId,
         UpdateSalesOrderReq(
-          status: body['status'] as String?,
           notes: body['notes'] as String?,
           requestedDeliveryDate: body['requested_delivery_date'] as String?,
         ),
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<bool> dispatchOrder(String orderId, {String? notes}) async {
+    try {
+      await _client.salesCrm.dispatchOrder(
+        orderId,
+        notes != null ? OrderActionReq(notes: notes) : null,
+      );
+      await load();
+      return true;
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(errorMessage: msg, errorSeverity: sev));
+      return false;
+    }
+  }
+
+  Future<bool> deliverOrder(String orderId, {String? notes}) async {
+    try {
+      await _client.salesCrm.deliverOrder(
+        orderId,
+        notes != null ? OrderActionReq(notes: notes) : null,
       );
       await load();
       return true;
@@ -329,17 +402,17 @@ class SalesOrdersCubit extends PaginatedResourceCubit<SalesOrderDto> {
 
   Future<CustomerInvoiceDto?> issueInvoice(
     String orderId, {
-    required String invoiceNumber,
     String invoiceType = 'TAX_INVOICE',
     bool deductDirectStock = true,
+    bool supervisorCreditOverride = false,
   }) async {
     try {
       final resp = await _client.salesCrm.issueCustomerInvoice(
         orderId,
         IssueCustomerInvoiceReq(
-          invoiceNumber: invoiceNumber,
           invoiceType: invoiceType,
           deductDirectStock: deductDirectStock,
+          supervisorCreditOverride: supervisorCreditOverride,
         ),
       );
       await load();
@@ -432,9 +505,12 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
     return (detail: detail, order: order, branch: branch);
   }
 
-  Future<bool> voidInvoice(String invoiceId) async {
+  Future<bool> voidInvoice(String invoiceId, {String? reason}) async {
     try {
-      await _client.salesCrm.voidCustomerInvoice(invoiceId);
+      await _client.salesCrm.voidCustomerInvoice(
+        invoiceId,
+        reason != null ? VoidCustomerInvoiceReq(reason: reason) : null,
+      );
       await load();
       return true;
     } catch (err) {
@@ -446,7 +522,6 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
 
   Future<String?> recordPayment(
     String invoiceId, {
-    required String paymentNumber,
     required String paymentMethod,
     required double amount,
     String? referenceNo,
@@ -455,7 +530,6 @@ class CustomerInvoicesCubit extends PaginatedResourceCubit<CustomerInvoiceDto> {
       final resp = await _client.salesCrm.recordCustomerPayment(
         invoiceId,
         RecordCustomerPaymentReq(
-          paymentNumber: paymentNumber,
           amount: amount,
           paymentMethod: paymentMethod,
           referenceNo:
@@ -658,7 +732,10 @@ class SalesSettingsState extends Equatable {
   const SalesSettingsState({
     this.configs = const [],
     this.pricingRules = const [],
+    this.priceVersions = const [],
     this.branches = const [],
+    this.materials = const [],
+    this.catalogItems = const [],
     this.isLoading = false,
     this.feedbackMessage,
     this.feedbackSeverity,
@@ -666,7 +743,10 @@ class SalesSettingsState extends Equatable {
 
   final List<Map<String, dynamic>> configs;
   final List<Map<String, dynamic>> pricingRules;
+  final List<SalesPriceVersionDto> priceVersions;
   final List<BranchDto> branches;
+  final List<MaterialDto> materials;
+  final List<CatalogItemDto> catalogItems;
   final bool isLoading;
   final String? feedbackMessage;
   final AppSnackSeverity? feedbackSeverity;
@@ -674,7 +754,10 @@ class SalesSettingsState extends Equatable {
   SalesSettingsState copyWith({
     List<Map<String, dynamic>>? configs,
     List<Map<String, dynamic>>? pricingRules,
+    List<SalesPriceVersionDto>? priceVersions,
     List<BranchDto>? branches,
+    List<MaterialDto>? materials,
+    List<CatalogItemDto>? catalogItems,
     bool? isLoading,
     String? feedbackMessage,
     AppSnackSeverity? feedbackSeverity,
@@ -683,7 +766,10 @@ class SalesSettingsState extends Equatable {
     return SalesSettingsState(
       configs: configs ?? this.configs,
       pricingRules: pricingRules ?? this.pricingRules,
+      priceVersions: priceVersions ?? this.priceVersions,
       branches: branches ?? this.branches,
+      materials: materials ?? this.materials,
+      catalogItems: catalogItems ?? this.catalogItems,
       isLoading: isLoading ?? this.isLoading,
       feedbackMessage:
           clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
@@ -696,7 +782,10 @@ class SalesSettingsState extends Equatable {
   List<Object?> get props => [
         configs,
         pricingRules,
+        priceVersions,
         branches,
+        materials,
+        catalogItems,
         isLoading,
         feedbackMessage,
         feedbackSeverity,
@@ -726,7 +815,23 @@ class PricingRulesListCubit extends PaginatedResourceCubit<PricingRuleDto> {
         );
 }
 
-/// Screen 2.5 Sales Configuration & Pricing Rules controller (`/sales/settings`).
+/// Paginated Sales Price Versions controller wrapping `GET /api/sales/price-versions`.
+class PriceVersionsListCubit
+    extends PaginatedResourceCubit<SalesPriceVersionDto> {
+  PriceVersionsListCubit(GlassAluApiClient client)
+      : super(
+          initialQuery: const PageFilterQuery(page: 1, limit: 20),
+          fetcher: (query, filters) => client.salesCrm.listPriceVersions(
+            page: query,
+            branchId: filters['branch_id'] as String?,
+            materialId: filters['material_id'] as String?,
+            catalogItemId: filters['catalog_item_id'] as String?,
+            status: filters['status'] as String?,
+          ),
+        );
+}
+
+/// Screen 2.5 Sales Configuration, Pricing Rules & Price Versions controller (`/sales/settings`).
 class SalesSettingsCubit extends Cubit<SalesSettingsState> {
   SalesSettingsCubit(this._client) : super(const SalesSettingsState());
 
@@ -739,15 +844,43 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
         _client.salesCrm.listSalesConfigs(),
         _client.salesCrm.listPricingRules(),
         _client.inventoryProcurement.listBranches(),
+        _client.salesCrm
+            .listPriceVersions(page: const PageFilterQuery(limit: 50))
+            .catchError((_) => const ApiEnvelope<List<SalesPriceVersionDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.inventoryProcurement
+            .listMaterials(page: const PageFilterQuery(limit: 100))
+            .catchError((_) => const ApiEnvelope<List<MaterialDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
+        _client.catalogUom
+            .listCatalogItems(page: const PageFilterQuery(limit: 100))
+            .catchError((_) => const ApiEnvelope<List<CatalogItemDto>>(
+                  success: false,
+                  message: '',
+                  data: [],
+                )),
       ]);
       final configsResp = results[0] as ApiEnvelope<List<SalesBranchConfigDto>>;
       final rulesResp = results[1] as ApiEnvelope<List<PricingRuleDto>>;
       final branchesResp = results[2] as ApiEnvelope<List<BranchDto>>;
+      final versionsResp =
+          results[3] as ApiEnvelope<List<SalesPriceVersionDto>>;
+      final materialsResp = results[4] as ApiEnvelope<List<MaterialDto>>;
+      final catalogResp = results[5] as ApiEnvelope<List<CatalogItemDto>>;
       emit(
         state.copyWith(
           configs: configsResp.data.map((e) => e.toJson()).toList(),
           pricingRules: rulesResp.data.map((e) => e.toJson()).toList(),
+          priceVersions: versionsResp.data,
           branches: branchesResp.data,
+          materials: materialsResp.data,
+          catalogItems: catalogResp.data,
           isLoading: false,
         ),
       );
@@ -871,6 +1004,73 @@ class SalesSettingsCubit extends Cubit<SalesSettingsState> {
       emit(
         state.copyWith(
           feedbackMessage: AppFeedback.pricingRuleDeleted,
+          feedbackSeverity: AppSnackSeverity.warning,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> createPriceVersion(CreatePriceVersionReq req) async {
+    try {
+      await _client.salesCrm.createPriceVersion(req);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Price version created (DRAFT).',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> updatePriceVersion(String id, UpdatePriceVersionReq req) async {
+    try {
+      await _client.salesCrm.updatePriceVersion(id, req);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Price version updated.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> transitionPriceVersion(
+    String id,
+    TransitionPriceVersionReq req,
+  ) async {
+    try {
+      await _client.salesCrm.transitionPriceVersion(id, req);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Price version transitioned to ${req.targetStatus}.',
+          feedbackSeverity: AppSnackSeverity.success,
+        ),
+      );
+      await load();
+    } catch (err) {
+      final (sev, msg, _) = ApiErrorMapper.map(err);
+      emit(state.copyWith(feedbackMessage: msg, feedbackSeverity: sev));
+    }
+  }
+
+  Future<void> deletePriceVersion(String id) async {
+    try {
+      await _client.salesCrm.deletePriceVersion(id);
+      emit(
+        state.copyWith(
+          feedbackMessage: 'Draft price version deleted.',
           feedbackSeverity: AppSnackSeverity.warning,
         ),
       );

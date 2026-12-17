@@ -624,10 +624,11 @@ class WorkbenchBloc extends Bloc<WorkbenchEvent, WorkbenchState> {
           'generated_piece_barcodes': rel.generatedPieceBarcodes,
           'registered_remnants': rel.registeredRemnants
               .map((r) => {
-                    'stock_item_id': r.stockItemId,
+                    'remnant_id': r.remnantId,
                     'qr_code': r.qrCode,
                     'width_mm': r.widthMm,
                     'height_mm': r.heightMm,
+                    'valuation_cost': r.valuationCost,
                     'parent_layout_seq': r.parentLayoutSeq,
                   })
               .toList(),

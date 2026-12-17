@@ -24,7 +24,7 @@ class SupplierInvoicePrintService {
   static Future<void> printThermal80mm({
     required InvoiceDto invoice,
     PurchaseOrderDetailDto? poDetail,
-    GrnDetailDto? grnDetail,
+    StockReceiptDetailDto? receiptDetail,
     SupplierDto? supplier,
     BranchDto? branch,
   }) async {
@@ -33,7 +33,7 @@ class SupplierInvoicePrintService {
       onLayout: (format) => _buildThermal80mmPdf(
         invoice: invoice,
         poDetail: poDetail,
-        grnDetail: grnDetail,
+        receiptDetail: receiptDetail,
         supplier: supplier,
         branch: branch,
       ),
@@ -44,7 +44,7 @@ class SupplierInvoicePrintService {
   static Future<void> printA4Invoice({
     required InvoiceDto invoice,
     PurchaseOrderDetailDto? poDetail,
-    GrnDetailDto? grnDetail,
+    StockReceiptDetailDto? receiptDetail,
     SupplierDto? supplier,
     BranchDto? branch,
   }) async {
@@ -54,7 +54,7 @@ class SupplierInvoicePrintService {
       onLayout: (format) => _buildA4Pdf(
         invoice: invoice,
         poDetail: poDetail,
-        grnDetail: grnDetail,
+        receiptDetail: receiptDetail,
         supplier: supplier,
         branch: branch,
       ),
@@ -64,7 +64,7 @@ class SupplierInvoicePrintService {
   static Future<Uint8List> _buildThermal80mmPdf({
     required InvoiceDto invoice,
     PurchaseOrderDetailDto? poDetail,
-    GrnDetailDto? grnDetail,
+    StockReceiptDetailDto? receiptDetail,
     SupplierDto? supplier,
     BranchDto? branch,
   }) async {
@@ -78,7 +78,8 @@ class SupplierInvoicePrintService {
         (invoice.totalAmount - invoice.paidAmount).clamp(0.0, double.infinity);
 
     final poLines = poDetail?.lines ?? const <PurchaseOrderLineDto>[];
-    final grnLines = grnDetail?.lines ?? const <GrnLineDetailDto>[];
+    final receiptLines =
+        receiptDetail?.lines ?? const <StockReceiptLineDetailDto>[];
 
     const rollFormat = PdfPageFormat(
       80 * PdfPageFormat.mm,
@@ -141,8 +142,9 @@ class SupplierInvoicePrintService {
             _thermalKv('Status', invoice.status),
             if (invoice.poNumber != null && invoice.poNumber!.isNotEmpty)
               _thermalKv('PO #', invoice.poNumber!),
-            if (invoice.grnNumber != null && invoice.grnNumber!.isNotEmpty)
-              _thermalKv('GRN #', invoice.grnNumber!),
+            if (invoice.receiptNumber != null &&
+                invoice.receiptNumber!.isNotEmpty)
+              _thermalKv('RCPT #', invoice.receiptNumber!),
             _thermalKv('Logged', _shortDate(invoice.createdAt)),
             if (invoice.dueDate != null && invoice.dueDate!.isNotEmpty)
               _thermalKv('Due Date', _shortDate(invoice.dueDate!)),
@@ -215,17 +217,19 @@ class SupplierInvoicePrintService {
                 ),
                 pw.SizedBox(height: 2),
               ]
-            else if (grnLines.isNotEmpty)
-              for (final g in grnLines) ...[
+            else if (receiptLines.isNotEmpty)
+              for (final g in receiptLines) ...[
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Expanded(
                       child: pw.Text(
-                        g.materialName.isNotEmpty
-                            ? g.materialName
-                            : g.materialCode,
+                        g.catalogItemName.isNotEmpty
+                            ? g.catalogItemName
+                            : (g.materialName.isNotEmpty
+                                ? g.materialName
+                                : g.materialCode),
                         style: const pw.TextStyle(
                           fontSize: 7.5,
                           fontWeight: pw.FontWeight.bold,
@@ -234,13 +238,13 @@ class SupplierInvoicePrintService {
                     ),
                     pw.SizedBox(width: 4),
                     pw.Text(
-                      '${g.acceptedQty}x \$${(g.acceptedQty * g.unitCost).toStringAsFixed(2)}',
+                      '${g.acceptedQty}x \$${(g.acceptedQty * g.actualUnitCost).toStringAsFixed(2)}',
                       style: const pw.TextStyle(fontSize: 7.5),
                     ),
                   ],
                 ),
                 pw.Text(
-                  '  [${g.materialCode}] Rack: ${g.rackLocation ?? '-'} @ \$${g.unitCost.toStringAsFixed(2)}',
+                  '  [${g.sku.isNotEmpty ? g.sku : g.materialCode}] Rack: ${g.rackLocation ?? '-'} @ \$${g.actualUnitCost.toStringAsFixed(2)}',
                   style: const pw.TextStyle(fontSize: 6.5),
                 ),
                 pw.SizedBox(height: 2),
@@ -277,7 +281,7 @@ class SupplierInvoicePrintService {
               child: pw.BarcodeWidget(
                 barcode: pw.Barcode.qrCode(),
                 data:
-                    'SINV:${invoice.invoiceNumber}|PO:${invoice.poNumber ?? '-'}|GRN:${invoice.grnNumber ?? '-'}|TOT:${invoice.totalAmount.toStringAsFixed(2)}|ST:${invoice.status}',
+                    'SINV:${invoice.invoiceNumber}|PO:${invoice.poNumber ?? '-'}|RCPT:${invoice.receiptNumber ?? '-'}|TOT:${invoice.totalAmount.toStringAsFixed(2)}|ST:${invoice.status}',
                 width: 48,
                 height: 48,
               ),
@@ -300,7 +304,7 @@ class SupplierInvoicePrintService {
   static Future<Uint8List> _buildA4Pdf({
     required InvoiceDto invoice,
     PurchaseOrderDetailDto? poDetail,
-    GrnDetailDto? grnDetail,
+    StockReceiptDetailDto? receiptDetail,
     SupplierDto? supplier,
     BranchDto? branch,
   }) async {
@@ -312,7 +316,8 @@ class SupplierInvoicePrintService {
         (invoice.totalAmount - invoice.paidAmount).clamp(0.0, double.infinity);
 
     final poLines = poDetail?.lines ?? const <PurchaseOrderLineDto>[];
-    final grnLines = grnDetail?.lines ?? const <GrnLineDetailDto>[];
+    final receiptLines =
+        receiptDetail?.lines ?? const <StockReceiptLineDetailDto>[];
 
     doc.addPage(
       pw.MultiPage(
@@ -430,10 +435,10 @@ class SupplierInvoicePrintService {
                       'PO #: ${invoice.poNumber}',
                       style: const pw.TextStyle(fontSize: 9.5),
                     ),
-                  if (invoice.grnNumber != null &&
-                      invoice.grnNumber!.isNotEmpty)
+                  if (invoice.receiptNumber != null &&
+                      invoice.receiptNumber!.isNotEmpty)
                     pw.Text(
-                      'GRN #: ${invoice.grnNumber}',
+                      'Receipt #: ${invoice.receiptNumber}',
                       style: const pw.TextStyle(fontSize: 9.5),
                     ),
                   pw.Text(
@@ -488,15 +493,15 @@ class SupplierInvoicePrintService {
                         '\$${(l.orderedQty * l.unitCost).toStringAsFixed(2)}',
                       ],
                   ]
-                : grnLines.isNotEmpty
+                : receiptLines.isNotEmpty
                     ? [
-                        for (final g in grnLines)
+                        for (final g in receiptLines)
                           [
-                            '${g.materialName}\n[${g.materialCode}]',
+                            '${g.catalogItemName.isNotEmpty ? g.catalogItemName : g.materialName}\n[${g.sku.isNotEmpty ? g.sku : g.materialCode}]',
                             'Rack: ${g.rackLocation ?? '-'}',
                             '${g.acceptedQty} (Rej ${g.rejectedQty})',
-                            '\$${g.unitCost.toStringAsFixed(2)}',
-                            '\$${(g.acceptedQty * g.unitCost).toStringAsFixed(2)}',
+                            '\$${g.actualUnitCost.toStringAsFixed(2)}',
+                            '\$${(g.acceptedQty * g.actualUnitCost).toStringAsFixed(2)}',
                           ],
                       ]
                     : [
