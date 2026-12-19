@@ -482,12 +482,37 @@ class CreateSalesQuoteReq {
 }
 
 class UpdateSalesQuoteReq {
+  final String? branchId;
+  final String? customerId;
+  final String? validUntil;
   final String? notes;
+  final double? taxRatePctOverride;
+  final bool? allowTestingPrices;
+  final String? customFieldsJson;
+  final List<SalesLineInput>? lines;
 
-  const UpdateSalesQuoteReq({this.notes});
+  const UpdateSalesQuoteReq({
+    this.branchId,
+    this.customerId,
+    this.validUntil,
+    this.notes,
+    this.taxRatePctOverride,
+    this.allowTestingPrices,
+    this.customFieldsJson,
+    this.lines,
+  });
 
   Map<String, dynamic> toJson() => {
+        if (branchId != null) 'branch_id': branchId,
+        if (customerId != null) 'customer_id': customerId,
+        if (validUntil != null) 'valid_until': validUntil,
         if (notes != null) 'notes': notes,
+        if (taxRatePctOverride != null)
+          'tax_rate_pct_override': taxRatePctOverride,
+        if (allowTestingPrices != null)
+          'allow_testing_prices': allowTestingPrices,
+        if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
+        if (lines != null) 'lines': lines!.map((l) => l.toJson()).toList(),
       };
 }
 

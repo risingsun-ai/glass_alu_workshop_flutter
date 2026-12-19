@@ -829,10 +829,11 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                                                   ),
                                                 ),
                                               ),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
+                                              child: Wrap(
+                                                alignment: WrapAlignment.spaceBetween,
+                                                crossAxisAlignment: WrapCrossAlignment.center,
+                                                spacing: 6,
+                                                runSpacing: 4,
                                                 children: [
                                                   Container(
                                                     padding: const EdgeInsets
@@ -902,10 +903,13 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Showing ${items.length} of $totalEntries Quotes',
-                      style: type.mono10.copyWith(
-                        color: AppPalette.onSurfaceVariant,
+                    Flexible(
+                      child: Text(
+                        'Showing ${items.length} of $totalEntries Quotes',
+                        overflow: TextOverflow.ellipsis,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     Row(
@@ -947,13 +951,15 @@ class _SalesQuotesViewState extends State<_SalesQuotesView> {
                   loadingConvertedOrder: _loadingConvertedOrder,
                   onToggleDiagnostics: () =>
                       setState(() => _showDiagnostics = !_showDiagnostics),
-                  onEditQuote: const {
-                    'DRAFT',
-                    'SENT',
-                    'ACCEPTED',
-                  }.contains(_selected!.status.toUpperCase())
-                      ? () => _showEditQuoteModal(context, cubit, _selected!)
-                      : null,
+                  onEditQuote: _selected!.status.toUpperCase() == 'DRAFT'
+                      ? () => context.go(
+                            '/sales/quotes/${_selected!.id}/edit',
+                            extra: _selected,
+                          )
+                      : const {'SENT', 'ACCEPTED'}
+                              .contains(_selected!.status.toUpperCase())
+                          ? () => _showEditQuoteModal(context, cubit, _selected!)
+                          : null,
                   onSendQuote: _selected!.status.toUpperCase() == 'DRAFT'
                       ? () => cubit.sendQuote(_selected!.id)
                       : null,
@@ -1106,7 +1112,9 @@ class _QuoteDetailPane extends StatelessWidget {
                 children: [
                   if (onEditQuote != null)
                     NeonButton(
-                      label: 'Notes / Status',
+                      label: quote.status.toUpperCase() == 'DRAFT'
+                          ? AppLocalizations.of(context).salesEditQuote
+                          : AppLocalizations.of(context).salesNotesStatus,
                       icon: Icons.edit_note_outlined,
                       dense: true,
                       onPressed: onEditQuote,
@@ -1673,7 +1681,9 @@ class _QuoteDetailPane extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 NeonButton(
-                  label: AppLocalizations.of(context).salesEditQuoteStatusNotes,
+                  label: quote.status.toUpperCase() == 'DRAFT'
+                      ? AppLocalizations.of(context).salesEditQuote
+                      : AppLocalizations.of(context).salesEditQuoteStatusNotes,
                   icon: Icons.edit_note_outlined,
                   dense: true,
                   onPressed: onEditQuote,

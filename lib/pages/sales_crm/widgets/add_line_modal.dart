@@ -30,6 +30,7 @@ Future<AddLineModalResult?> showAddLineModal({
   String? branchId,
   List<CatalogItemDto> catalogItems = const [],
   int initialIndex = 1,
+  Map<String, dynamic>? initialLine,
 }) {
   return showGeneralDialog<AddLineModalResult>(
     context: context,
@@ -48,6 +49,7 @@ Future<AddLineModalResult?> showAddLineModal({
             branchId: branchId,
             catalogItems: catalogItems,
             initialIndex: initialIndex,
+            initialLine: initialLine,
           ),
         ),
       ),
@@ -149,6 +151,7 @@ class _AddLineModalDialog extends StatefulWidget {
     this.branchId,
     this.catalogItems = const [],
     required this.initialIndex,
+    this.initialLine,
   });
 
   final List<MaterialDto> materials;
@@ -156,6 +159,7 @@ class _AddLineModalDialog extends StatefulWidget {
   final String? branchId;
   final List<CatalogItemDto> catalogItems;
   final int initialIndex;
+  final Map<String, dynamic>? initialLine;
 
   @override
   State<_AddLineModalDialog> createState() => _AddLineModalDialogState();
@@ -167,6 +171,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
   String _selectedPresetCode = _kGlassPresets.first.code;
   String? _materialId;
   String? _catalogItemId;
+  String? _remnantId;
   String? _priceVersionId;
   SalesPriceVersionDto? _activePriceVersion;
 
@@ -199,9 +204,110 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
     if (widget.materials.isNotEmpty) {
       _materialId = widget.materials.first.id;
     }
-    _recomputeRate();
+    if (widget.initialLine != null) {
+      _initFromLine(widget.initialLine!);
+    } else {
+      _recomputeRate();
+    }
     _lookupActivePrice();
   }
+
+  void _initFromLine(Map<String, dynamic> line) {
+    final lineType = line['line_type']?.toString();
+    if (lineType != null && lineType.isNotEmpty) {
+      _lineType = lineType;
+    }
+    final matId = line['material_id']?.toString();
+    if (matId != null && widget.materials.any((m) => m.id == matId)) {
+      _materialId = matId;
+    } else if (matId == null && widget.initialLine != null) {
+      _materialId = null;
+    }
+    final catId = line['catalog_item_id']?.toString();
+    if (catId != null &&
+        widget.catalogItems.any(
+          (c) =>
+              c.id == catId &&
+              (_materialId == null || c.materialId == _materialId),
+        )) {
+      _catalogItemId = catId;
+    }
+    _remnantId = line['remnant_id']?.toString();
+    _priceVersionId = line['price_version_id']?.toString();
+
+    final itemCode = line['item_code']?.toString();
+    if (itemCode != null && itemCode.isNotEmpty) {
+      _tagCtrl.text = itemCode;
+    }
+
+    var desc = line['description']?.toString() ?? '';
+    var loc = '';
+    final rawSpecs = line['specs_json']?.toString();
+    if (rawSpecs != null && rawSpecs.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawSpecs);
+        if (decoded is Map<String, dynamic>) {
+          loc = decoded['location']?.toString() ?? '';
+          if (loc.isNotEmpty && desc.endsWith(' — $loc')) {
+            desc = desc.substring(0, desc.length - (' — $loc').length);
+          }
+          final mp = decoded['machining_profile']?.toString();
+          if (mp != null && mp.isNotEmpty) _machiningProfile = mp;
+          if (decoded['edge_flat_polish'] is bool) {
+            _edgeFlatPolish = decoded['edge_flat_polish'] as bool;
+          }
+          if (decoded['edge_corner_eased'] is bool) {
+            _edgeCornerEased = decoded['edge_corner_eased'] as bool;
+          }
+          if (decoded['edge_safety_seam'] is bool) {
+            _edgeSafetySeam = decoded['edge_safety_seam'] as bool;
+          }
+          if (decoded['edge_cnc_notch'] is bool) {
+            _edgeCncNotch = decoded['edge_cnc_notch'] as bool;
+          }
+          final feats = decoded['custom_features'];
+          if (feats is List) {
+            _customFeatures
+              ..clear()
+              ..addAll(feats.map((e) => e.toString()));
+          }
+        }
+      } catch (_) {}
+    }
+    _locationCtrl.text = loc;
+    if (desc.isNotEmpty) {
+      _descCtrl.text = desc;
+    }
+
+    final w = (line['width_mm'] as num?)?.toDouble();
+    final h = (line['height_mm'] as num?)?.toDouble();
+    final len = (line['length_mm'] as num?)?.toDouble();
+    if (w != null && w > 0) _widthCtrl.text = _fmtDim(w);
+    if (h != null && h > 0) _heightCtrl.text = _fmtDim(h);
+    if (len != null && len > 0) _lengthCtrl.text = _fmtDim(len);
+
+    final qty = (line['quantity'] as num?)?.toInt();
+    if (qty != null && qty > 0) _qtyCtrl.text = '$qty';
+
+    final disc = (line['manual_discount_pct'] as num?)?.toDouble();
+    if (disc != null) _discountCtrl.text = disc.toStringAsFixed(1);
+
+    if (line['rotatable'] is bool) {
+      _rotatable = line['rotatable'] as bool;
+    }
+
+    final existingRate = (line['unit_sell_price_override'] as num?)?.toDouble() ??
+        (line['unit_price'] as num?)?.toDouble();
+    if (existingRate != null && existingRate > 0) {
+      _rateUnlocked = true;
+      _rateCtrl.text = existingRate.toStringAsFixed(2);
+    } else {
+      _recomputeRate();
+    }
+  }
+
+  String _fmtDim(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   Future<void> _lookupActivePrice() async {
     final client = widget.client;
@@ -367,6 +473,7 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
           'line_type': _lineType,
           if (_materialId != null) 'material_id': _materialId,
           if (_catalogItemId != null) 'catalog_item_id': _catalogItemId,
+          if (_remnantId != null) 'remnant_id': _remnantId,
           if (_priceVersionId != null) 'price_version_id': _priceVersionId,
           'description': fullDesc,
           if (_is2d) 'width_mm': _width,
@@ -873,24 +980,30 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.category_outlined,
-                    size: 16,
-                    color: AppPalette.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'MATERIAL SPECIFICATION & WAREHOUSE TELEMETRY',
-                    style: type.mono10.copyWith(
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.category_outlined,
+                      size: 16,
                       color: AppPalette.primary,
-                      letterSpacing: 0.8,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'MATERIAL SPECIFICATION & WAREHOUSE TELEMETRY',
+                        overflow: TextOverflow.ellipsis,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.primary,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -917,7 +1030,9 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
           if (widget.materials.isNotEmpty)
             DropdownButtonFormField<String>(
               isExpanded: true,
-              initialValue: _materialId,
+              initialValue: widget.materials.any((m) => m.id == _materialId)
+                  ? _materialId
+                  : null,
               dropdownColor: AppPalette.surfaceContainerHigh,
               decoration: const InputDecoration(
                 filled: true,
@@ -1101,26 +1216,32 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.straighten_outlined,
-                    size: 16,
-                    color: AppPalette.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _is2d
-                        ? 'X / Y GEOMETRY & QUANTITY STEPPERS'
-                        : 'LINE SPECIFICATION & QUANTITY',
-                    style: type.mono10.copyWith(
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.straighten_outlined,
+                      size: 16,
                       color: AppPalette.primary,
-                      letterSpacing: 0.8,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _is2d
+                            ? 'X / Y GEOMETRY & QUANTITY STEPPERS'
+                            : 'LINE SPECIFICATION & QUANTITY',
+                        overflow: TextOverflow.ellipsis,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.primary,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1213,7 +1334,13 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
             const SizedBox(height: 10),
             DropdownButtonFormField<String?>(
               isExpanded: true,
-              initialValue: _catalogItemId,
+              initialValue: widget.catalogItems.any(
+                (c) =>
+                    c.id == _catalogItemId &&
+                    (_materialId == null || c.materialId == _materialId),
+              )
+                  ? _catalogItemId
+                  : null,
               dropdownColor: AppPalette.surfaceContainerHigh,
               decoration: const InputDecoration(
                 labelText: 'CATALOG ITEM SKU (OPTIONAL)',
@@ -1980,24 +2107,30 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.view_in_ar_outlined,
-                        size: 16,
-                        color: AppPalette.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '2D CAD ASPECT SCHEMATIC',
-                        style: type.mono10.copyWith(
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.view_in_ar_outlined,
+                          size: 16,
                           color: AppPalette.primary,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '2D CAD ASPECT SCHEMATIC',
+                            overflow: TextOverflow.ellipsis,
+                            style: type.mono10.copyWith(
+                              color: AppPalette.primary,
+                              letterSpacing: 0.8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2052,24 +2185,30 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.calculate_outlined,
-                        size: 16,
-                        color: AppPalette.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'REAL-TIME MATERIAL PHYSICS & FORMULAS',
-                        style: type.mono10.copyWith(
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calculate_outlined,
+                          size: 16,
                           color: AppPalette.primary,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'REAL-TIME MATERIAL PHYSICS & FORMULAS',
+                            overflow: TextOverflow.ellipsis,
+                            style: type.mono10.copyWith(
+                              color: AppPalette.primary,
+                              letterSpacing: 0.8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
                     children: [
                       Container(
@@ -2388,12 +2527,16 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: context.type.mono10.copyWith(
-            color: AppPalette.onSurfaceVariant,
+        Expanded(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.mono10.copyWith(
+              color: AppPalette.onSurfaceVariant,
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           val,
           style: context.type.mono10.copyWith(
@@ -2457,18 +2600,19 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _submit(addAnother: true),
-                icon: const Icon(Icons.playlist_add, size: 16),
-                label: Text(AppLocalizations.of(context).salesSaveAddNextLine),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppPalette.onSurface,
-                  backgroundColor: AppPalette.surfaceContainerHigh,
-                  side: const BorderSide(color: AppPalette.glassStroke),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              if (widget.initialLine == null)
+                OutlinedButton.icon(
+                  onPressed: () => _submit(addAnother: true),
+                  icon: const Icon(Icons.playlist_add, size: 16),
+                  label: Text(AppLocalizations.of(context).salesSaveAddNextLine),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppPalette.onSurface,
+                    backgroundColor: AppPalette.surfaceContainerHigh,
+                    side: const BorderSide(color: AppPalette.glassStroke),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
                 ),
-              ),
               Container(
                 decoration: BoxDecoration(
                   borderRadius: context.radii.lgBorder,
@@ -2481,7 +2625,11 @@ class _AddLineModalDialogState extends State<_AddLineModalDialog> {
                 child: ElevatedButton.icon(
                   onPressed: () => _submit(addAnother: false),
                   icon: const Icon(Icons.done_all, size: 16),
-                  label: Text(AppLocalizations.of(context).salesCommitLineToQuote),
+                  label: Text(
+                    widget.initialLine != null
+                        ? AppLocalizations.of(context).salesUpdateLineItem
+                        : AppLocalizations.of(context).salesCommitLineToQuote,
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppPalette.primaryContainer,
                     foregroundColor: AppPalette.onPrimaryContainer,

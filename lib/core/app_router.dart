@@ -154,6 +154,16 @@ GoRouter createAppRouter({
             ),
           ),
           GoRoute(
+            path: '/sales/quotes/:id/edit',
+            builder: (_, state) => QuoteBuilderPage(
+              client: client,
+              quoteId: state.pathParameters['id'],
+              initialQuote: state.extra is SalesQuoteDto
+                  ? state.extra! as SalesQuoteDto
+                  : null,
+            ),
+          ),
+          GoRoute(
             path: '/sales/quotes/:id',
             builder: (_, state) => SalesQuotesPage(
               client: client,

@@ -251,5 +251,33 @@ void main() {
       'created_at': '2026-12-01T00:00:00Z',
     });
     expect(audit.operatorName, 'Jane Doe');
+
+    const updateQuoteReq = UpdateSalesQuoteReq(
+      branchId: 'b-1',
+      customerId: 'c-1',
+      validUntil: '2026-12-31',
+      notes: 'Updated draft notes',
+      allowTestingPrices: true,
+      lines: [
+        SalesLineInput(
+          itemCode: 'PANE-01',
+          description: '6mm Clear Float',
+          quantity: 2,
+          lineType: 'CUT_GLASS2D',
+          widthMm: 1000,
+          heightMm: 2000,
+          materialId: 'm-1',
+          unitSellPriceOverride: 65.0,
+          rotatable: true,
+        ),
+      ],
+    );
+    final updateJson = updateQuoteReq.toJson();
+    expect(updateJson['branch_id'], 'b-1');
+    expect(updateJson['customer_id'], 'c-1');
+    expect(updateJson['valid_until'], '2026-12-31');
+    expect(updateJson['notes'], 'Updated draft notes');
+    expect(updateJson['allow_testing_prices'], isTrue);
+    expect((updateJson['lines'] as List).length, 1);
   });
 }

@@ -681,5 +681,13 @@
   "optStatusQueued": "በወረፋ",
   "cmmDeflectionComp": "የመታጠፍ ማካካሻ:",
   "cmmWheelContactAngle": "የዊል ንክኪ አንግል:",
-  "cmmOpticalOsnapStatus": "የኦፕቲካል OSNAP ሁኔታ:"
+  "cmmOpticalOsnapStatus": "የኦፕቲካል OSNAP ሁኔታ:",
+  "salesEditQuote": "ዋጋ አርትዕ",
+  "salesEditQuoteStudioTag": "የግምት ስቱዲዮ // ረቂቅ ዋጋ አርትዕ {quoteNumber}",
+  "salesEditLineTooltip": "መስመር አርትዕ",
+  "salesUpdateLineItem": "የመስመር ዕቃውን አዘምን (Enter)",
+  "salesQuoteNotDraftWarning": "በዋጋ መገንቢያው ውስጥ መስተካከል የሚችሉት DRAFT ዋጋዎች ብቻ ናቸው።",
+  "salesSaveQuoteCount": "ዋጋ አስቀምጥ ({count})",
+  "salesSaveQuoteUpdatesCount": "የዋጋ ማሻሻያዎችን አስቀምጥ ({count})",
+  "salesCommitting": "በማስቀመጥ ላይ..."
 }

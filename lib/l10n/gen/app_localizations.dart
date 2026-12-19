@@ -4189,6 +4189,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optical OSNAP Status:'**
   String get cmmOpticalOsnapStatus;
+
+  /// Edit DRAFT quote button label
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Quote'**
+  String get salesEditQuote;
+
+  /// Quote builder header tag when editing a draft quote
+  ///
+  /// In en, this message translates to:
+  /// **'VITREOUS ESTIMATOR STUDIO // EDIT DRAFT {quoteNumber}'**
+  String salesEditQuoteStudioTag(String quoteNumber);
+
+  /// Tooltip for editing a quote line item
+  ///
+  /// In en, this message translates to:
+  /// **'Edit line'**
+  String get salesEditLineTooltip;
+
+  /// Submit button label when editing an existing quote line
+  ///
+  /// In en, this message translates to:
+  /// **'Update Line Item (Enter)'**
+  String get salesUpdateLineItem;
+
+  /// Warning shown when trying to edit a non-draft quote in QuoteBuilderPage
+  ///
+  /// In en, this message translates to:
+  /// **'Only DRAFT quotes can be edited in the quote builder.'**
+  String get salesQuoteNotDraftWarning;
+
+  /// Save new quote button label with line count
+  ///
+  /// In en, this message translates to:
+  /// **'Save Quote ({count})'**
+  String salesSaveQuoteCount(int count);
+
+  /// Save edited draft quote button label with line count
+  ///
+  /// In en, this message translates to:
+  /// **'Save Quote Updates ({count})'**
+  String salesSaveQuoteUpdatesCount(int count);
+
+  /// Quote builder saving in progress label
+  ///
+  /// In en, this message translates to:
+  /// **'Committing...'**
+  String get salesCommitting;
 }
 
 class _AppLocalizationsDelegate

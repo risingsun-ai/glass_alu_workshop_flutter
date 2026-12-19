@@ -2140,4 +2140,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cmmOpticalOsnapStatus => 'Optical OSNAP Status:';
+
+  @override
+  String get salesEditQuote => 'Edit Quote';
+
+  @override
+  String salesEditQuoteStudioTag(String quoteNumber) {
+    return 'VITREOUS ESTIMATOR STUDIO // EDIT DRAFT $quoteNumber';
+  }
+
+  @override
+  String get salesEditLineTooltip => 'Edit line';
+
+  @override
+  String get salesUpdateLineItem => 'Update Line Item (Enter)';
+
+  @override
+  String get salesQuoteNotDraftWarning =>
+      'Only DRAFT quotes can be edited in the quote builder.';
+
+  @override
+  String salesSaveQuoteCount(int count) {
+    return 'Save Quote ($count)';
+  }
+
+  @override
+  String salesSaveQuoteUpdatesCount(int count) {
+    return 'Save Quote Updates ($count)';
+  }
+
+  @override
+  String get salesCommitting => 'Committing...';
 }

@@ -1452,5 +1452,30 @@
   "cmmWheelContactAngle": "Wheel Contact Angle:",
   "@cmmWheelContactAngle": { "description": "CMM wheel contact angle label" },
   "cmmOpticalOsnapStatus": "Optical OSNAP Status:",
-  "@cmmOpticalOsnapStatus": { "description": "CMM optical OSNAP status label" }
+  "@cmmOpticalOsnapStatus": { "description": "CMM optical OSNAP status label" },
+  "salesEditQuote": "Edit Quote",
+  "@salesEditQuote": { "description": "Edit DRAFT quote button label" },
+  "salesEditQuoteStudioTag": "VITREOUS ESTIMATOR STUDIO // EDIT DRAFT {quoteNumber}",
+  "@salesEditQuoteStudioTag": {
+    "description": "Quote builder header tag when editing a draft quote",
+    "placeholders": { "quoteNumber": { "type": "String" } }
+  },
+  "salesEditLineTooltip": "Edit line",
+  "@salesEditLineTooltip": { "description": "Tooltip for editing a quote line item" },
+  "salesUpdateLineItem": "Update Line Item (Enter)",
+  "@salesUpdateLineItem": { "description": "Submit button label when editing an existing quote line" },
+  "salesQuoteNotDraftWarning": "Only DRAFT quotes can be edited in the quote builder.",
+  "@salesQuoteNotDraftWarning": { "description": "Warning shown when trying to edit a non-draft quote in QuoteBuilderPage" },
+  "salesSaveQuoteCount": "Save Quote ({count})",
+  "@salesSaveQuoteCount": {
+    "description": "Save new quote button label with line count",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "salesSaveQuoteUpdatesCount": "Save Quote Updates ({count})",
+  "@salesSaveQuoteUpdatesCount": {
+    "description": "Save edited draft quote button label with line count",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "salesCommitting": "Committing...",
+  "@salesCommitting": { "description": "Quote builder saving in progress label" }
 }

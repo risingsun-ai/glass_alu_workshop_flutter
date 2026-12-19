@@ -95,6 +95,33 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
     }
   }
 
+  List<SalesLineInput> _toLineInputs(List<dynamic> rawLines) {
+    return rawLines
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (l) => SalesLineInput(
+            itemCode: l['item_code'] as String?,
+            description: (l['description'] ?? '') as String,
+            quantity: (l['quantity'] as num?)?.toInt() ?? 1,
+            lineType: l['line_type'] as String?,
+            widthMm: (l['width_mm'] as num?)?.toDouble(),
+            heightMm: (l['height_mm'] as num?)?.toDouble(),
+            lengthMm: (l['length_mm'] as num?)?.toDouble(),
+            materialId: l['material_id'] as String?,
+            catalogItemId: l['catalog_item_id'] as String?,
+            remnantId: l['remnant_id'] as String?,
+            priceVersionId: l['price_version_id'] as String?,
+            unitSellPriceOverride:
+                (l['unit_sell_price_override'] as num?)?.toDouble(),
+            manualDiscountPct:
+                (l['manual_discount_pct'] as num?)?.toDouble(),
+            rotatable: l['rotatable'] as bool?,
+            specsJson: l['specs_json'] as String?,
+          ),
+        )
+        .toList();
+  }
+
   Future<SalesQuoteDto?> createQuote(Map<String, dynamic> body) async {
     try {
       final rawLines = (body['lines'] as List<dynamic>?) ?? const [];
@@ -107,30 +134,7 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
               (body['tax_rate_pct_override'] as num?)?.toDouble(),
           allowTestingPrices: body['allow_testing_prices'] as bool?,
           customFieldsJson: body['custom_fields_json'] as String?,
-          lines: rawLines
-              .whereType<Map<String, dynamic>>()
-              .map(
-                (l) => SalesLineInput(
-                  itemCode: l['item_code'] as String?,
-                  description: (l['description'] ?? '') as String,
-                  quantity: (l['quantity'] as int?)?.toInt() ?? 1,
-                  lineType: l['line_type'] as String?,
-                  widthMm: (l['width_mm'] as num?)?.toDouble(),
-                  heightMm: (l['height_mm'] as num?)?.toDouble(),
-                  lengthMm: (l['length_mm'] as num?)?.toDouble(),
-                  materialId: l['material_id'] as String?,
-                  catalogItemId: l['catalog_item_id'] as String?,
-                  remnantId: l['remnant_id'] as String?,
-                  priceVersionId: l['price_version_id'] as String?,
-                  unitSellPriceOverride:
-                      (l['unit_sell_price_override'] as num?)?.toDouble(),
-                  manualDiscountPct:
-                      (l['manual_discount_pct'] as num?)?.toDouble(),
-                  rotatable: l['rotatable'] as bool?,
-                  specsJson: l['specs_json'] as String?,
-                ),
-              )
-              .toList(),
+          lines: _toLineInputs(rawLines),
         ),
       );
       await load();
@@ -144,10 +148,19 @@ class SalesQuotesCubit extends PaginatedResourceCubit<SalesQuoteDto> {
 
   Future<bool> updateQuote(String id, Map<String, dynamic> body) async {
     try {
+      final rawLines = body['lines'] as List<dynamic>?;
       await _client.salesCrm.updateQuote(
         id,
         UpdateSalesQuoteReq(
+          branchId: body['branch_id'] as String?,
+          customerId: body['customer_id'] as String?,
+          validUntil: body['valid_until'] as String?,
           notes: body['notes'] as String?,
+          taxRatePctOverride:
+              (body['tax_rate_pct_override'] as num?)?.toDouble(),
+          allowTestingPrices: body['allow_testing_prices'] as bool?,
+          customFieldsJson: body['custom_fields_json'] as String?,
+          lines: rawLines != null ? _toLineInputs(rawLines) : null,
         ),
       );
       await load();

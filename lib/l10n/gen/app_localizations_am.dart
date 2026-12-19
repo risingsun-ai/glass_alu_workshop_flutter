@@ -2113,4 +2113,35 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get cmmOpticalOsnapStatus => 'የኦፕቲካል OSNAP ሁኔታ:';
+
+  @override
+  String get salesEditQuote => 'ዋጋ አርትዕ';
+
+  @override
+  String salesEditQuoteStudioTag(String quoteNumber) {
+    return 'የግምት ስቱዲዮ // ረቂቅ ዋጋ አርትዕ $quoteNumber';
+  }
+
+  @override
+  String get salesEditLineTooltip => 'መስመር አርትዕ';
+
+  @override
+  String get salesUpdateLineItem => 'የመስመር ዕቃውን አዘምን (Enter)';
+
+  @override
+  String get salesQuoteNotDraftWarning =>
+      'በዋጋ መገንቢያው ውስጥ መስተካከል የሚችሉት DRAFT ዋጋዎች ብቻ ናቸው።';
+
+  @override
+  String salesSaveQuoteCount(int count) {
+    return 'ዋጋ አስቀምጥ ($count)';
+  }
+
+  @override
+  String salesSaveQuoteUpdatesCount(int count) {
+    return 'የዋጋ ማሻሻያዎችን አስቀምጥ ($count)';
+  }
+
+  @override
+  String get salesCommitting => 'በማስቀመጥ ላይ...';
 }

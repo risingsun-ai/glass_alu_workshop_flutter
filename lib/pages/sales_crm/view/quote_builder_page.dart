@@ -15,15 +15,19 @@ import 'package:glass_alu_workshop_flutter/widgets/obsidian_kpi_strip.dart';
 import 'package:go_router/go_router.dart';
 
 /// Screen 2.1.2: Vitreous Estimator Studio — Multi-Line Quote Builder
-/// (`/sales/quotes/new`).
+/// (`/sales/quotes/new` & `/sales/quotes/:id/edit`).
 class QuoteBuilderPage extends StatefulWidget {
   const QuoteBuilderPage({
     super.key,
     required this.client,
     this.initialCustomerId,
+    this.quoteId,
+    this.initialQuote,
   });
   final GlassAluApiClient client;
   final String? initialCustomerId;
+  final String? quoteId;
+  final SalesQuoteDto? initialQuote;
 
   @override
   State<QuoteBuilderPage> createState() => _QuoteBuilderPageState();
@@ -51,7 +55,14 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
   String _typeFilter = 'ALL';
 
   final List<Map<String, dynamic>> _lines = [];
-  SalesQuoteDto? _createdQuote;
+  SalesQuoteDto? _editingQuote;
+  SalesQuoteDto? _savedQuote;
+
+  bool get _isEditMode =>
+      widget.quoteId != null && widget.quoteId!.isNotEmpty;
+
+  String get _ledgerRoute =>
+      _isEditMode ? '/sales/quotes/${widget.quoteId}' : '/sales/quotes';
 
   @override
   void initState() {
@@ -66,6 +77,26 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     super.dispose();
   }
 
+  Map<String, dynamic> _lineFromDto(SalesQuoteLineDto line) {
+    return {
+      'item_code': line.itemCode,
+      'line_type': line.lineType,
+      if (line.materialId != null) 'material_id': line.materialId,
+      if (line.catalogItemId != null) 'catalog_item_id': line.catalogItemId,
+      if (line.remnantId != null) 'remnant_id': line.remnantId,
+      if (line.priceVersionId != null) 'price_version_id': line.priceVersionId,
+      'description': line.description,
+      if (line.widthMm > 0) 'width_mm': line.widthMm,
+      if (line.heightMm > 0) 'height_mm': line.heightMm,
+      if (line.lengthMm > 0) 'length_mm': line.lengthMm,
+      'quantity': line.quantity,
+      'unit_price': line.unitSellPrice,
+      'unit_sell_price_override': line.unitSellPrice,
+      if (line.discountPct > 0) 'manual_discount_pct': line.discountPct,
+      'rotatable': line.rotatable,
+    };
+  }
+
   Future<void> _loadLookups() async {
     try {
       final res = await Future.wait([
@@ -77,22 +108,76 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
         widget.client.catalogUom
             .listCatalogItems(page: const PageFilterQuery(limit: 100)),
       ]);
-      if (!mounted) return;
       final branches = (res[0] as ApiEnvelope<List<BranchDto>>).data;
-      final customers = (res[1] as ApiEnvelope<List<CustomerDto>>).data;
+      final customers = List<CustomerDto>.from(
+        (res[1] as ApiEnvelope<List<CustomerDto>>).data,
+      );
       final materials = (res[2] as ApiEnvelope<List<MaterialDto>>).data;
       final catalogItems = (res[3] as ApiEnvelope<List<CatalogItemDto>>).data;
+
+      SalesQuoteDto? editingQuote;
+      if (_isEditMode) {
+        try {
+          final quoteResp =
+              await widget.client.salesCrm.getQuoteById(widget.quoteId!);
+          editingQuote = quoteResp.data;
+        } catch (_) {
+          editingQuote = widget.initialQuote;
+          if (editingQuote == null) rethrow;
+        }
+        if (editingQuote.customerId.isNotEmpty &&
+            !customers.any((c) => c.id == editingQuote!.customerId)) {
+          try {
+            final cResp = await widget.client.salesCrm
+                .getCustomerById(editingQuote.customerId);
+            customers.add(cResp.data);
+          } catch (_) {
+            // Non-blocking fallback if customer lookup is unavailable.
+          }
+        }
+      }
+
+      if (!mounted) return;
+      if (editingQuote != null &&
+          editingQuote.status.toUpperCase() != 'DRAFT') {
+        AppSnack.show(
+          context,
+          AppLocalizations.of(context).salesQuoteNotDraftWarning,
+          AppSnackSeverity.warning,
+        );
+        context.go('/sales/quotes/${editingQuote.id}');
+        return;
+      }
+
       final hasInitialCustomer = widget.initialCustomerId != null &&
           customers.any((c) => c.id == widget.initialCustomerId);
+
       setState(() {
         _branches = branches;
         _customers = customers;
         _materials = materials;
         _catalogItems = catalogItems;
-        _branchId = branches.isNotEmpty ? branches.first.id : null;
-        _customerId = hasInitialCustomer
-            ? widget.initialCustomerId
-            : (customers.isNotEmpty ? customers.first.id : null);
+        _editingQuote = editingQuote;
+        if (editingQuote != null) {
+          _branchId = branches.any((b) => b.id == editingQuote!.branchId)
+              ? editingQuote.branchId
+              : (branches.isNotEmpty ? branches.first.id : null);
+          _customerId = customers.any((c) => c.id == editingQuote!.customerId)
+              ? editingQuote.customerId
+              : (customers.isNotEmpty ? customers.first.id : null);
+          if (editingQuote.validUntil.isNotEmpty) {
+            _validUntilCtrl.text = editingQuote.validUntil.split('T').first;
+          }
+          _notesCtrl.text = editingQuote.notes ?? '';
+          _lines
+            ..clear()
+            ..addAll(editingQuote.lines.map(_lineFromDto));
+        } else {
+          _branchId = branches.isNotEmpty ? branches.first.id : null;
+          _customerId = hasInitialCustomer
+              ? widget.initialCustomerId
+              : (customers.isNotEmpty ? customers.first.id : null);
+        }
         _loadingLookups = false;
       });
     } catch (err) {
@@ -200,10 +285,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     final now = DateTime.now();
     final initial = DateTime.tryParse(_validUntilCtrl.text) ??
         now.add(const Duration(days: 14));
+    final firstDate = initial.isBefore(now) ? initial : now;
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: now,
+      firstDate: firstDate,
       lastDate: now.add(const Duration(days: 730)),
     );
     if (picked != null && mounted) {
@@ -273,6 +359,47 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     }
   }
 
+  Future<void> _showEditLineModal(int index) async {
+    if (index < 0 || index >= _lines.length) return;
+    final result = await showAddLineModal(
+      context: context,
+      materials: _materials,
+      client: widget.client,
+      branchId: _branchId,
+      catalogItems: _catalogItems,
+      initialIndex: index + 1,
+      initialLine: _lines[index],
+    );
+    if (result == null || !mounted) return;
+    setState(() => _lines[index] = result.line);
+  }
+
+  List<SalesLineInput> _buildLineInputs() {
+    return _lines
+        .map(
+          (l) => SalesLineInput(
+            itemCode: l['item_code'] as String?,
+            description: (l['description'] ?? '') as String,
+            quantity: (l['quantity'] as num?)?.toInt() ?? 1,
+            lineType: l['line_type'] as String?,
+            widthMm: (l['width_mm'] as num?)?.toDouble(),
+            heightMm: (l['height_mm'] as num?)?.toDouble(),
+            lengthMm: (l['length_mm'] as num?)?.toDouble(),
+            materialId: l['material_id'] as String?,
+            catalogItemId: l['catalog_item_id'] as String?,
+            remnantId: l['remnant_id'] as String?,
+            priceVersionId: l['price_version_id'] as String?,
+            unitSellPriceOverride:
+                (l['unit_sell_price_override'] as num?)?.toDouble(),
+            manualDiscountPct:
+                (l['manual_discount_pct'] as num?)?.toDouble(),
+            rotatable: l['rotatable'] as bool?,
+            specsJson: l['specs_json'] as String?,
+          ),
+        )
+        .toList();
+  }
+
   Future<void> _submitQuote() async {
     if (_branchId == null || _customerId == null) {
       AppSnack.show(
@@ -292,47 +419,53 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
     }
     setState(() => _submitting = true);
     try {
-      final resp = await widget.client.salesCrm.createQuote(
-        CreateSalesQuoteReq(
-          branchId: _branchId!,
-          customerId: _customerId!,
-          allowTestingPrices: _allowTestingPrices,
-          notes:
-              _notesCtrl.text.trim().isNotEmpty ? _notesCtrl.text.trim() : null,
-          lines: _lines
-              .map(
-                (l) => SalesLineInput(
-                  itemCode: (l['item_code'] ?? '') as String,
-                  description: (l['description'] ?? '') as String,
-                  quantity: (l['quantity'] as int?)?.toInt() ?? 1,
-                  lineType: l['line_type'] as String?,
-                  widthMm: (l['width_mm'] as num?)?.toDouble(),
-                  heightMm: (l['height_mm'] as num?)?.toDouble(),
-                  lengthMm: (l['length_mm'] as num?)?.toDouble(),
-                  materialId: l['material_id'] as String?,
-                  catalogItemId: l['catalog_item_id'] as String?,
-                  remnantId: l['remnant_id'] as String?,
-                  priceVersionId: l['price_version_id'] as String?,
-                  unitSellPriceOverride:
-                      (l['unit_sell_price_override'] as num?)?.toDouble(),
-                  manualDiscountPct:
-                      (l['manual_discount_pct'] as num?)?.toDouble(),
-                  rotatable: l['rotatable'] as bool?,
-                  specsJson: l['specs_json'] as String?,
-                ),
-              )
-              .toList(),
-        ),
-      );
+      final notes = _notesCtrl.text.trim();
+      final lineInputs = _buildLineInputs();
+      late final SalesQuoteDto savedQuote;
+      late final String successMessage;
+
+      if (_isEditMode) {
+        final updateResp = await widget.client.salesCrm.updateQuote(
+          widget.quoteId!,
+          UpdateSalesQuoteReq(
+            branchId: _branchId,
+            customerId: _customerId,
+            validUntil: _validUntilCtrl.text.trim().isNotEmpty
+                ? _validUntilCtrl.text.trim()
+                : null,
+            allowTestingPrices: _allowTestingPrices,
+            notes: notes,
+            lines: lineInputs,
+          ),
+        );
+        successMessage = updateResp.message;
+        final refreshed =
+            await widget.client.salesCrm.getQuoteById(widget.quoteId!);
+        savedQuote = refreshed.data;
+      } else {
+        final resp = await widget.client.salesCrm.createQuote(
+          CreateSalesQuoteReq(
+            branchId: _branchId!,
+            customerId: _customerId!,
+            allowTestingPrices: _allowTestingPrices,
+            notes: notes.isNotEmpty ? notes : null,
+            lines: lineInputs,
+          ),
+        );
+        savedQuote = resp.data;
+        successMessage = resp.message;
+      }
+
       if (!mounted) return;
       setState(() {
-        _createdQuote = resp.data;
+        _savedQuote = savedQuote;
+        _editingQuote = savedQuote;
         _submitting = false;
       });
-      AppSnack.show(context, resp.message, AppSnackSeverity.success);
-      if (resp.data.marginWarning != null &&
-          resp.data.marginWarning!.isNotEmpty) {
-        _showMarginWarningSheet(resp.data);
+      AppSnack.show(context, successMessage, AppSnackSeverity.success);
+      if (savedQuote.marginWarning != null &&
+          savedQuote.marginWarning!.isNotEmpty) {
+        _showMarginWarningSheet(savedQuote);
       }
     } catch (err) {
       if (!mounted) return;
@@ -495,7 +628,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   variant: NeonButtonVariant.primary,
                   onPressed: () {
                     Navigator.pop(ctx);
-                    context.go('/sales/quotes');
+                    context.go('/sales/quotes/${quote.id}');
                   },
                 ),
               ],
@@ -517,9 +650,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildCommandHeader(context),
-          if (_createdQuote != null) ...[
+          if (_savedQuote != null) ...[
             const SizedBox(height: 12),
-            _buildPostSaveBanner(context, _createdQuote!),
+            _buildPostSaveBanner(context, _savedQuote!),
           ],
           const SizedBox(height: 14),
           if (_loadingLookups)
@@ -582,7 +715,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               InkWell(
-                onTap: () => context.go('/sales/quotes'),
+                onTap: () => context.go(_ledgerRoute),
                 borderRadius: context.radii.lgBorder,
                 child: Container(
                   width: 36,
@@ -612,7 +745,11 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'VITREOUS ESTIMATOR STUDIO // NEW QUOTATION',
+                        _isEditMode
+                            ? AppLocalizations.of(context).salesEditQuoteStudioTag(
+                                _editingQuote?.quoteNumber ?? widget.quoteId!,
+                              )
+                            : 'VITREOUS ESTIMATOR STUDIO // NEW QUOTATION',
                         style: type.mono10.copyWith(
                           color: AppPalette.primaryContainer,
                           letterSpacing: 0.9,
@@ -622,7 +759,10 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Interactive Multi-Line Quote Builder',
+                    _isEditMode && _editingQuote != null
+                        ? AppLocalizations.of(context)
+                            .salesEditQuoteTitle(_editingQuote!.quoteNumber)
+                        : 'Interactive Multi-Line Quote Builder',
                     style: type.sans18.copyWith(
                       color: AppPalette.onSurface,
                       fontWeight: FontWeight.w700,
@@ -645,8 +785,12 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               ),
               NeonButton(
                 label: _submitting
-                    ? 'Committing...'
-                    : 'Save Quote (${_lines.length})',
+                    ? AppLocalizations.of(context).salesCommitting
+                    : _isEditMode
+                        ? AppLocalizations.of(context)
+                            .salesSaveQuoteUpdatesCount(_lines.length)
+                        : AppLocalizations.of(context)
+                            .salesSaveQuoteCount(_lines.length),
                 icon: Icons.rocket_launch_outlined,
                 variant: NeonButtonVariant.primary,
                 onPressed: _submitting ? null : _submitQuote,
@@ -700,7 +844,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               label: AppLocalizations.of(context).salesOpenQuotesLedger,
               dense: true,
               variant: NeonButtonVariant.primary,
-              onPressed: () => context.go('/sales/quotes'),
+              onPressed: () => context.go('/sales/quotes/${quote.id}'),
             ),
         ],
       ),
@@ -756,7 +900,7 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                       borderRadius: context.radii.defaultBorder,
                     ),
                     child: Text(
-                      'DRAFT',
+                      _editingQuote?.status ?? 'DRAFT',
                       style: type.mono10.copyWith(
                         color: AppPalette.primaryContainer,
                         fontWeight: FontWeight.w700,
@@ -790,7 +934,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 isExpanded: true,
-                initialValue: _branchId,
+                initialValue: _branches.any((b) => b.id == _branchId)
+                    ? _branchId
+                    : null,
                 dropdownColor: AppPalette.surfaceContainerHigh,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context).salesFabricationBranch,
@@ -813,7 +959,9 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 isExpanded: true,
-                initialValue: _customerId,
+                initialValue: _customers.any((c) => c.id == _customerId)
+                    ? _customerId
+                    : null,
                 dropdownColor: AppPalette.surfaceContainerHigh,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context).salesCustomerAccount,
@@ -879,14 +1027,17 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                 ),
               ),
               const SizedBox(height: 6),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  'Allow Testing Price Versions',
-                  style: type.sans12.copyWith(color: AppPalette.onSurface),
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Allow Testing Price Versions',
+                    style: type.sans12.copyWith(color: AppPalette.onSurface),
+                  ),
+                  value: _allowTestingPrices,
+                  onChanged: (v) => setState(() => _allowTestingPrices = v),
                 ),
-                value: _allowTestingPrices,
-                onChanged: (v) => setState(() => _allowTestingPrices = v),
               ),
             ],
           ),
@@ -901,8 +1052,8 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
   Widget _buildLiveTelemetryCard(BuildContext context) {
     final type = context.type;
     final total = _totalAmount;
-    final serverMargin = _createdQuote?.estimatedMarginPct;
-    final floor = _createdQuote?.minGrossMarginPct ?? 25.0;
+    final serverMargin = (_savedQuote ?? _editingQuote)?.estimatedMarginPct;
+    final floor = (_savedQuote ?? _editingQuote)?.minGrossMarginPct ?? 25.0;
 
     final byType = <String, double>{};
     for (final l in _lines) {
@@ -923,23 +1074,28 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.analytics_outlined,
-                    size: 16,
-                    color: AppPalette.secondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '02 // LIVE ESTIMATE TELEMETRY',
-                    style: type.mono10.copyWith(
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.analytics_outlined,
+                      size: 16,
                       color: AppPalette.secondary,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '02 // LIVE ESTIMATE TELEMETRY',
+                        overflow: TextOverflow.ellipsis,
+                        style: type.mono10.copyWith(
+                          color: AppPalette.secondary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (serverMargin != null)
                 Container(
@@ -1519,6 +1675,16 @@ class _QuoteBuilderPageState extends State<QuoteBuilderPage> {
                             textAlign: TextAlign.right,
                             style: type.mono12Bold.copyWith(color: accent),
                           ),
+                        ),
+                        IconButton(
+                          tooltip:
+                              AppLocalizations.of(context).salesEditLineTooltip,
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: AppPalette.primaryContainer,
+                          ),
+                          onPressed: () => _showEditLineModal(i),
                         ),
                         IconButton(
                           tooltip: AppLocalizations.of(context).salesDuplicateLine,
